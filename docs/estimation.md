@@ -1,11 +1,11 @@
 # Estimation
 
-Ordre de grandeur, à prendre comme tel : 66 sessions environ, équivalent API 29.23 $, soit environ 6026 % d’une semaine du siège.
+Ordre de grandeur, à prendre comme tel : 70 sessions environ, équivalent API 20.63 $, soit environ 37 % d’une semaine du siège.
 
 | Modèle | Sessions | Équivalent API |
 | --- | --- | --- |
-| opus | 23 | 15.06 $ |
-| sonnet | 43 | 14.17 $ |
+| opus | 25 | 13.22 $ |
+| sonnet | 45 | 7.41 $ |
 
 - Lots : 7 ; chaque rôle d’un lot compte pour deux sessions, plus une revue et une passe de tests par lot.
 - Coût moyen par session : mesuré sur les sessions des 30 derniers jours.

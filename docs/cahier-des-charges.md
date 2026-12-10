@@ -1,11 +1,18 @@
 # Cahier des charges — Discord Webhook Messages
 
-*Version 1.1 — 10 décembre 2026. Sources : idée de MilFister, reformulation validée, rapports `docs/cadrage/marche.md`, `conformite.md` et `technique.md`, réponses et messages de MilFister.*
+*Version 1.2 — 10 décembre 2026. Sources : idée de MilFister, reformulation validée, rapports `docs/cadrage/marche.md`, `conformite.md` et `technique.md`, réponses et messages de MilFister.*
 
-**Ce qui change par rapport à la version 1.0**
-- **Livraison avec une page `install.php`**, qui installe le site sur o2switch sans compétence technique.
-- **Thème clair et thème sombre** : le site suit le système par défaut, et l'utilisateur peut choisir.
-- **Carte blanche au designer** sur le style visuel. Tu valides la maquette avant le développement de l'interface.
+**Ce qui change par rapport à la version 1.1**
+- **Nouvelle section 5 « Suivi, livraisons intermédiaires et tests »**. MilFister a constaté qu'en production, rien n'était visible : ni code, ni archive, ni GitHub. Il ne savait pas comment tester. Désormais :
+  - chaque lot se termine par **quelque chose de visible et de testable** ;
+  - chaque lot donne lieu à un **point d'avancement** écrit pour MilFister ;
+  - à partir du lot 2, chaque lot fournit une **archive ZIP à installer**, accompagnée d'un **guide de test** ;
+  - le **passage à la recette** a des conditions claires.
+- Les **maquettes** produites (`docs/maquettes/`) sont explicitement soumises à la validation de MilFister avant le développement de l'interface.
+- Nouveaux critères d'acceptation et nouveau risque liés au suivi.
+- Estimation ajustée : environ **+½ jour** pour préparer les archives intermédiaires et les guides de test.
+
+Tout le reste de la version 1.1 est conservé : `install.php`, thème clair et thème sombre, carte blanche au designer.
 
 ---
 
@@ -18,6 +25,8 @@ Le site est pensé **d'abord pour le téléphone et la tablette**, puis pour l'o
 Un **compte facultatif** (identifiant + mot de passe, sans e-mail) permet d'enregistrer ses webhooks et ses messages pour les réutiliser.
 
 Le site est livré **prêt à déposer** sur l'hébergement o2switch de MilFister. Une page **`install.php`** fait l'installation.
+
+**Pendant la production**, MilFister reçoit des **versions intermédiaires à tester** au fil des lots, sans attendre la fin.
 
 **Ce qui nous distingue** de Discohook et message.style, les outils existants, gratuits et solides :
 1. **Confort tactile** sur mobile et tablette, avant tout.
@@ -83,7 +92,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
   - contrastes lisibles ;
   - aperçu fidèle à Discord ;
   - polices et ressources hébergées chez nous.
-- **Validation** : MilFister voit la maquette (mobile, tablette, les deux thèmes) **avant le développement de l'interface** et donne son accord.
+- **Validation** : les maquettes (`docs/maquettes/` : éditeur, aperçu, envoi, bibliothèque, compte, installation, ordinateur) sont présentées à MilFister. Il les ouvre sur son téléphone, dans les deux thèmes, et **donne son accord avant le développement de l'interface**.
 
 **Mobile, tablette, ordinateur**
 - **Mobile** : deux onglets, « Éditer » et « Aperçu », et un bouton Envoyer toujours accessible.
@@ -112,6 +121,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - Mentions légales, politique de confidentialité et CGU, toutes accessibles depuis chaque page.
 - Mentions « Service non affilié à Discord » et « réservé aux 15 ans et plus ».
 - Une **adresse de contact dédiée** pour les demandes RGPD et les signalements.
+- Le **numéro de version** est affiché discrètement en bas de page, pour savoir quelle version on teste.
 
 **Livraison et installation (`install.php`)**
 - **Livrable** : une archive ZIP prête à déposer sur o2switch. Elle contient l'interface déjà compilée, l'API PHP et `install.php`. **MilFister n'a rien à compiler** ni à installer sur son ordinateur.
@@ -127,7 +137,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
   - envoyer les fichiers ;
   - ouvrir `install.php` ;
   - supprimer ce fichier une fois l'installation terminée.
-- **Mises à jour** : une nouvelle archive remplace les fichiers sans toucher à la configuration ni aux données. Si la base doit évoluer, la mise à jour est appliquée automatiquement de façon sûre.
+- **Mises à jour** : une nouvelle archive remplace les fichiers sans toucher à la configuration ni aux données. Si la base doit évoluer, la mise à jour est appliquée automatiquement de façon sûre. Cela permet d'installer les versions intermédiaires les unes après les autres sur le même site de test.
 
 ### V2 — ensuite
 - **Modifier ou supprimer un message déjà envoyé** : Discord le permet par webhook.
@@ -136,6 +146,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - **Historique** des messages envoyés, pour les comptes.
 - **Import d'un message existant** à partir d'un lien Discord ou d'un export d'un autre outil, transformé en formulaire visuel.
 - Dossiers ou étiquettes pour ranger les messages.
+- **Mise en ligne automatique** sur o2switch depuis le dépôt de code (Git cPanel), si MilFister le souhaite.
 
 ### Plus tard (à étudier, non promis)
 - **Envoi programmé ou récurrent** : demande une tâche planifiée côté serveur, et donc un relais par notre serveur.
@@ -163,9 +174,11 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
   - la base MySQL, créée dans cPanel ;
   - le nom de domaine ou sous-domaine ;
   - l'envoi des fichiers, par le gestionnaire de fichiers de cPanel ou par FTP.
+- **Conseillé** : un **sous-domaine de test** (par exemple `test.` + ton domaine) avec sa propre base, pour installer les versions intermédiaires sans toucher au site final.
 
 ### Techniques
 - **Interface** : Vue 3, compilée en fichiers statiques. **Serveur** : petite API en PHP 8, sans framework. **Base** : MySQL/MariaDB.
+- **Code source** : versionné dans le dépôt du projet, avec un commit au moins à chaque fin de lot. Un dépôt GitHub privé pourra s'y ajouter si MilFister le souhaite ; il n'est pas nécessaire pour tester.
 - **Envoi** : le **navigateur envoie directement à Discord**. Notre serveur ne relaie rien, et les fichiers ne transitent pas par lui.
 - **Plan B validé par MilFister** : si Discord refuse les envois depuis un navigateur, l'envoi passe par notre serveur PHP. Cela coûte environ une demi-journée et demande en plus :
   - des limites d'envoi par IP et par compte ;
@@ -212,9 +225,52 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
   - le rôle de notre serveur si le plan B est activé ;
   - la reproduction de l'apparence de Discord ;
   - les documents légaux rédigés par l'agence.
+- **Site de test** : tant que les pages légales définitives ne sont pas prêtes, les versions intermédiaires restent réservées aux tests et ne sont pas annoncées au public.
 - **Licences** des bibliothèques et des polices utilisées : en tenir la liste, en évitant les licences GPL et AGPL sauf accord.
 
-## 5. Critères d'acceptation de la V1
+## 5. Suivi, livraisons intermédiaires et tests
+
+*Cette section répond aux questions de MilFister : qu'attend-on, comment tester, comment passer à la recette.*
+
+### Ce que MilFister reçoit à chaque fin de lot
+1. **Un point d'avancement**, court et lisible sur téléphone :
+   - ce qui est fait ;
+   - ce qui reste ;
+   - les éventuels blocages ;
+   - ce que l'on attend de lui.
+2. **Le code**, enregistré dans le dépôt du projet. Un lot sans code enregistré n'est pas considéré comme terminé.
+3. **À partir du lot 2**, une **archive ZIP de test**, numérotée (par exemple `v0.2`), à installer avec `install.php` ou par-dessus la version précédente.
+4. **Un guide de test** de quelques lignes : quoi essayer, sur quel appareil, et ce qu'on doit voir.
+
+### Ce que l'on attend de MilFister, et quand
+
+| Moment | Ce qu'il fait | Ce qu'il lui faut |
+|---|---|---|
+| Fin du lot 0 | Rien d'obligatoire. Il peut préparer le sous-domaine de test. | Accès cPanel |
+| Fin du lot 1 | **Valider les maquettes** sur son téléphone, dans les deux thèmes. **Bloquant** pour la suite. | Rien |
+| Lots 2 à 5 | Installer l'archive de test, suivre le guide, faire ses retours. **Non bloquant** : l'équipe continue pendant ce temps. | Base MySQL et sous-domaine de test |
+| Fin du lot 6 | **Recette** : vérifier les critères d'acceptation sur la version finale. | Site final |
+
+### Calendrier des versions testables
+
+| Version | Après le lot | Ce qu'on peut tester |
+|---|---|---|
+| v0.1 | 0 | Page d'installation et page d'accueil vide, qui prouvent que l'installation marche sur o2switch |
+| v0.2 | 2 | Thèmes, texte mis en forme, envoi par lien collé |
+| v0.3 | 3 | Embeds complets et aperçu fidèle. **Le site est utilisable sans compte.** |
+| v0.4 | 4 | Fichiers, mentions, dates, options d'envoi |
+| v0.5 | 5 | Comptes, webhooks et messages enregistrés |
+| v1.0 | 6 | Version finale avec les pages légales : **candidate à la recette** |
+
+### Passage à l'étape « Recette »
+- La recette commence quand **le lot 6 est terminé** et que la **v1.0** est livrée : archive, mode d'emploi, guide de recette reprenant les critères d'acceptation.
+- Avant cela, il n'y a rien de complet à recetter. Les versions intermédiaires servent à corriger le tir au fil de l'eau.
+
+### Si rien ne bouge
+- Si aucun point d'avancement n'est produit dans les délais prévus pour un lot, MilFister doit en être informé. Le blocage est alors traité comme un risque (voir section 7).
+- Le premier livrable attendu de la production est le **point d'avancement du lot 0** : résultat du test d'envoi depuis le navigateur, et premier code enregistré.
+
+## 6. Critères d'acceptation de la V1
 
 La V1 est acceptée quand **tous** les points suivants sont vérifiés.
 
@@ -232,7 +288,7 @@ La V1 est acceptée quand **tous** les points suivants sont vérifiés.
 8. Sur un appareil réglé en mode sombre, le site s'ouvre en sombre ; en mode clair, il s'ouvre en clair, **sans flash** de l'autre thème.
 9. Le choix manuel (Automatique / Clair / Sombre) est retrouvé après fermeture. Pour un utilisateur connecté, il est aussi retrouvé sur un autre appareil.
 10. Tous les écrans sont lisibles et contrastés dans les deux thèmes (contrôle WCAG 2.1 AA des textes et des boutons).
-11. La maquette a été **validée par MilFister** avant le développement de l'interface, et le site livré la respecte.
+11. Les maquettes ont été **validées par MilFister** avant le développement de l'interface, et le site livré les respecte.
 
 **Comptes et sauvegardes**
 
@@ -257,21 +313,31 @@ La V1 est acceptée quand **tous** les points suivants sont vérifiés.
 20. Une mise à jour (nouvelle archive) conserve la configuration et toutes les données.
 21. Le site est en **HTTPS**. Les mentions légales, la politique de confidentialité et les CGU sont en ligne et accessibles depuis chaque page. Le site ne charge **aucune ressource tierce**.
 
+**Suivi de la production**
+
+22. Chaque lot terminé a produit :
+    - un point d'avancement ;
+    - du code enregistré dans le dépôt ;
+    - à partir du lot 2, une archive de test numérotée avec son guide de test.
+23. Les versions v0.2 à v0.5 se sont installées les unes après les autres sur le même site de test, sans perte de données.
+
 **Qualité**
 
-22. Toutes les zones tactiles font au moins 44 px, et aucune action n'exige de glisser-déposer.
-23. Une revue de sécurité ne relève **aucune faille grave** : XSS, injection SQL, accès aux données d'autrui, falsification de requête, installeur réutilisable.
+24. Toutes les zones tactiles font au moins 44 px, et aucune action n'exige de glisser-déposer.
+25. Une revue de sécurité ne relève **aucune faille grave** : XSS, injection SQL, accès aux données d'autrui, falsification de requête, installeur réutilisable.
 
-## 6. Risques
+## 7. Risques
 
 | Risque | Gravité | Parade |
 |---|---|---|
+| **Production à l'arrêt ou invisible** : aucun code, aucune nouvelle | Élevée | Point d'avancement obligatoire à chaque lot. Un lot n'est terminé que si du code est enregistré. Premier livrable attendu : test d'envoi et socle (lot 0). Signaler tout blocage à MilFister. |
 | Discord refuse l'envoi depuis le navigateur | Moyenne | Test **dès le premier jour**. Sinon, plan B par le serveur PHP, déjà validé, avec limites d'envoi (½ jour). |
 | `install.php` oublié sur le serveur, puis détourné | Moyenne | Verrouillage automatique après usage, rappel à l'écran pour supprimer le fichier, test dédié. |
 | Configuration exposée si elle ne peut pas être placée hors du dossier public | Moyenne | Règle de blocage d'accès, vérification automatique par l'installeur, test dédié. |
+| Version de test intermédiaire découverte par le public | Faible | Sous-domaine de test séparé, non annoncé. Pages légales complètes seulement en v1.0. |
 | Aperçu pas toujours fidèle (cas rares du format Discord) | Moyenne | Couvrir les cas courants avec un jeu de messages de test, plus la mention « aperçu indicatif ». |
-| Interface trop chargée sur petit écran (10 embeds × 25 champs) | Moyenne | Cartes repliables, onglets Éditer/Aperçu, tests réels sur téléphone à chaque lot. |
-| Design libre peu lisible ou peu pratique au doigt | Faible | Exigences d'usage maintenues (contrastes, 44 px, deux thèmes), maquette validée par MilFister. |
+| Interface trop chargée sur petit écran (10 embeds × 25 champs) | Moyenne | Cartes repliables, onglets Éditer/Aperçu, tests réels sur téléphone à chaque version intermédiaire. |
+| Design libre peu lisible ou peu pratique au doigt | Faible | Exigences d'usage maintenues (contrastes, 44 px, deux thèmes), maquettes validées par MilFister. |
 | Concurrents gratuits déjà bien installés | Moyenne | Miser sur la différence : confort tactile, zéro JSON, compte sans Discord, identité soignée. |
 | Discord change ses règles ou ses limites | Faible | Limites regroupées dans un fichier unique ; veille avant chaque version. |
 | Fichiers lourds ou refusés par Discord | Faible | Contrôle de la taille avant l'envoi, avec un message clair. Plan B : respecter la taille d'envoi PHP d'o2switch. |
@@ -280,10 +346,11 @@ La V1 est acceptée quand **tous** les points suivants sont vérifiés.
 | Problème de marque Discord (apparence reproduite) | Faible | Ni logo, ni police propriétaire ; mention « non affilié » ; avis d'un professionnel avant le lancement. |
 | Mot de passe oublié | Certaine | Assumé et annoncé clairement à l'inscription ; export des données conseillé. |
 
-## 7. Estimation
+## 8. Estimation
 
-Environ **14 à 15 jours de développement**, dont une demi-journée de réserve pour le plan B. Par rapport à la version 1.0, cela ajoute :
-- environ ½ jour pour `install.php` et le mode d'emploi ;
-- environ 1 jour pour les deux thèmes et la maquette à valider.
+Environ **15 jours de développement**, dont une demi-journée de réserve pour le plan B. Ce total comprend :
+- environ ½ jour pour `install.php` et le mode d'emploi (ajouté en version 1.1) ;
+- environ 1 jour pour les deux thèmes et la validation des maquettes (ajouté en version 1.1) ;
+- environ ½ jour pour les archives intermédiaires, les guides de test et les points d'avancement (ajouté en version 1.2).
 
-**Le site est utile sans compte dès la fin du lot 3** : on peut le mettre en ligne tôt, en version de test, grâce à `install.php`.
+**Le site est utilisable sans compte dès la v0.3** (fin du lot 3), installable sur un sous-domaine de test grâce à `install.php`.

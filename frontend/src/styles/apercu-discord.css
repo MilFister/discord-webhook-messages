@@ -1,0 +1,126 @@
+/*
+ * Aperçu Discord : composant .dc (charte §2.2 et §5), repris de apercu-mobile.html et ordinateur.html.
+ *
+ * Thème de l'aperçu (indépendant de celui du site) :
+ *   <div class="dc">                       suit le thème du site (--d-* de variables.css) ;
+ *   <div class="dc" data-d-theme="light">  Discord clair ;
+ *   <div class="dc" data-d-theme="dark">   Discord sombre.
+ * Marquage minimal :
+ *   .dc > .msg > .av + .mb > (.who > b + .bdg + .ts) + .tx (corps) [+ .em embeds, .fi fichier]
+ * Police : celle du site (jamais celle de Discord), aucun logo de Discord.
+ * Les styles du texte mis en forme (.tx) acceptent les éléments HTML (b, i, u, s, h1…h3, ul, ol,
+ * blockquote, code, pre, a) comme les classes des maquettes (.h1, .sm, .spo, .lk, .mn, .dt).
+ */
+
+/* Palettes figées de l'aperçu. .lt et .dk : alias des maquettes. */
+.dc[data-d-theme='light'],
+.dc.lt {
+  --d-bg: #ffffff; --d-tx: #313338; --d-nm: #060607; --d-ts: #5c5e66; --d-em: #f2f3f5;
+  --d-ln: #005fd0; --d-mu: #4e5058; --d-fi: #e3e5e8; --d-bd: #d9dbdf;
+}
+.dc[data-d-theme='dark'],
+.dc.dk {
+  --d-bg: #313338; --d-tx: #dbdee1; --d-nm: #ffffff; --d-ts: #a4a7ae; --d-em: #2b2d31;
+  --d-ln: #4fb4f5; --d-mu: #b5bac1; --d-fi: #1e1f22; --d-bd: #26272b;
+}
+
+.dc {
+  padding: 14px; margin: 0;
+  background: var(--d-bg); color: var(--d-tx);
+  border: 1px solid var(--d-bd); border-radius: var(--r-groupe);
+  font-size: 15px; line-height: 1.4;
+}
+
+/* Avatar rond. Par défaut : initiales sur le dégradé de la charte (§2.3, seule couleur en dur de ce fichier).
+   Avatar du webhook chargé : <img> dans .av. */
+.av {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(135deg, #c8421c, #b0581a); color: #fff; font-weight: 800;
+}
+.av img { width: 100%; height: 100%; object-fit: cover; }
+.dc .av { width: 40px; height: 40px; }
+
+.dc .msg { display: flex; gap: 12px; overflow-wrap: anywhere; }
+.dc .mb { flex: 1; min-width: 0; }
+.dc .who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.dc .who b { color: var(--d-nm); }
+.dc .bdg {
+  padding: 0 5px; border-radius: var(--r-xs);
+  background: var(--d-fi); color: var(--d-nm); font-size: 12px; font-weight: 700; line-height: 16px;
+}
+.dc .who .ts { font-size: 12px; color: var(--d-ts); }
+
+/* ── Corps du message, mis en forme à la manière de Discord ── */
+.dc .tx { min-width: 0; }
+.dc .tx p { margin: 4px 0; }
+.dc .tx b, .dc .tx strong { font-weight: 700; }
+.dc .tx i, .dc .tx em { font-style: italic; }
+.dc .tx u { text-decoration: underline; }
+.dc .tx s, .dc .tx del { text-decoration: line-through; }
+
+.dc .tx h1, .dc .tx h2, .dc .tx h3, .dc .tx .h1 {
+  margin: 4px 0; font-family: inherit; font-weight: 700; line-height: 1.25; color: var(--d-nm);
+}
+.dc .tx h1, .dc .tx .h1 { font-size: 20px; }
+.dc .tx h2 { font-size: 18px; }
+.dc .tx h3 { font-size: 16px; }
+
+/* Petit texte (-#). */
+.dc .tx .sm, .dc .tx small { display: block; margin: 4px 0; font-size: 13px; color: var(--d-mu); }
+
+.dc .tx ul, .dc .tx ol { margin: 4px 0; padding-left: 22px; }
+.dc .tx ul { list-style: disc; }
+.dc .tx ol { list-style: decimal; }
+
+.dc .tx blockquote { margin: 4px 0; padding: 0 0 0 12px; border-left: 4px solid var(--d-mu); }
+
+/* Spoiler : masqué = texte de la couleur de son fond (illisible volontairement, le texte reste dans le code) ;
+   révélé = .rev ou aria-pressed="true" (au toucher, avec role="button" et tabindex="0"). */
+.dc .tx .spo { padding: 0 2px; border-radius: var(--r-xs); background: var(--d-mu); color: transparent; cursor: pointer; }
+.dc .tx .spo.rev,
+.dc .tx .spo[aria-pressed='true'] { background: var(--d-fi); color: var(--d-tx); }
+
+.dc .tx code {
+  padding: 1px 4px; border-radius: var(--r-xs);
+  background: var(--d-fi); color: var(--d-tx); font-family: var(--font-mono); font-size: 13px;
+}
+.dc .tx pre {
+  margin: 6px 0; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--d-em); border: 1px solid var(--d-bd); border-radius: var(--r-s);
+}
+.dc .tx pre code { padding: 0; background: none; }
+.dc .tx pre .k { color: var(--d-ln); }
+
+.dc .tx a, .dc .lk { color: var(--d-ln); text-decoration: none; }
+.dc .tx a:hover { text-decoration: underline; }
+
+/* Mention (@rôle, #salon) et date dynamique. */
+.dc .mn, .dc .dt { padding: 0 3px; border-radius: var(--r-xs); background: var(--d-fi); }
+.dc .mn { color: var(--d-ln); font-weight: 600; }
+.dc .dt { color: var(--d-tx); }
+
+/* ── Embed et fichier joint (v0.3, déjà dans les maquettes) ── */
+.dc .em {
+  max-width: 432px; margin-top: 8px; padding: 8px 12px 12px;
+  background: var(--d-em); border-left: 4px solid var(--ec, var(--d-mu)); border-radius: var(--r-xs);
+}
+.dc .ea { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; font-weight: 700; color: var(--d-nm); }
+.dc .ea i { display: block; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ec, var(--d-mu)); }
+.dc .top3 { display: flow-root; }
+.dc .th { float: right; margin: 0 0 6px 12px; border-radius: var(--r-s); }
+.dc .et { margin-bottom: 4px; font-size: 16px; font-weight: 700; color: var(--d-ln); }
+.dc .ed { font-size: 14px; }
+.dc .ed ul { margin: 4px 0 0; padding-left: 20px; }
+.dc .fl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 14px; }
+.dc .fl b { display: block; color: var(--d-nm); }
+.dc .fl .f { grid-column: 1 / -1; }
+.dc .im { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: var(--r-s); }
+.dc .ft { margin-top: 10px; font-size: 12px; color: var(--d-mu); }
+.dc .fi {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px;
+  border-radius: var(--r-s); background: var(--d-fi); font-size: 14px;
+}
+.dc .fi .fn { color: var(--d-ln); }
+.dc .fi .fs { font-size: 12px; color: var(--d-mu); }
+.dc .ico { flex: none; width: 24px; height: 24px; color: var(--d-mu); }

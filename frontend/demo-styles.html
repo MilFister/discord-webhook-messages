@@ -1,0 +1,273 @@
+<!doctype html>
+<!--
+  Page de démonstration des styles : DÉVELOPPEMENT SEULEMENT.
+  Lancer « npm run dev » dans frontend/ puis ouvrir /demo-styles.html. Elle n'est pas dans le build
+  (le build part de index.html seul) : public/ n'en contient aucune trace.
+  Elle montre chaque composant de la charte dans les deux thèmes (◐ ☀ ☾), à toutes les largeurs.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Démonstration des styles — Discord Webhook Messages</title>
+    <script src="./theme-init.js"></script>
+    <link rel="stylesheet" href="./src/styles/main.css" />
+  </head>
+  <body>
+    <div class="app">
+      <a class="skip cols" href="#editeur">Aller à l’éditeur</a>
+      <a class="skip cols" href="#apercu">Aller à l’aperçu et à l’envoi</a>
+
+      <header class="top">
+        <a class="brand" href="demo-styles.html">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <rect class="logo-bg" width="34" height="34" rx="11" />
+            <path class="logo-fg" d="M8 17 27 8l-5 19-5.5-6.7z" />
+            <path class="logo-ln" d="M16.5 20.3 27 8" />
+          </svg>
+          <span>Webhook <i>Messages</i></span>
+        </a>
+        <nav class="mainnav" aria-label="Navigation principale">
+          <a href="#editeur" aria-current="page">＋ <span class="lab">Nouveau message</span></a>
+          <a href="#apercu">👁 <span class="lab">Aperçu</span></a>
+          <a href="#composants">🧩 <span class="lab">Composants</span></a>
+        </nav>
+        <fieldset class="theme">
+          <legend class="vh">Thème du site</legend>
+          <label><input type="radio" name="theme" value="auto" /><span aria-hidden="true">◐</span><span class="vh">Thème automatique</span></label>
+          <label><input type="radio" name="theme" value="light" /><span aria-hidden="true">☀</span><span class="vh">Thème clair</span></label>
+          <label><input type="radio" name="theme" value="dark" /><span aria-hidden="true">☾</span><span class="vh">Thème sombre</span></label>
+        </fieldset>
+      </header>
+
+      <main>
+        <h1 class="vh">Démonstration des styles</h1>
+
+        <div class="layout has-rail" id="mise-en-page" data-onglet="edition">
+          <nav class="tabs mode" aria-label="Mode" role="tablist">
+            <button type="button" role="tab" id="tab-ed" aria-selected="true" aria-controls="editeur">✏️ Éditer</button>
+            <button type="button" role="tab" id="tab-ap" aria-selected="false" aria-controls="apercu">👁 Aperçu</button>
+          </nav>
+
+          <nav class="rail" aria-label="Sommaire de la démonstration">
+            <h2>Sommaire</h2>
+            <a href="#boutons">Boutons</a>
+            <a href="#bandeaux">Bandeaux et puces</a>
+            <a href="#champs">Champs</a>
+            <a href="#texte">Barre d’outils</a>
+            <a href="#limites">Limites</a>
+            <a href="#confirmation">Confirmation</a>
+            <a href="#apercu">Aperçu et envoi</a>
+          </nav>
+
+          <div class="col-ed" id="editeur" role="tabpanel" aria-labelledby="tab-ed">
+            <section class="sec" id="composants">
+              <h2>Charte en CSS</h2>
+              <p>Cette page contrôle les composants de <code>docs/maquettes/charte.md</code> dans les deux thèmes. Changez de thème avec ◐ ☀ ☾, redimensionnez la fenêtre : 320, 768 et 1 200 px sont les seuils à regarder.</p>
+              <p class="hint">Aide : 13 px, en <b>--mut</b>.</p>
+              <div class="seg" role="radiogroup" aria-label="Exemple de segments">
+                <label><input type="radio" name="ex-seg" checked />Automatique</label>
+                <label><input type="radio" name="ex-seg" />Clair</label>
+                <label><input type="radio" name="ex-seg" />Sombre</label>
+              </div>
+            </section>
+
+            <section class="sec" id="boutons">
+              <h2>Boutons <span class="cnt">4 types</span></h2>
+              <div class="acts">
+                <button type="button" class="btn">Secondaire</button>
+                <button type="button" class="btn ghost">Discret</button>
+                <button type="button" class="btn yes">Oui, modifier</button>
+                <button type="button" class="btn dng">🗑 Supprimer</button>
+              </div>
+              <div class="acts" role="group" aria-label="Boutons indisponibles">
+                <button type="button" class="btn" aria-disabled="true" aria-describedby="why-ex">Indisponible</button>
+              </div>
+              <p class="why" id="why-ex" role="alert">Le texte dépasse de 143 caractères : Discord n’en accepte que 2 000.</p>
+              <p><button type="button" class="btn pri full">Bouton principal (le seul ombré)</button></p>
+              <p class="hint">Le bouton principal est la seule ombre de l’interface. Il n’y en a qu’un par écran.</p>
+            </section>
+
+            <section class="sec" id="bandeaux">
+              <h2>Bandeaux et puces</h2>
+              <div class="note ok" role="status"><span aria-hidden="true">✔</span><span><b>Lien valide.</b> Webhook « Forge Bot » reconnu.</span></div>
+              <div class="note er" role="alert"><span aria-hidden="true">✖</span><span><b>Lien refusé.</b> Copiez l’adresse depuis Discord.</span></div>
+              <div class="note wa"><span aria-hidden="true">⚠</span><span><b>Fichier trop lourd.</b> Le total dépasse 10 Mo.</span></div>
+              <div class="note in"><span aria-hidden="true">ℹ</span><span><b>Brouillon enregistré</b> sur cet appareil.</span></div>
+              <p>Puces : <span class="chip">en ligne</span> <span class="chip">dans un fil</span> <span class="chip tag ok">terminé</span> Identifiant : <span class="lnk">…a1b2</span></p>
+            </section>
+
+            <section class="sec" id="champs">
+              <h2>Champs (48 px, texte à 16 px)</h2>
+              <label class="l" for="d-nom">Nom affiché</label>
+              <input type="text" id="d-nom" value="Forge Bot" />
+              <label class="l" for="d-lien">Lien du webhook</label>
+              <input type="url" id="d-lien" placeholder="https://discord.com/api/webhooks/…" aria-invalid="true" aria-describedby="d-lien-er" />
+              <div class="note er" id="d-lien-er" role="alert"><span aria-hidden="true">✖</span><span>Ce lien n’est pas au bon format.</span></div>
+              <label class="l" for="d-type">Type de mention</label>
+              <select id="d-type"><option>Rôle</option><option>Membre</option><option>Salon</option></select>
+              <label class="l" for="d-msg">Texte du message</label>
+              <textarea id="d-msg" placeholder="Écrivez votre message…"></textarea>
+              <label class="l" for="d-ro">Lecture seule</label>
+              <input type="text" id="d-ro" value="Forge Bot" readonly />
+              <label class="chk"><input type="checkbox" checked /><span>Protéger les notifications<small>Les @everyone et @here restent muets.</small></span></label>
+            </section>
+
+            <section class="sec" id="texte">
+              <h2>Barre d’outils du texte <span class="cnt">140 / 2 000</span></h2>
+              <div class="tb" role="toolbar" aria-label="Mise en forme du texte">
+                <div role="group" aria-label="Style">
+                  <button type="button" class="btn" aria-label="Gras"><b>B</b></button>
+                  <button type="button" class="btn" aria-label="Italique"><i>I</i></button>
+                  <button type="button" class="btn" aria-label="Souligné"><u>U</u></button>
+                  <button type="button" class="btn" aria-label="Barré"><s>S</s></button>
+                  <button type="button" class="btn w">▮ Spoiler</button>
+                </div>
+                <div role="group" aria-label="Titres">
+                  <button type="button" class="btn" aria-label="Titre 1">H1</button>
+                  <button type="button" class="btn" aria-label="Titre 2">H2</button>
+                  <button type="button" class="btn" aria-label="Titre 3">H3</button>
+                  <button type="button" class="btn w">Petit texte</button>
+                </div>
+                <div role="group" aria-label="Listes">
+                  <button type="button" class="btn" aria-label="Liste à puces">•</button>
+                  <button type="button" class="btn" aria-label="Liste numérotée">1.</button>
+                  <button type="button" class="btn" aria-label="Citation">❝</button>
+                </div>
+                <div role="group" aria-label="Code">
+                  <button type="button" class="btn" aria-label="Code">&lt;/&gt;</button>
+                  <button type="button" class="btn w">Bloc de code</button>
+                  <button type="button" class="btn w">🔗 Lien masqué</button>
+                </div>
+              </div>
+              <div class="lang">
+                <label for="d-lang">Langage du bloc de code</label>
+                <select id="d-lang"><option>Aucun</option><option>JSON</option><option>PHP</option></select>
+              </div>
+            </section>
+
+            <section class="sec" id="limites">
+              <h2>Limites de Discord</h2>
+              <div class="cnts">
+                <div class="lim"><div class="r"><span>Texte</span><span class="cnt">502 / 2 000</span></div><div class="t"><i data-p="25"></i></div></div>
+                <div class="lim"><div class="r"><span>Embeds</span><span class="cnt">316 / 6 000</span></div><div class="t"><i data-p="5"></i></div></div>
+                <div class="lim over"><div class="r"><span>Champs</span><span class="cnt">✖ 26 / 25</span></div><div class="t"><i data-p="100"></i></div></div>
+                <div class="lim"><div class="r"><span>Fichiers</span><span class="cnt">1 / 10</span></div><div class="t"><i data-p="10"></i></div></div>
+              </div>
+            </section>
+
+            <section class="sec" id="confirmation">
+              <h2>Confirmation</h2>
+              <div class="cf">
+                <p><b>Supprimer le message « Règlement du serveur » ?</b> Les messages déjà publiés sur Discord ne sont pas touchés.</p>
+                <div class="row">
+                  <button type="button" class="btn">Annuler</button>
+                  <button type="button" class="btn dng">Oui, supprimer</button>
+                </div>
+              </div>
+              <p><button type="button" class="btn dng" id="ouvrir-dlg" aria-haspopup="dialog">Ouvrir la boîte de dialogue</button></p>
+            </section>
+          </div>
+
+          <aside class="pv" id="apercu" aria-label="Aperçu et envoi" role="tabpanel" aria-labelledby="tab-ap">
+            <div class="pv-body" tabindex="0" role="region" aria-label="Aperçu du message">
+              <h2>Aperçu</h2>
+              <div class="lb" id="pvl">Thème de l’aperçu</div>
+              <div class="seg" role="radiogroup" aria-labelledby="pvl" id="pv-theme">
+                <label><input type="radio" name="pv" value="" checked />Comme le site</label>
+                <label><input type="radio" name="pv" value="light" />Discord clair</label>
+                <label><input type="radio" name="pv" value="dark" />Discord sombre</label>
+              </div>
+              <p class="hint"><b>Aperçu indicatif</b> : le rendu réel sur Discord peut légèrement varier.</p>
+
+              <div class="dc" id="dc-demo" role="group" aria-label="Aperçu du message">
+                <div class="msg">
+                  <div class="av" aria-hidden="true">FB</div>
+                  <div class="mb">
+                    <div class="who"><b>Forge Bot</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 18:42</span></div>
+                    <div class="tx">
+                      <h1>Titre 1 : soirée jeux</h1>
+                      <h2>Titre 2</h2>
+                      <h3>Titre 3</h3>
+                      <p>Salut <span class="mn">@Joueurs</span>, on se retrouve <b>à 20 h</b> dans <span class="mn">#jeux-vocal</span>. <i>Venez nombreux</i> : c’est <u>ouvert à tous</u>, <s>sur inscription</s> sans inscription !</p>
+                      <div class="sm">Petit texte : les places sont limitées à 24 joueurs.</div>
+                      <blockquote>Rappel : <span class="spo" role="button" tabindex="0" aria-pressed="false">le jeu surprise reste un secret</span></blockquote>
+                      <ul><li>Mario Kart</li><li>Jeux de société</li></ul>
+                      <ol><li>Arriver</li><li>Jouer</li></ol>
+                      <p>Rendez-vous <span class="dt">vendredi 18 décembre 2026 20:00</span> — <a href="#apercu" class="lk">voir le plan</a> · code <code>!inscription</code></p>
+                      <pre><code>{ <span class="k">"salon"</span>: "Jeux" }</code></pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sendbox">
+              <div class="cnts">
+                <div class="lim"><div class="r"><span>Texte</span><span class="cnt">502 / 2 000</span></div><div class="t"><i data-p="25"></i></div></div>
+                <div class="lim"><div class="r"><span>Embeds</span><span class="cnt">316 / 6 000</span></div><div class="t"><i data-p="5"></i></div></div>
+              </div>
+              <button type="button" class="btn pri full">Vérifier et envoyer ›</button>
+            </div>
+          </aside>
+        </div>
+
+        <section class="sec" aria-labelledby="t-bar">
+          <h2 id="t-bar">États de la barre d’action et de l’envoi</h2>
+          <div class="bar demo">
+            <div class="cnt"><span>Texte 502 / 2 000</span><span>Embeds 316 / 6 000</span></div>
+            <button type="button" class="btn pri full">Vérifier et envoyer ›</button>
+          </div>
+          <p class="hint">État « limite dépassée » :</p>
+          <div class="bar demo">
+            <div class="cnt"><span class="over">✖ Texte 2 143 / 2 000</span><span>Embeds 316 / 6 000</span></div>
+            <button type="button" class="btn pri full" aria-disabled="true" aria-describedby="why-bar">Vérifier et envoyer ›</button>
+            <p class="why" id="why-bar" role="alert">Le texte dépasse de 143 caractères : Discord n’en accepte que 2 000. Raccourcissez-le.</p>
+          </div>
+        </section>
+
+        <section class="sec" aria-labelledby="t-cmp">
+          <h2 id="t-cmp">Aperçu : les deux thèmes de Discord, l’un sous l’autre</h2>
+          <div class="lb">Discord clair</div>
+          <div class="dc" data-d-theme="light" role="group" aria-label="Aperçu en Discord clair">
+            <div class="msg"><div class="av" aria-hidden="true">FB</div><div class="mb">
+              <div class="who"><b>Forge Bot</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 18:42</span></div>
+              <div class="tx"><p>Texte <b>gras</b>, <i>italique</i>, <code>code</code> et <span class="spo rev">spoiler révélé</span>.</p></div>
+            </div></div>
+          </div>
+          <div class="lb">Discord sombre</div>
+          <div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu en Discord sombre">
+            <div class="msg"><div class="av" aria-hidden="true">FB</div><div class="mb">
+              <div class="who"><b>Forge Bot</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 18:42</span></div>
+              <div class="tx"><p>Texte <b>gras</b>, <i>italique</i>, <code>code</code> et <span class="spo rev">spoiler révélé</span>.</p></div>
+            </div></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <a href="#composants">Mentions légales</a><a href="#composants">Confidentialité</a><a href="#composants">CGU</a><a href="#composants">Contact</a><br />
+        Service non affilié à Discord · Réservé aux 15 ans et plus<br />
+        <span class="ver">Version de démonstration</span>
+      </footer>
+
+      <div class="bar">
+        <div class="cnt"><span>Texte 502 / 2 000</span><span>Embeds 316 / 6 000</span></div>
+        <button type="button" class="btn pri full">Vérifier et envoyer ›</button>
+      </div>
+    </div>
+
+    <div class="dlg" id="dlg" hidden>
+      <div class="cf" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d">
+        <h2 id="dlg-t">Supprimer le message « Règlement du serveur » ?</h2>
+        <p id="dlg-d">Le message enregistré est effacé de votre bibliothèque. Les messages déjà publiés sur Discord restent en place.</p>
+        <div class="row">
+          <button type="button" class="btn" id="fermer-dlg">Annuler</button>
+          <button type="button" class="btn dng">Oui, supprimer</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./demo-styles.js"></script>
+  </body>
+</html>

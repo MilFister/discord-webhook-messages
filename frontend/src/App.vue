@@ -61,7 +61,7 @@ const libelleBase = {
       </fieldset>
     </header>
 
-    <main>
+    <main class="page">
       <section class="sec">
         <h1>Bienvenue</h1>
         <p>Composez des messages Discord et envoyez-les par webhook, directement depuis votre navigateur.</p>

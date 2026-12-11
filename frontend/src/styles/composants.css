@@ -1,0 +1,321 @@
+/*
+ * Composants de la charte (docs/maquettes/charte.md, §5), avec les noms de classe des maquettes.
+ * Règles tenues ici :
+ *   - cibles d'au moins 44 px (champs : 48 px) ;
+ *   - une seule ombre dans toute l'interface : celle de .btn.pri (aucun autre box-shadow) ;
+ *     l'état « sélectionné » se marque donc par une bordure de 2 px en --acc, pas par une ombre ;
+ *   - le focus visible est défini dans base.css ; on ne supprime jamais l'anneau ;
+ *   - aucune couleur en dur : tout passe par les variables de variables.css.
+ * La mise en page (colonnes, barre collante, aperçu collant) est dans mise-en-page.css.
+ */
+
+/* ───────── Barre du haut : .top > .brand, .mainnav, .theme ───────── */
+
+.top {
+  position: sticky; top: 0; z-index: 8;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 8px 12px;
+  background: var(--sf); border-bottom: 1px solid var(--line);
+}
+.brand {
+  flex: 1 1 auto; min-width: 0; min-height: 44px;
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 800; font-size: 19px; line-height: 1.1;
+  color: var(--ink); text-decoration: none;
+}
+.brand i { color: var(--acc); }
+.brand svg { flex: none; }
+.brand .logo-bg { fill: var(--acc); }
+.brand .logo-fg { fill: var(--onacc); }
+.brand .logo-ln { stroke: var(--acc); stroke-width: 1.8; fill: none; }
+/* Sous 350 px, seul le pictogramme reste visible (le texte reste lu par les lecteurs d'écran). */
+@media (max-width: 349px) {
+  .brand span:last-child {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
+
+/* Sélecteur de thème ◐ ☀ ☾ : 3 × 44 px. Le texte de chaque choix est dans un .vh. */
+.theme {
+  display: flex; flex: none; margin: 0; min-width: 0; padding: 2px; border: 0;
+  background: var(--sf2); border-radius: var(--r-btn);
+}
+.theme label {
+  position: relative; width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid transparent; border-radius: var(--r-champ);
+  font-size: 19px; color: var(--mut); cursor: pointer;
+}
+.theme label:has(input:checked) { background: var(--sf); color: var(--ink); border-color: var(--acc); }
+
+/* Navigation principale (tablette et ordinateur seulement : voir mise-en-page.css). */
+.mainnav { display: none; flex: 1 1 auto; gap: 6px; }
+.mainnav a {
+  min-height: 44px; min-width: 44px; padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1.5px solid var(--bd); border-radius: var(--r-btn);
+  background: var(--sf); color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.mainnav a:hover { border-color: var(--ink); }
+.mainnav a[aria-current='page'] { background: var(--accs); color: var(--acci); border-color: var(--acc); }
+.mainnav .lab {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ───────── Groupes de choix : .seg (dans une page) et .tabs (onglets) ───────── */
+
+.seg {
+  display: flex; gap: 2px; padding: 3px;
+  background: var(--sf2); border-radius: var(--r-btn);
+}
+.seg label {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border: 2px solid transparent; border-radius: 11px;
+  font-weight: 700; font-size: 14px; color: var(--mut); cursor: pointer;
+}
+.seg label:has(input:checked) { background: var(--sf); color: var(--ink); border-color: var(--acc); }
+
+/* Onglets : liens (aria-current), boutons role="tab" (aria-selected) ou radios dans un label. */
+.tabs {
+  display: flex; gap: 4px; margin: 12px; padding: 4px;
+  background: var(--sf2); border-radius: var(--r-groupe);
+}
+.tabs > a,
+.tabs > button,
+.tabs > label {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border: 2px solid transparent; border-radius: var(--r-champ);
+  background: transparent; font: inherit; font-weight: 700; color: var(--mut);
+  text-decoration: none; cursor: pointer;
+}
+.tabs > a[aria-current='page'],
+.tabs > button[aria-selected='true'],
+.tabs > label:has(input:checked) { background: var(--sf); color: var(--ink); border-color: var(--acc); }
+
+.theme input,
+.seg input,
+.tabs input[type='radio'] {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer;
+}
+
+/* ───────── Carte : .sec ───────── */
+
+.sec {
+  margin: 12px; padding: 14px;
+  background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-carte);
+}
+.sec > h2,
+.pv h2 {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+
+/* ───────── Boutons : .btn (+ .pri .dng .ghost .yes .full) ───────── */
+
+.btn {
+  min-height: 44px; min-width: 44px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1.5px solid var(--bd); border-radius: var(--r-btn);
+  background: var(--sf); color: var(--ink);
+  font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer;
+}
+.btn:hover { border-color: var(--ink); }
+.btn.full { width: 100%; min-height: 48px; }
+.btn.ghost { border-color: transparent; background: transparent; }
+
+/* Bouton principal : le SEUL élément ombré de l'interface (4 px pleins, comme une touche de clavier). Un seul par écran. */
+.btn.pri {
+  background: var(--acc); color: var(--onacc);
+  border: 2px solid var(--pb); box-shadow: 0 4px 0 var(--ps);
+}
+.btn.pri:hover { border-color: var(--pb); }
+
+/* Bouton dangereux : texte et bordure --bad. Séparé de 8 px des autres, jamais le premier d'une rangée. */
+.btn.dng { color: var(--bad); border-color: var(--bad); }
+.btn.dng:hover { border-color: var(--bad); }
+
+/* Confirmation non principale (« Oui, modifier ») : l'écran garde un seul .pri. */
+.btn.yes { background: var(--accs); color: var(--acci); border: 2px solid var(--acc); }
+
+/* Bouton indisponible : préférer aria-disabled="true" + aria-describedby (vers .why) à l'attribut disabled. */
+.btn[aria-disabled='true'],
+.btn.pri[aria-disabled='true'],
+.btn.dng[aria-disabled='true'],
+.btn.yes[aria-disabled='true'],
+.btn:disabled {
+  background: var(--sf2); color: var(--mut);
+  border: 1.5px solid var(--bd); box-shadow: none; cursor: not-allowed;
+}
+
+/* Rangées d'actions : elles passent à la ligne, jamais de défilement horizontal. */
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row > * { flex: 1 1 120px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.acts .btn { flex: 1 1 auto; }
+.acts .btn.dng { flex: 1 1 100%; }
+
+/* ───────── Bandeaux : .note (+ .ok .er .wa .in), puces : .chip, explication : .why ───────── */
+
+.note {
+  display: flex; gap: 10px; margin: 10px 0; padding: 10px 12px;
+  border-radius: var(--r-btn); font-size: 14px;
+  background: var(--sf2); color: var(--ink);
+}
+.note > span:first-child { flex: none; }
+.note.ok { background: var(--oks); color: var(--oki); }
+.note.er { background: var(--bads); color: var(--badi); }
+.note.wa { background: var(--wars); color: var(--wari); }
+.note.in { background: var(--accs); color: var(--acci); }
+
+.chip {
+  display: inline-block; margin-left: 6px; padding: 2px 8px;
+  border-radius: var(--r-pilule); white-space: nowrap;
+  background: var(--accs); color: var(--acci); font-size: 12px; font-weight: 700;
+}
+.chip.tag { padding: 2px 10px; font-weight: 800; }
+.chip.tag.ok { background: var(--oks); color: var(--oki); }
+
+/* Pourquoi le bouton est grisé : toujours juste sous lui (role="alert"). */
+.why {
+  margin: 10px 0 0; padding: 8px 10px;
+  border-radius: var(--r-champ); background: var(--bads); color: var(--badi); font-size: 13px;
+}
+
+/* ───────── Champs : 48 px de haut, texte saisi à 16 px (pas de zoom sur iOS) ───────── */
+
+label.l, .lb { display: block; margin: 14px 0 4px; font-size: 14px; font-weight: 600; }
+label.l:first-child { margin-top: 0; }
+
+input:is([type='text'], [type='url'], [type='password'], [type='email'], [type='search'], [type='tel'],
+  [type='number'], [type='date'], [type='time'], [type='datetime-local']),
+select,
+textarea {
+  display: block; width: 100%; min-height: 48px; padding: 10px 12px;
+  border: 1.5px solid var(--bd); border-radius: var(--r-champ);
+  background: var(--sf); color: var(--ink);
+  font-family: inherit; font-size: 16px; line-height: 1.5;
+}
+textarea { min-height: 96px; resize: vertical; }
+/* Champ en erreur : contour --bad de 2 px, avec aria-invalid et un message .note.er ou .why. */
+input.bad,
+input[aria-invalid='true'],
+textarea[aria-invalid='true'],
+select[aria-invalid='true'] { border: 2px solid var(--bad); padding: 9.5px 11.5px; }
+input[readonly], textarea[readonly] { background: var(--sf2); }
+input[type='color'] {
+  width: 56px; height: 48px; padding: 3px; flex: none;
+  border: 1.5px solid var(--bd); border-radius: var(--r-champ); background: var(--sf);
+}
+
+/* Case à cocher à étiquette : la ligne entière fait au moins 48 px. */
+.chk {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  min-height: 48px; padding: 6px 0; font-size: 15px;
+}
+.chk input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--acc); }
+.chk small { display: block; color: var(--mut); font-size: 13px; }
+
+/* Identifiant tronqué (…a1b2). */
+.lnk {
+  display: inline-block; padding: 2px 8px;
+  background: var(--sf2); color: var(--ink); border-radius: var(--r-m);
+  font-family: var(--font-mono); font-size: 14px;
+}
+
+/* ───────── Barre d'outils du texte : .tb (groupes qui passent à la ligne) + .lang ───────── */
+
+.tb { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.tb > div { display: flex; flex-wrap: wrap; gap: 6px; }          /* un groupe : role="group" */
+.tb .btn { width: 44px; padding: 0; font-size: 15px; }
+.tb .btn.w { width: auto; padding: 0 12px; }                       /* bouton à libellé (Spoiler, Bloc de code…) */
+
+.lang { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; }
+.lang label { font-weight: 600; }
+.lang select { flex: 1 1 140px; width: auto; }
+
+/* ───────── Limites de Discord : .cnt, .lim (+ .over), .cnts, .sendbox, .bar ───────── */
+
+.cnt { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
+/* Dépassé : rouge, gras ET symbole ✖ (ajouté dans le texte) : jamais la couleur seule. */
+.cnt.over,
+.lim.over .cnt { color: var(--bad); font-weight: 800; }
+
+.lim .r { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 14px; }
+.lim .t { height: 8px; margin-top: 4px; overflow: hidden; border-radius: var(--r-xs); background: var(--sf2); }
+/* Remplissage : poser --p (0 à 100) avec element.style.setProperty('--p', n) : jamais d'attribut style en ligne dans le HTML. */
+.lim .t i { display: block; height: 100%; width: min(100%, calc(var(--p, 0) * 1%)); background: var(--ok); }
+.lim.over .t i { background: var(--bad); }
+
+.cnts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-bottom: 12px; }
+.cnts .lim .r { margin-top: 0; font-size: 13px; }
+
+/* Bloc d'envoi : compteurs + bouton principal. Sur tablette et ordinateur, au bas de la colonne d'aperçu. */
+.sendbox { flex: none; padding: 12px 14px 14px; background: var(--sf); border-top: 1px solid var(--line); }
+.sendbox.flat { border: 1px solid var(--line); border-radius: var(--r-btn); }
+.sendbox .btn.pri,
+.bar .btn.pri { min-height: 54px; font-size: 17px; }
+
+/* Barre d'action collante (mobile seulement ; masquée dès 768 px, voir mise-en-page.css). */
+.bar {
+  position: fixed; bottom: 0; inset-inline: 0; z-index: 6;
+  width: 100%; max-width: 480px; margin-inline: auto;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--sf); border-top: 1px solid var(--line);
+}
+.bar .cnt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-bottom: 8px; white-space: normal; }
+/* Même barre, non collée : pour la montrer dans une page de démonstration. */
+.bar.demo { position: static; max-width: none; border: 1px solid var(--line); border-radius: var(--r-btn); }
+
+/* ───────── Confirmation : .cf, et boîte de dialogue .dlg (role="alertdialog") ───────── */
+
+.cf {
+  margin-top: 8px; padding: 12px;
+  border: 2px solid var(--bad); border-radius: var(--r-btn);
+  background: var(--bads); color: var(--badi);
+}
+.cf p { margin: 0 0 10px; font-size: 14px; }
+.cf .row .btn.dng { background: var(--sf); }
+
+/*
+ * Boîte de dialogue : <div class="dlg"><div class="cf" role="alertdialog" aria-modal="true"
+ * aria-labelledby="…" aria-describedby="…">…</div></div>. Le voile est calculé avec color-mix
+ * sur --sf2 (comme .dlgx des maquettes) : aucune couleur de plus.
+ * Elle nomme l'objet touché, dit ce qui reste intact, puis propose « Annuler » avant le bouton dangereux.
+ */
+.dlg {
+  position: fixed; inset: 0; z-index: 20; padding: 16px; overflow-y: auto;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--sf2) 88%, transparent);
+}
+.dlg .cf { width: 100%; max-width: 440px; max-height: 100%; margin: 0; overflow-y: auto; background: var(--sf); }
+.dlg .cf h2 { display: block; margin: 0 0 6px; font-size: 18px; }
+
+/* « Ce qui change » (avant / après), dans une confirmation. */
+.diff {
+  margin: 0 0 10px; padding: 8px 10px; font-size: 14px;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-champ);
+}
+.diff dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+.diff dt { font-weight: 700; color: var(--mut); }
+.diff dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ───────── Pied de page : .foot, .ver ───────── */
+
+.foot { padding: 14px 12px 24px; text-align: center; font-size: 13px; color: var(--mut); }
+.foot a {
+  display: inline-block; min-height: 44px; min-width: 44px; padding: 10px 8px;
+  color: var(--mut); text-decoration: underline;
+}
+.ver { font-size: 12px; }
+
+/* ───────── Liste d'état de la page d'accueil (socle v0.1) ───────── */
+
+.etat { list-style: none; margin: 0; padding: 0; }
+.etat li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.etat li:first-child { border-top: 0; }
+.etat .k { min-width: 11em; font-weight: 600; }
+.etat .good { color: var(--ok); font-weight: 700; }
+.etat .badv { color: var(--bad); font-weight: 700; }

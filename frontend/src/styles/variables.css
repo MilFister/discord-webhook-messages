@@ -1,0 +1,157 @@
+/*
+ * Variables de la charte (docs/maquettes/charte.md, §2) : thèmes clair et sombre.
+ * Les couleurs vivent ICI et nulle part ailleurs : les autres feuilles n'utilisent que var(--…).
+ * Exceptions écrites en dur ailleurs (charte §2.3) : dégradé de l'avatar par défaut, pastilles de couleur d'embed.
+ *
+ * Trois mécanismes, comme le socle v0.1 :
+ *   1. :root                                   → thème clair (défaut) ;
+ *   2. :root[data-theme='dark']                → thème sombre, posé sur <html> par theme-init.js ;
+ *   3. @media (prefers-color-scheme: dark) sur :root:not([data-theme])
+ *                                              → sans JavaScript, le système décide.
+ * Les blocs 2 et 3 portent les mêmes valeurs : si vous changez l'un, changez l'autre.
+ *
+ * Aperçu Discord (--d-*, §2.2) : par défaut il SUIT le thème du site (les --d-* sont posées sur :root avec
+ * les autres variables). Pour lui donner un thème différent, posez un attribut sur son conteneur :
+ *     <div class="dc" data-d-theme="light">   → Discord clair
+ *     <div class="dc" data-d-theme="dark">    → Discord sombre
+ *     <div class="dc">                        → comme le site
+ * (voir apercu-discord.css ; .dc.lt et .dc.dk sont des alias de ces deux valeurs, repris des maquettes).
+ */
+
+:root {
+  /* Polices : uniquement des polices système, rien n'est téléchargé (charte §1). */
+  --font-titre: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-texte: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+
+  /* Rayons de la charte (§4.2) : pas d'autres valeurs. */
+  --r-xs: 4px;
+  --r-s: 6px;
+  --r-m: 8px;
+  --r-champ: 12px;
+  --r-btn: 14px;
+  --r-groupe: 16px;
+  --r-carte: 18px;
+  --r-pilule: 99px;
+
+  /* Hauteur de la barre du haut + marge : décalage des éléments collants (§6). */
+  --haut-barre: 76px;
+
+  /* ---- Site, thème clair (§2.1) ---- */
+  --bg: #f7f3ec;
+  --sf: #ffffff;
+  --sf2: #efe9dd;
+  --ink: #211d2b;
+  --mut: #5e586b;
+  --line: #ddd5c7;
+  --bd: #8a8294;
+  --acc: #c8421c;
+  --onacc: #ffffff;
+  --accs: #fce6dd;
+  --acci: #8e2a0b;
+  --ok: #17653a;
+  --oks: #dff3e5;
+  --oki: #0e4a28;
+  --bad: #b3261e;
+  --bads: #fce7e4;
+  --badi: #7a1710;
+  --wars: #fff0cc;
+  --wari: #5a3a00;
+  --wbd: #b7791f;
+  --foc: #1d5fd1;
+  --pb: #211d2b;
+  --ps: #211d2b;
+
+  /* ---- Aperçu Discord, « Discord clair » (§2.2) ---- */
+  --d-bg: #ffffff;
+  --d-tx: #313338;
+  --d-nm: #060607;
+  --d-ts: #5c5e66;
+  --d-em: #f2f3f5;
+  --d-ln: #005fd0;
+  --d-mu: #4e5058;
+  --d-fi: #e3e5e8;
+  --d-bd: #d9dbdf;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #16131d;
+  --sf: #201c2a;
+  --sf2: #120f18;
+  --ink: #f3eff8;
+  --mut: #b5aec4;
+  --line: #3a3449;
+  --bd: #7d7690;
+  --acc: #ff8a5c;
+  --onacc: #1b1010;
+  --accs: #3b2420;
+  --acci: #ffb594;
+  --ok: #5fd08a;
+  --oks: #17301f;
+  --oki: #a8ebc1;
+  --bad: #ff8a80;
+  --bads: #3a1b1b;
+  --badi: #ffc2bc;
+  --wars: #3a2e10;
+  --wari: #ffd98a;
+  --wbd: #e0a83a;
+  --foc: #7db0ff;
+  --pb: #ffb594;
+  --ps: #9b4425;
+
+  /* « Discord sombre » */
+  --d-bg: #313338;
+  --d-tx: #dbdee1;
+  --d-nm: #ffffff;
+  --d-ts: #a4a7ae;
+  --d-em: #2b2d31;
+  --d-ln: #4fb4f5;
+  --d-mu: #b5bac1;
+  --d-fi: #1e1f22;
+  --d-bd: #26272b;
+
+  color-scheme: dark;
+}
+
+/* Sans JavaScript (aucun data-theme posé) : le système décide. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #16131d;
+    --sf: #201c2a;
+    --sf2: #120f18;
+    --ink: #f3eff8;
+    --mut: #b5aec4;
+    --line: #3a3449;
+    --bd: #7d7690;
+    --acc: #ff8a5c;
+    --onacc: #1b1010;
+    --accs: #3b2420;
+    --acci: #ffb594;
+    --ok: #5fd08a;
+    --oks: #17301f;
+    --oki: #a8ebc1;
+    --bad: #ff8a80;
+    --bads: #3a1b1b;
+    --badi: #ffc2bc;
+    --wars: #3a2e10;
+    --wari: #ffd98a;
+    --wbd: #e0a83a;
+    --foc: #7db0ff;
+    --pb: #ffb594;
+    --ps: #9b4425;
+
+    --d-bg: #313338;
+    --d-tx: #dbdee1;
+    --d-nm: #ffffff;
+    --d-ts: #a4a7ae;
+    --d-em: #2b2d31;
+    --d-ln: #4fb4f5;
+    --d-mu: #b5bac1;
+    --d-fi: #1e1f22;
+    --d-bd: #26272b;
+
+    color-scheme: dark;
+  }
+}

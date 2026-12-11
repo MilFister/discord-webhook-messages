@@ -1,0 +1,70 @@
+/*
+ * Base : remise à zéro minimale, typographie, focus, accessibilité (charte §1, §4.3).
+ * Aucune police téléchargée ; aucune couleur en dur (tout passe par variables.css).
+ */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  /* Fond hors colonne (--sf2) sous 768 px, où la colonne de 480 px est centrée ; voir mise-en-page.css. */
+  background: var(--sf2);
+  color: var(--ink);
+  font: 16px/1.5 var(--font-texte);
+}
+
+h1, h2, h3, .brand { font-family: var(--font-titre); }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 18px; line-height: 1.2; margin: 0 0 10px; }
+h3 { font-size: 16px; line-height: 1.2; margin: 0 0 6px; }
+p { margin: 0 0 8px; }
+img, svg { max-width: 100%; }
+[hidden] { display: none !important; }
+
+/* Aides : 13 px (jamais moins de 12 px dans l'interface). */
+.hint { font-size: 13px; color: var(--mut); }
+
+/* Lien d'action du socle : --acci, jamais --acc en texte sur --bg (charte §2.1). */
+.link { color: var(--acci); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Focus visible partout : anneau de 3 px, jamais de suppression de l’anneau.
+   Les cases, radios et interrupteurs natifs sont invisibles et recouvrent leur <label> : c'est lui qui porte l'anneau. */
+:focus-visible,
+label:has(input:focus-visible) {
+  outline: 3px solid var(--foc);
+  outline-offset: 2px;
+}
+
+/* Texte lu par les lecteurs d'écran seulement. */
+.vh {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Lien d'évitement : hors écran jusqu'au focus clavier. */
+a.skip {
+  position: absolute; left: 8px; top: -90px; z-index: 30;
+  min-height: 44px; min-width: 44px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--sf); color: var(--ink);
+  border: 1.5px solid var(--bd); border-radius: var(--r-btn);
+  font-weight: 700; text-decoration: none;
+}
+a.skip:focus { top: 8px; }
+
+::placeholder { color: var(--mut); opacity: 1; }
+
+/* Pas d'animation nécessaire à la compréhension ; si on en ajoute, elles s'arrêtent ici. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

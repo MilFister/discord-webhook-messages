@@ -8,16 +8,12 @@
 | `node tests/maquettes/contrastes.mjs --strict` | ✓ 0 paire en échec, 0 écart de variables, code de sortie 0 |
 | `php tests/run.php` | ✓ 31 réussis, 0 échec, 2 ignorés |
 | `tests/e2e/apercu.sh` sur l'aperçu (172.17.0.4:8080) | ✓ « Tous les tests réussis » (dossiers internes non exposés, en-têtes de sécurité présents) |
-| **Nouveau** `node tests/maquettes/charte-alignement.mjs` | ✗ 4 écarts (voir ci-dessous) |
+| `node tests/maquettes/charte-alignement.mjs` | ✓ charte alignée (4 écarts corrigés) |
 
 Le nouveau test est commité : `test: vérifier l'alignement de la charte sur les maquettes et le script de contrastes`.
 
-## Écarts relevés (documentation, non bloquants pour le code)
-Ce sont les points mineurs de la revue croisée (`docs/recette/lot-2-revue.md`) : ils sont toujours présents.
-1. `charte.md` §3.5 : « Paires en échec : 1 » alors que le script donne 0.
-2. `charte.md` §3.1 : « 4,46:1 — ÉCHEC » alors que le script affiche « usage interdit (documenté) ».
-3. `charte.md` §7.1 : cite « Envoyer sur « Annonces » › », mais le libellé réel d'`envoi-mobile.html` est « Envoyer le message ›».
-4. `bibliotheque-mobile.html` : la confirmation de suppression du webhook « Annonces » ne dit rien, alors que le message suivi « Règlement » l'utilise. La charte affirme le contraire. Celle d'« Événements » est correcte.
+## Nouvelle passe (après correction des écarts de la revue)
+Les quatre écarts de documentation sont corrigés : `charte-alignement.mjs` passe (✓), `contrastes.mjs --strict` donne 0 paire en échec, `coherence.mjs` et `php tests/run.php` (31 réussis, 2 ignorés) restent verts, `tests/e2e/apercu.sh` répond « Tous les tests réussis ».
 
 ## Accessibilité et performance
 Mesures de MilForge (navigateur de téléphone, axe-core WCAG 2 A et AA, 2 pages) :

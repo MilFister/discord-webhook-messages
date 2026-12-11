@@ -1,80 +1,81 @@
-# Revue du lot 3 — « Lot 2 — Thèmes, éditeur de texte et envoi (v0.2) » (version 4)
+# Revue du lot 3 — « Lot 2 — Thèmes, éditeur de texte et envoi (v0.2) »
 
-Branche relue : `main..HEAD`, soit 37 commits jusqu'à `2daf910`.
+Branche relue : `main..HEAD`, soit 43 commits jusqu'à `aa71244`.
 
 ## Contrôles relancés
 
 | Contrôle | Résultat |
 |---|---|
 | `php tests/run.php` (PHP 8.5.4) | ✔ 31 réussis, 0 échec, 2 ignorés (ces deux tests demandent une vraie base) |
-| `cd frontend && npm test` | ✔ **183 réussis, 11 fichiers** |
-| `npm run build` dans une copie propre du dépôt | ✔ `public/` reproduit à l'identique |
+| `cd frontend && npm test` | ✔ 184 réussis dans 11 fichiers |
+| `npm run build` dans une copie propre des fichiers suivis | ✔ `public/` reproduit à l'identique |
 | `node tests/maquettes/contrastes.mjs --strict` | ✔ 0 paire en échec, 0 écart de variables |
-| `v-html`, `innerHTML`, `console.` dans `frontend/src` | ✔ Aucun |
-| Ombres, `@font-face`, `url()` externes dans les CSS | ✔ Une seule `box-shadow` (`.btn.pri`), aucune police ni ressource tierce |
+| `v-html`, `innerHTML`, `console.`, `eval(` dans `frontend/src` | ✔ Aucun |
+| Ombres, `@font-face`, `url()` dans les CSS | ✔ Une seule ombre visible, celle de `.btn.pri` (ailleurs, seulement `box-shadow: none` sur le bouton indisponible) ; aucune police téléchargée, aucune ressource tierce |
 | `public/index.html` | ✔ Aucun script ni style en ligne ; `theme-init.js` est chargé avant le CSS |
-| Version | ✔ `VERSION`, `package.json` et `package-lock.json` valent 0.2.0 ; « Version 0.2.0 » est présente dans le JS compilé |
-| Archives reconstruites dans une copie temporaire | ✔ Contenu conforme : ni `docs/`, ni `tests/`, ni `frontend/`, ni `config.local.php` ; pas d'`install.php` dans l'archive de mise à jour ; `dist/` est ignoré par git |
-| Secrets, `schema.sql` | ✔ Aucun secret ; schéma inchangé dans ce lot |
-| Performances de l'analyseur sur des textes piégés (10 000 à 16 000 caractères) | ✔ Moins de 300 ms dans le pire cas mesuré |
-| Contrôle visuel de 320 à 1 440 px | ⚠ Pas fait : le Chromium de l'atelier ne démarre pas (il manque `libglib-2.0`). Le reste est vérifié par lecture du CSS (points de rupture à 768 et 1 200 px, `min-width: 0`, cibles de 44 px, champs de 48 px) |
+| Version | ✔ `VERSION`, `package.json` et `package-lock.json` valent 0.2.0 |
+| `bash scripts/controle-livraison.sh docs/avancement/lot-2.md` | ✔ Les empreintes, les fichiers compilés présents dans les deux ZIP et le nombre de tests correspondent au document |
+| Contenu des archives | ✔ Ni `docs/`, ni `tests/`, ni `frontend/`, ni configuration locale ; pas d'`install.php` dans l'archive de mise à jour ; `public/` et `src/` identiques au dépôt ; `dist/` ignoré par git |
+| Nombre de cas de test | ✔ 23 pour l'analyseur (20 demandés), 19 pour le lien (12 demandés) ; le test de confidentialité vérifie aussi localStorage et la console |
+| Secrets, `schema.sql` | ✔ Aucun secret ; schéma inchangé |
+| Contrôle visuel dans un navigateur | ⚠ Impossible : le Chromium de l'atelier ne démarre pas (il manque `libglib-2.0` et d'autres bibliothèques). Le CSS a été vérifié par lecture |
 
-Les corrections demandées par la revue précédente sont en place :
-- La zone défilante de l'aperçu est atteignable au clavier : `tabindex="0"`, `role="region"` et nom donné, comme la maquette.
-- Le guide de test reprend les bons noms de groupes et de boutons.
-- Les compteurs sont en `role="group"` « Limites de Discord », avec « , limite dépassée » quand il le faut.
+Les points de la revue précédente sont traités :
+- les archives sont reconstruites en dernier, et un contrôle final automatique a été ajouté ;
+- la charte §7.4 et le point d'avancement disent honnêtement ce qui a été vu dans un navigateur ;
+- la réserve vide après un envoi réussi a disparu… mais sa correction a créé le problème bloquant ci-dessous.
 
 ## Point bloquant
 
-### 1. Archives, empreintes et nombre de tests de nouveau périmés dans `docs/avancement/lot-2.md`
+### 1. Sur téléphone, la barre d'envoi recouvre de nouveau le pied de page et la version (régression de `23fed0a`)
 
-L'ordre des commits de la fin de branche :
+**Le CSS avant `23fed0a`.** Dans `mise-en-page.css`, la règle mobile `.app:has(.bar:not(.demo))` réservait la place sous la barre fixe. Elle valait aussi pour l'écran d'envoi, puisque `.bar-envoi` porte aussi la classe `.bar`.
 
-| Commit | Heure | Ce qu'il fait |
-|---|---|---|
-| `58220b4` | 18:51:14 | Met à jour le point d'avancement : 179 tests, 10 fichiers, empreintes `f9794f4b…` et `27507a1e…` |
-| `2daf910` | 18:52:15 | Ajoute le test `compteurs.test.js` **et recompile l'interface** : `index-BQaslCB5.js` devient `index-DTGhVBrf.js` |
+**Le CSS maintenant.**
+- La règle mobile est devenue `.app[data-ecran='editeur']:has(.bar:not(.demo))` : elle ne vaut plus que pour l'éditeur.
+- La seule règle qui vise `.bar-envoi` est `.app:has(.bar-envoi:not(.demo))`, à la ligne 82. Elle est **à l'intérieur de `@media (min-width: 768px)`**.
+- Résultat : sous 768 px, sur l'écran « Envoyer le message » (`data-ecran="envoi"`), avant l'envoi ou après une erreur, `.app` n'a plus aucune `padding-bottom`.
 
-Les conséquences :
-- **Tests :** `npm test` donne aujourd'hui **183 réussis dans 11 fichiers**. Le document annonce 179 dans 10 fichiers. Le critère « résultats chiffrés reportés fidèlement » n'est donc pas rempli.
-- **Archives :** les ZIP de `dist/` datent de 18:51. Ils contiennent encore `public/assets/index-BQaslCB5.js` (vérifié avec `unzip -l`), alors que le dépôt contient `index-DTGhVBrf.js`. Le groupe nommé « Limites de Discord » manque donc dans les archives, et les empreintes SHA-256 du document correspondent à ces archives périmées.
-- Les empreintes changent à chaque construction : ma reconstruction donne `5e04717…` et `70c8f22…`. La reconstruction doit donc être **la dernière étape** avant de mettre à jour le document.
+**Ce que voit l'utilisateur.**
+- La barre `.bar-envoi` est en `position: fixed; bottom: 0`. Elle mesure environ 75 px : bouton de 54 px, marges, zone de sécurité.
+- Le pied de page mesure environ 70 px : « Service non affilié… » et « Version 0.2.0 ».
+- Même tout en bas de la page, la barre le cache donc entièrement.
 
-C'est la troisième fois que ce décalage revient. Il faut figer l'ordre : derniers changements de code, build, tests, archives, puis seulement le point d'avancement.
+**Ce que ça casse.**
+- C'est exactement le défaut que corrigeait la tâche « Rendre visible le pied de page (et la version) au-dessus de la barre d'envoi collante ».
+- `docs/avancement/lot-2.md` affirme : « le bas de page […] reste lisible au-dessus de la barre d'envoi, sur l'éditeur comme sur l'écran d'envoi ». C'est faux aujourd'hui.
+- Le test `reserve-barre.test.js`, « reste active à toutes les largeurs sur l'écran d'envoi », passe quand même. Il cherche la règle n'importe où dans le fichier, sans voir qu'elle est dans la requête média de 768 px.
+- La ligne 16 du guide de test (envoi réel sur téléphone) passe justement par cet écran.
 
-## Points mineurs
+**Correction attendue.**
+- Sortir la règle `.bar-envoi` de la requête média : elle doit valoir à toutes les largeurs.
+- Rendre le test capable de repérer une règle enfermée dans `@media`.
+- Recompiler, puis refaire les archives et le point d'avancement dans l'ordre de l'architecture.
 
-2. **Espace vide sous le pied de page après un envoi réussi, sur téléphone.**
-   - Après la réussite, la barre `.bar-envoi` disparaît (`v-if="!envoye"`). Le démontage retire alors `--h-bar` de `.app`.
-   - La barre de l'éditeur reste dans le DOM, mais masquée par le `v-show` de son `<main>`. `.app:has(.bar:not(.demo))` est donc toujours vrai, et la réserve repasse à `190px + 12px`.
-   - Résultat : environ 200 px de blanc sous le pied de page, sans aucune barre. Ce cas n'existe que sous 768 px. Au-delà, la règle `padding-bottom: 0` s'applique.
-3. **Charte §7.4 et point d'avancement se contredisent sur le navigateur.**
-   - La charte (§7.4, « Contrôles faits pour ce lot ») affirme des contrôles sous « Chromium sans interface », de 320 à 1 440 px, avec « la page d'accueil (`App.vue`) ».
-   - `lot-2.md` dit au contraire qu'« aucun navigateur n'a été utilisé » pour le contrôle de 320 à 1 440 px.
-   - Aujourd'hui, Chromium ne démarre pas dans l'atelier. Il faut préciser ce qui a vraiment été contrôlé dans un navigateur et à quelle date : la page de démonstration et la page d'accueil v0.1, pas l'éditeur v0.2.
+## Point mineur
+
+2. **`docs/architecture.md` (ligne 618) nomme mal l'archive de mise à jour.** Elle y s'appelle `…-vX.Y.Z-maj.zip`, mais le script et `INSTALLATION.md` produisent et citent `…-vX.Y.Z-mise-a-jour.zip`. Le nouvel « Ordre de livraison », ajouté juste en dessous, rend l'écart plus visible.
 
 ## Remarques sans correction demandée
 
-- Le `.why` en `role="alert"` contient l'écart (« dépasse de N caractères »). Tant que le texte dépasse, il est donc annoncé à chaque frappe. C'est conforme à la maquette ; à revoir avec la designer plus tard.
-- Un 400 reçu pendant la **vérification** du lien affiche « Discord ne répond pas ». Le message est un peu trompeur, mais le cas est rare.
-- Pendant la saisie de l'adresse d'avatar, l'aperçu charge chaque adresse intermédiaire (`https://e`, `https://ex`…) vers des hôtes tiers (CSP `img-src https:`). Un délai avant d'afficher l'image limiterait ces requêtes inutiles.
-- Ctrl+Z n'annule pas une action de la barre d'outils, car `setRangeText` ne passe pas par l'historique d'annulation.
-- Un « Nouveau message » sans texte, mais avec un lien collé, vide le lien sans confirmation.
+- Le `.why` en `role="alert"` donne l'écart (« dépasse de N caractères »). Tant que le texte est trop long, il est donc annoncé à chaque frappe par les lecteurs d'écran. C'est conforme à la maquette, mais c'est bavard : à revoir avec la designer, par exemple avec `aria-live="polite"` et un délai.
+- Les dépendances de développement sont en `^x.y.z` dans `package.json`. Elles ne sont figées que par `package-lock.json`, que `npm ci` respecte. C'est acceptable.
+- Ctrl+Z n'annule pas une action de la barre d'outils, car `setRangeText` ne passe pas par l'historique d'annulation. Pendant la saisie de l'adresse de l'avatar, l'aperçu charge aussi chaque adresse intermédiaire.
+- Les liens de l'aperçu s'ouvrent dans un nouvel onglet (`target="_blank"`) sans le signaler aux lecteurs d'écran.
 
 ## Points forts
 
-- L'analyseur maison produit un arbre de jetons rendu avec `h()`, sans aucun HTML. `<script>` et `javascript:` restent du texte, comme le confirment les tests.
-- Une seule règle, `raisonIndisponible`, décide si « Vérifier et envoyer » est disponible et ce que dit l'explication. Elle est commune à `.bar` et `.sendbox`.
-- La confidentialité du lien est bien tenue :
-  - lien canonique reconstruit vers `discord.com` ;
-  - `credentials: 'omit'` et `no-referrer` ;
-  - jeton expurgé des réponses de Discord ;
-  - lien affiché tronqué à 4 caractères ;
-  - jamais dans le brouillon, la console ni l'adresse.
-- L'envoi fait un `POST ?wait=true` avec `allowed_mentions: {parse: []}`, sans double envoi possible. Chaque erreur a son message en français, avec quoi faire.
-- L'accessibilité est soignée :
-  - onglets avec la navigation aux flèches ;
+- **Analyseur maison :** il produit un arbre de jetons rendu avec `h()`, sans aucun HTML. Les liens sont limités à http(s). `<script>` et `javascript:` restent du texte, et les tests le confirment.
+- **Confidentialité du lien du webhook :**
+  - le lien est reconstruit sur `discord.com` ;
+  - les requêtes partent avec `credentials: 'omit'` et `no-referrer` ;
+  - le jeton est retiré des réponses de Discord ;
+  - le lien n'est affiché que tronqué ;
+  - il n'apparaît jamais dans le brouillon, la console ni l'adresse de la page.
+- **Envoi :** `POST ?wait=true` avec `allowed_mentions: {parse: []}`, sans double envoi possible. Une seule règle (`raisonIndisponible`) pilote le bouton et son explication `.why`.
+- **Accessibilité :**
   - barre d'outils en `role="toolbar"` avec un seul arrêt de tabulation ;
-  - `alertdialog` avec le focus piégé, Échap et le retour du focus ;
+  - onglets navigables aux flèches ;
+  - confirmation en `alertdialog` avec le focus piégé, Échap et le retour du focus ;
   - focus géré entre les écrans et après l'envoi.
-- Le build est reproductible et le CSS est bien découpé en six feuilles documentées.
+- **Livraison :** le build est reproductible, et le contrôle final de livraison est une très bonne garde-fou contre les décalages entre le document, les empreintes et les archives.

@@ -1,183 +1,170 @@
-# Avis de faisabilité : cahier des charges v1.2
+# Avis de faisabilité : cahier des charges v1.3
 
 ## Verdict : faisable, avec réserves
 
-La nouvelle section 5 (suivi, versions intermédiaires, recette) est **une bonne réponse** au problème soulevé par MilFister. Techniquement, elle ne pose aucune difficulté :
-- archives numérotées ;
-- numéro de version affiché en bas de page ;
-- mises à jour successives sur un site de test ;
-- points d'avancement.
+**Les « messages suivis » en modification seule sont faisables.** Discord prévoit, pour les webhooks, de **lire** et de **modifier** un message qu'ils ont eux-mêmes envoyé.
 
-Mais deux choses manquent :
-1. **Les moyens concrets du suivi.** Le cahier ne dit pas où MilFister trouve les archives, qui teste sur un vrai téléphone, ni avec quel serveur Discord. Sans ces précisions, on risque de retomber exactement dans la situation « rien n'est visible ».
-2. **Mes réserves des avis v1.0 et v1.1 ne figurent toujours pas dans le cahier.** Je les reprends en section 3 sous forme de liste à appliquer telle quelle.
+Le choix fait en v1.0 joue en notre faveur : la barre d'outils insère les symboles Discord. Le texte d'un message publié se **recharge donc tel quel** dans l'éditeur, sans conversion. Les embeds se rechargent eux aussi champ par champ.
+
+En revanche, plusieurs points sont à corriger :
+- **un repli dangereux** : l'éditeur vide (M1) ;
+- **trois promesses que Discord ne permet pas de tenir** (M2 à M4) ;
+- **une contradiction sur le lot 0**, qui peut à elle seule expliquer que la production n'ait encore rien livré (P1) ;
+- **mes réserves des avis v1.0 à v1.2, toujours absentes du cahier** (section 4).
 
 ---
 
 ## 1. Faisable tel quel
 
-- **Tout le fonctionnel des versions 1.0 et 1.1** : éditeur, embeds, fichiers, comptes, thèmes, `install.php`.
-- **Versions v0.1 à v1.0** installables les unes par-dessus les autres. C'est possible grâce au système de mise à jour de la base par numéro de version, prévu dans mon avis v1.1 (N3).
-- **Numéro de version affiché en bas de page** : il est ajouté automatiquement à la compilation, sans effort.
-- **Code enregistré dans le dépôt** à chaque fin de lot, et **points d'avancement** écrits.
-- **Sous-domaine de test séparé** avec sa propre base : c'est la bonne pratique, je la recommande fortement.
-- **Maquettes** en clair et sombre, écran d'installation compris : elles sont prêtes à être validées.
+- **Déclarer un message suivi** à partir du **lien du message** copié dans Discord. Le site en extrait les identifiants, ceux du fil compris.
+- **Vérifier le message** auprès de Discord et afficher son aperçu.
+- **Recharger le texte et les embeds** dans l'éditeur visuel, modifier, puis **mettre à jour le message à la même place**.
+- **Conserver les pièces jointes existantes** : il suffit de ne pas y toucher lors de la modification.
+- **Nom et avatar en lecture seule** : c'est exact, Discord ne permet pas de les changer après coup.
+- Messages dans un **fil ou un post de forum**.
+- **Aucune suppression ni aucun renvoi**. C'est même facile à garantir : le site n'a **aucune raison d'utiliser la suppression Discord**, nulle part. La revue de code n'aura qu'à vérifier son absence totale.
+- **Contenu non stocké chez nous**, quota de 100 messages suivis, isolation entre comptes (critère 14).
 
 ---
 
-## 2. Réserves sur la nouvelle section 5
+## 2. Réserves sur les messages suivis
 
-### S1 : Où MilFister récupère-t-il les versions ? (point essentiel)
-Le cahier promet « une archive ZIP à chaque lot », sans dire **où elle se trouve**. C'est précisément ce qui a manqué jusqu'ici.
+### M1 : Supprimer le repli « éditeur vide » (dangereux)
+Le cahier prévoit : « à défaut, l'utilisateur part du dernier contenu enregistré sur le site, **ou d'un éditeur vide** ».
 
-Deux solutions :
+Le problème : enregistrer une modification depuis un éditeur vide ou périmé **écrase le message publié**. C'est exactement l'accident que la fonction veut éviter.
 
-| | **A. MilFister installe lui-même** | **B. L'équipe met en ligne le site de test** (recommandé) |
+De plus, « le dernier contenu enregistré sur le site » **n'existe pas**, puisque le cahier précise ailleurs que ce contenu n'est pas stocké. Les deux phrases se contredisent.
+
+**Je propose :**
+- Si le navigateur ne peut pas recharger le message, on passe par le serveur PHP (plan B).
+- Si même cela échoue, la modification est **impossible**, avec un message clair. **Jamais d'éditeur vide.**
+- En pratique, si Discord refuse la lecture depuis un navigateur, il refusera aussi la modification. Les deux basculent ensemble sur le plan B.
+
+### M2 : Discord ne distingue pas « supprimé » et « pas envoyé par ce webhook »
+Dans les deux cas, Discord répond simplement « message inconnu ».
+
+Les messages d'erreur promis (« ce message n'a pas été envoyé par ce webhook », « message introuvable ou supprimé ») et le **critère 19** ne peuvent donc pas être tenus tels qu'écrits.
+
+**Je propose :**
+- Le lien du message contient l'identifiant du salon. On le compare au salon du webhook : s'ils diffèrent et que ce n'est pas un fil, on affiche « ce message n'est pas dans le salon de ce webhook ».
+- Sinon, on affiche **un seul message** : « Message introuvable : il a été supprimé, ou il n'a pas été envoyé par ce webhook ».
+- Reformuler le critère 19 dans ce sens.
+
+### M3 : Certains messages ne peuvent pas être rechargés fidèlement
+Un message publié peut contenir des éléments que notre éditeur ne gère pas :
+
+- **Aperçus de liens automatiques.** Discord les ajoute à la liste des embeds. Si on les renvoyait, ils deviendraient de faux embeds figés.
+  → On les **ignore** au rechargement.
+- **Boutons-liens, nouvelles mises en page Discord, sondages**, par exemple pour un message créé avec un autre outil.
+  → Les modifier risque de les casser. Le message est **refusé à la déclaration**, avec une explication.
+- **Images d'embed qui proviennent d'une pièce jointe.** Discord renvoie alors une adresse temporaire, qui expire au bout de quelques heures.
+  → On **garde la référence à la pièce jointe**, sans recopier l'adresse temporaire. **À vérifier au lot 0.**
+
+C'est à ajouter aux « Limites » du cahier.
+
+### M4 : Le contenu n'est rechargé qu'à l'ouverture
+Le tableau des risques affirme : « toujours rechargé juste avant la modification ».
+
+En réalité, le contenu est rechargé **à l'ouverture**. Si quelqu'un modifie le message dans Discord pendant que l'utilisateur travaille, son changement est écrasé.
+
+**Parade simple :** juste avant d'enregistrer, le site redemande la **date de dernière modification** à Discord. Si elle a changé, il affiche : « Ce message a été modifié entre-temps. Recharger ? » Cela coûte environ ¼ jour.
+
+### M5 : Que devient le webhook « collé » ?
+Pour modifier un message plus tard, il faut **conserver le lien du webhook**. Un lien collé à la déclaration doit donc être enregistré.
+
+**Je propose :**
+- Le lien collé est **ajouté automatiquement à « Mes webhooks »**, chiffré, et l'utilisateur en est informé.
+- Supprimer un webhook utilisé par des messages suivis affiche un avertissement : « 3 messages suivis l'utilisent ; ils seront retirés de la liste ».
+- Un webhook supprimé ou régénéré dans Discord provoque une erreur claire.
+
+### M6 : Petits alignements
+- **Mentions** : la modification applique la **même protection des notifications** que l'envoi (voir R2 en section 4).
+- **Confirmation** : la description de la fonction parle d'un rappel du nom, le tableau des risques d'un « aperçu avant/après ». Il faut choisir. Je recommande **le rappel du nom + l'aperçu de la nouvelle version**, ce qui est plus simple.
+- **Aide illustrée** : utiliser **nos propres schémas**, et non des captures de l'application Discord, pour rester cohérent avec la prudence sur la marque.
+- **Maquette « Messages suivis »** : annoncée, mais **absente** de `docs/maquettes/`. Elle doit exister avant la validation des maquettes.
+
+---
+
+## 3. Réserves sur le suivi de la production
+
+### P1 : Le lot 0 a besoin du webhook de test, mais le cahier ne le demande qu'au lot 6 (contradiction)
+- Le lot 0 doit tester l'envoi, la lecture et la modification depuis un navigateur. **Ces tests sont impossibles sans un webhook Discord réel.** L'équipe n'a pas de compte Discord.
+- Or le tableau indique : « Fin du lot 0 : rien d'obligatoire » ; le webhook de test n'est demandé qu'au **lot 6**.
+- Ce manque peut, à lui seul, bloquer le premier livrable, alors que c'est le risque « élevé » du cahier.
+
+**Je propose :**
+- **Demander tout de suite** à MilFister un serveur Discord de test, un webhook et un premier message envoyé par ce webhook.
+- **Ne pas attendre** ce webhook pour commencer : le lot 0 démarre par le socle, `install.php` et des tests automatiques, puis enchaîne les tests Discord dès que le webhook est reçu.
+- Le point d'avancement du lot 0 indique clairement si ces tests sont faits ou en attente.
+
+### P2 : Les réserves de l'avis v1.2 restent ouvertes
+- **S1 : où récupérer les archives ?** Je recommande que l'équipe mette en ligne elle-même le site de test, via un accès FTP limité à son dossier. MilFister n'aurait plus qu'à **ouvrir un lien sur son téléphone**.
+- **S2 : captures de référence.** Il faut 20 captures Discord pour le critère 3. Les retours de MilFister sur un vrai iPhone sont attendus en v0.2 et v0.3.
+- **S3 : maquettes validées maintenant**, et non « fin du lot 1 ». La v0.1 constitue déjà une archive.
+- **S4 : site de test protégé** par mot de passe et non indexé par les moteurs de recherche.
+- **S5 : test automatique** des mises à jour successives. Fixer un délai maximal entre deux points d'avancement.
+
+---
+
+## 4. Réserves des avis v1.0 et v1.1, toujours absentes du cahier
+
+**C'est la quatrième version sans elles.** Je demande au chef de projet de les **intégrer, ou de noter explicitement qu'il les écarte et pourquoi**. Le détail figure dans `docs/faisabilite.md`.
+
+- **R1 : images de l'aperçu.** Avec « aucune ressource tierce » et une CSP « limitée à Discord », les images données par lien ne s'affichent pas. Il en va de même, désormais, pour **les images des messages suivis rechargés**.
+  → Interdire seulement les scripts, polices et styles tiers ; autoriser les images en HTTPS dans l'aperçu ; corriger le critère 26.
+- **R2 : mentions.** La case « empêcher @everyone **et les mentions** » bloque aussi les mentions voulues.
+  → Bloquer seulement @everyone et @here par défaut ; les mentions insérées avec l'assistant notifient bien ; corriger le critère 6.
+- **N1 à N7 : installeur, mises à jour et exploitation.**
+  - code serveur protégé, avec auto-test par l'installeur ;
+  - base de données locale uniquement ;
+  - auto-effacement de l'installeur ;
+  - archive de mise à jour sans `install.php` ni configuration ;
+  - purges sans tâche planifiée et date de dernière connexion ;
+  - colonne « suspendu » et mode d'emploi phpMyAdmin ;
+  - script anti-flash dans un fichier séparé ;
+  - critère « 15 minutes » une fois le domaine et le HTTPS déjà actifs.
+- **Option photo comme image d'embed** : il manque toujours la décision de MilFister.
+
+---
+
+## 5. Estimation
+
+| Poste | Cahier | Mon estimation |
 |---|---|---|
-| Principe | Chaque archive est publiée comme « version » sur un **dépôt GitHub privé** : un lien de téléchargement par version. | MilFister crée une fois, dans cPanel, un **accès FTP limité au dossier du sous-domaine de test**. L'équipe y dépose chaque version elle-même. |
-| Ce que fait MilFister | Il télécharge l'archive, l'envoie dans cPanel, la décompresse, puis teste. Ce n'est **pas faisable sur téléphone** : il faut un ordinateur. | Il **ouvre le lien du site de test sur son téléphone**. Rien d'autre. |
-| Ce que ça vérifie | Le parcours d'installation réel, à chaque fois. | Le parcours d'installation n'est vérifié qu'en v0.1 et en v1.0, ce qui reste suffisant. |
+| Base des versions 1.0 à 1.2, mes compléments compris | 15 j | 17 à 18 j |
+| Messages suivis : déclaration, rechargement, modification, liste, aide, maquette, tests du critère 20 | 1,5 j | 2 j |
+| Protections M3 (contenus non gérés) et M4 (modification entre-temps) | — | ½ j |
+| **Total** | **16,5 j** | **≈ 19,5 à 20,5 j** |
 
-**Je recommande la solution B pour le site de test**, avec l'archive aussi disponible sur GitHub.
-
-Points de vigilance :
-- l'accès FTP doit être **chiffré (FTPS)** ;
-- il est **limité au seul dossier de test** ;
-- il est conservé hors du dépôt, et MilFister peut le révoquer à tout moment ;
-- **il reste à vérifier au lot 0** que notre environnement peut joindre o2switch en FTP. Sinon, on revient à la solution A.
-
-Le **site final** reste installé par MilFister avec `install.php`, comme prévu.
-
-### S2 : Ce qu'il faut fournir pour tester (absent du tableau « ce qu'il lui faut »)
-1. **Un serveur Discord de test et un webhook de test**, fournis au lot 0.
-   - L'équipe n'a pas de compte Discord : sans ce webhook, le test d'envoi du **premier jour** est impossible.
-   - Ce lien est un secret : il ne sera **jamais enregistré dans le dépôt**.
-2. **Les captures de référence de l'aperçu.**
-   - Le critère 3 compare notre aperçu au vrai rendu Discord, sur 10 messages, en clair et en sombre.
-   - L'équipe peut envoyer ces 10 messages, mais **ne peut pas voir Discord**.
-   - MilFister devra donc fournir **20 captures d'écran** (10 messages × 2 thèmes), au lot 3. Cela prend environ 15 minutes.
-3. **Les tests sur de vrais appareils.**
-   - L'équipe teste automatiquement avec des **simulations de navigateurs** mobiles : moteurs de Chrome et de Safari, tailles d'écran de téléphone et de tablette.
-   - Elle **n'a pas de vrai iPhone** : le clavier iOS et certains comportements de Safari ne se voient que sur un vrai appareil.
-   - **Les retours de MilFister sur son téléphone sont donc le seul vrai test sur appareil.**
-   - Le tableau les dit « non bloquants » : je suggère qu'ils soient **attendus au moins en v0.2 et en v0.3**, les deux versions où se joue le confort tactile.
-
-### S3 : Le calendrier des lots est incohérent
-- **Le cahier ne définit toujours pas le contenu des lots**. Il faut le déduire du tableau des versions, et le « lot 1 » n'y apparaît pas.
-- **Les maquettes seraient validées « fin du lot 1 », de façon bloquante.** Or elles existent déjà. Les faire valider **maintenant**, avant le lot 0, évite une semaine d'attente inutile.
-- **Contradiction** : « archive à partir du lot 2 », alors que le tableau annonce une v0.1 après le lot 0. La v0.1 est utile, puisqu'elle prouve que l'installation fonctionne sur o2switch : il faut écrire « à partir du lot 0 ».
-
-**Découpage proposé**, à recopier dans le cahier :
-
-| Lot | Contenu | Version | Durée |
-|---|---|---|---|
-| 0 | Test d'envoi depuis le navigateur, socle du projet, premier `install.php`, mise en ligne de test | v0.1 | 1 j |
-| 1 | Base de l'interface d'après les maquettes : thèmes, mise en page mobile / tablette / ordinateur, composants | v0.2 | 2 j |
-| 2 | Texte, barre d'outils, nom et avatar, envoi par lien collé, compteurs, brouillon | v0.3 | 2 j |
-| 3 | Embeds complets, aperçu clair et sombre, 10 messages de test → **utilisable sans compte** | v0.4 | 4 j |
-| 4 | Fichiers, mentions, dates, options d'envoi | v0.5 | 2 j |
-| 5 | Comptes, webhooks et messages enregistrés, quotas, purges | v0.6 | 3 j |
-| 6 | Installeur final, modes d'emploi, pages légales, accessibilité, revue de sécurité | v1.0 | 2 j |
-| | Réserve pour le plan B | | ½ j |
-
-Ce découpage compte bien 7 lots, comme `docs/estimation.md`. **Chaque lot produit une version testable**, y compris le lot 1.
-
-### S4 : Rendre le site de test réellement privé
-« Non annoncé » ne suffit pas : un sous-domaine peut être trouvé et référencé par les moteurs de recherche.
-
-**Deux réglages gratuits :**
-- un **mot de passe d'accès au dossier** (« Confidentialité des répertoires » dans cPanel, 2 minutes). Il ne gêne ni le site ni l'envoi vers Discord ;
-- une consigne aux moteurs de recherche de **ne pas indexer** le site de test.
-
-### S5 : Les critères 22 et 23 dépendent de MilFister
-- **Critère 23** : « v0.2 à v0.5 installées les unes après les autres sans perte ». Le respecter suppose que MilFister ait installé chaque version.
-  - *Proposition :* l'équipe **automatise ce test**. Elle installe chaque version, puis applique la suivante, et vérifie que les données sont intactes.
-  - Les comptes n'apparaissant qu'au lot 5, ce test n'a de sens qu'à partir de là.
-- **Section « Si rien ne bouge »** : « dans les délais prévus » ne veut rien dire tant qu'aucun délai n'est fixé.
-  - *Proposition :* un point d'avancement au plus tard **à la fin de chaque lot, et au moins une fois tous les 3 jours ouvrés** pendant un lot long (lot 3).
+La réserve de ½ jour pour le plan B couvre l'envoi, la lecture et la modification, qui basculent ensemble sur le serveur. Il faut ajouter ¾ jour si l'option photo est retenue.
 
 ---
 
-## 3. Réserves précédentes toujours absentes du cahier
-
-À intégrer **telles quelles**. Le détail figure dans `docs/faisabilite.md`.
-
-**À corriger (contradictions) :**
-- **R1 : images de l'aperçu.** Avec « aucune ressource tierce » et une CSP « limitée à Discord », les images données par lien ne s'affichent pas. **Remplacer** par :
-  - aucun script, police ni style tiers ;
-  - images en HTTPS choisies par l'utilisateur autorisées dans l'aperçu ;
-  - adapter le critère 21.
-- **R2 : mentions.** La case « empêcher @everyone et les mentions de notifier » bloque aussi les mentions voulues. **Remplacer** par :
-  - @everyone et @here bloqués par défaut ;
-  - les mentions insérées avec l'assistant notifient bien ;
-  - compléter le critère 6 ;
-  - corriger aussi le texte de la maquette « Envoi ».
-
-**À ajouter (sécurité de l'installeur et exploitation) :**
-- **N1 : code serveur protégé.**
-  - Le code serveur est dans `app/`, bloqué par une règle `.htaccess` et par une protection dans chaque fichier.
-  - L'installeur vérifie lui-même que ces dossiers sont inaccessibles.
-- **N2 : installeur.**
-  - La base doit être obligatoirement locale (`localhost`).
-  - Les valeurs saisies ne peuvent jamais devenir du code.
-  - L'installeur tente de s'effacer lui-même à la fin.
-- **N3 : mises à jour.**
-  - L'archive de mise à jour ne contient ni `install.php` ni la configuration.
-  - La base est versionnée et protégée par un verrou.
-  - Une sauvegarde phpMyAdmin est conseillée avant chaque mise à jour.
-- **N4 : purges.** Elles se lancent seules une fois par jour au maximum, sans tâche planifiée à configurer. Il faut enregistrer la **date de dernière connexion**.
-- **N5 : administration minimale.**
-  - Une colonne « suspendu » et un mode d'emploi phpMyAdmin, pour tenir la promesse des CGU (suspendre un compte abusif).
-  - Les informations légales sont modifiables dans un petit fichier.
-- **N6 : thèmes.** Le script anti-flash est dans un fichier séparé, pour respecter la CSP.
-- **N7 : critère 17 (« moins de 15 minutes »).** Il ne peut pas inclure la mise en service du domaine et du HTTPS : écrire « domaine et HTTPS déjà actifs ».
-
-**À décider (peut être tranché par le chef de projet) :**
-- confirmation avant d'écraser le brouillon ;
-- session de 30 jours ;
-- mot de passe redemandé avant suppression du compte ;
-- blocage par adresse IP + identifiant ;
-- avertissement sur l'export ;
-- précisions sur le critère 13 et sur les journaux.
-
-**Décision de MilFister toujours en attente :** utiliser une **photo de l'appareil comme image d'embed** (environ ¾ jour). Les maquettes n'offrent que des liens d'image, ce qui est peu pratique sur téléphone.
-
----
-
-## 4. Estimation
-
-Le cahier annonce **15 jours**. Mon avis v1.1 arrivait à **16–17 jours** avant la section 5. Il faut ajouter :
-- ½ jour pour les archives, guides de test et points d'avancement ;
-- ½ jour pour la mise en ligne automatique du site de test (S1-B) et le test automatique des mises à jour successives (S5).
-
-**Total réaliste : environ 17 à 18 jours**, réserve plan B comprise, plus ¾ jour si l'option photo est retenue.
-
----
-
-## 5. Risques ajoutés
+## 6. Risques ajoutés ou modifiés
 
 | Risque | Gravité | Parade |
 |---|---|---|
-| Archives livrées mais introuvables ou impossibles à installer depuis un téléphone : on retombe dans « rien n'est visible » | **Élevée** | Site de test mis en ligne par l'équipe (S1-B), avec un lien direct dans chaque point d'avancement |
-| Test du premier jour impossible faute de webhook Discord | Moyenne | Webhook de test demandé **avant** le lot 0 (S2) |
-| Confort tactile non vérifié sur un vrai iPhone | Moyenne | Simulations automatiques + retours de MilFister attendus en v0.2 et v0.3 (S2) |
-| Lien du webhook de test ou accès FTP divulgués | Moyenne | Jamais dans le dépôt, accès limité au dossier de test, révocables à tout moment |
-| Site de test trouvé par le public avant les pages légales | Faible | Mot de passe sur le dossier + pas d'indexation (S4) |
+| Message suivi effacé par un enregistrement depuis un éditeur vide | **Élevée** (aujourd'hui permis par le cahier) | Supprimer ce repli (M1) |
+| Lot 0 bloqué faute de webhook de test | **Élevée** | Webhook demandé tout de suite ; socle commencé sans l'attendre (P1) |
+| Boutons, mises en page ou aperçus de liens détruits lors d'une modification | Moyenne | Contenus non gérés refusés ou ignorés (M3) |
+| Image d'embed qui disparaît après une modification | Moyenne | Garder la référence à la pièce jointe ; test au lot 0 (M3) |
+| Modification faite ailleurs écrasée | Faible | Contrôle de la date de modification avant d'enregistrer (M4) |
+| Lien de webhook collé perdu, ou supprimé alors qu'il sert à un message suivi | Faible | Enregistrement automatique et avertissement à la suppression (M5) |
 
 ---
 
-## 6. À faire avant de lancer le lot 0
+## 7. À faire avant le lot 0
 
-1. **MilFister** :
-   - valide les maquettes **maintenant** ;
-   - fournit un **webhook Discord de test** ;
-   - crée le **sous-domaine de test**, sa base et, s'il est d'accord, un **accès FTP limité à ce dossier** ;
-   - répond oui ou non sur l'option photo.
-2. **Le chef de projet** intègre dans le cahier :
-   - le découpage en lots (S3) ;
-   - le canal de livraison (S1) ;
-   - les ressources de test (S2) ;
-   - les corrections R1, R2 et N1 à N7 ;
-   - l'estimation à environ 17–18 jours.
+1. **MilFister** fournit **tout de suite** :
+   - un serveur Discord de test, un webhook et un message envoyé par ce webhook ;
+   - le sous-domaine de test et, s'il est d'accord, un accès FTP limité à ce dossier ;
+   - sa validation des maquettes, une fois l'écran « Messages suivis » ajouté.
+2. **Le chef de projet** :
+   - retire le repli « éditeur vide » (M1) ;
+   - corrige les promesses M2 à M4 et précise M5 ;
+   - demande le webhook dès le lot 0 (P1) ;
+   - intègre ou écarte explicitement R1, R2, N1 à N7 et S1 à S5 ;
+   - porte l'estimation à environ 20 jours.
 
-Une fois ces deux points réglés, **rien ne s'oppose au démarrage**.
+Une fois ces points réglés, **rien ne s'oppose au démarrage**. La partie socle du lot 0 peut d'ailleurs commencer dès aujourd'hui, sans attendre le webhook.

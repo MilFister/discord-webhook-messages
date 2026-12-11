@@ -46,4 +46,28 @@ return [
         assertSame('b', App\Installation::getSetting($pdo, 'test_dwm'));
         $pdo->exec("DELETE FROM settings WHERE name = 'test_dwm'");
     },
+    'ensureUpToDate : rejoue si la version diffère, puis ne fait plus rien (DB_*)' => function (): void {
+        $name = getenv('DB_NAME');
+        if (!is_string($name) || $name === '') {
+            throw new SkipTest('DB_* absentes');
+        }
+        $pdo = (new App\Database(App\Config::load(APP_ROOT)))->pdo();
+        SchemaMigrator::apply($pdo);
+        $previous = App\Installation::getSetting($pdo, 'schema_version');
+        $expected = (string) SchemaMigrator::version((string) file_get_contents(SchemaMigrator::defaultFile()));
+        try {
+            App\Installation::setSetting($pdo, 'schema_version', '0');
+            assertTrue(SchemaMigrator::ensureUpToDate($pdo), 'devait rejouer');
+            assertSame($expected, App\Installation::getSetting($pdo, 'schema_version'));
+            assertTrue(!SchemaMigrator::ensureUpToDate($pdo), 'ne devait rien faire');
+            // le verrou est bien libéré
+            assertSame('1', (string) $pdo->query("SELECT IS_FREE_LOCK('dwm_schema')")->fetchColumn());
+        } finally {
+            if ($previous === null) {
+                $pdo->exec("DELETE FROM settings WHERE name = 'schema_version'");
+            } else {
+                App\Installation::setSetting($pdo, 'schema_version', $previous);
+            }
+        }
+    },
 ];

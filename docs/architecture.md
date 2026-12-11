@@ -75,8 +75,10 @@ Légende : **[suivi]** versionné dans git · **[généré]** produit par `npm r
 ├── src/                            Code PHP, espace de noms App\ (PSR-4)
 │   ├── bootstrap.php               Amorçage : APP_ROOT, erreurs, fuseau UTC, autoload (§6.1)
 │   ├── Version.php                 App\Version : lit VERSION
-│   ├── Config/Config.php           App\Config\Config : ordre de résolution (§3)
-│   ├── Database/                   Connection (PDO), SchemaRunner (rejoue schema.sql), Settings
+│   ├── Config.php                  App\Config : ordre de résolution (§3)
+│   ├── Database.php                App\Database : connexion PDO
+│   ├── SchemaMigrator.php          App\SchemaMigrator : rejoue schema.sql, ensureUpToDate()
+│   ├── Installation.php            App\Installation : état d'installation, table settings
 │   ├── Http/                       Router, JsonResponse, SecurityHeaders
 │   │   └── Controller/             Un contrôleur par domaine : StatusController (route « etat »)…
 │   ├── Install/                    Installer, Requirements, ConfigWriter, ExposureCheck, InstallState
@@ -128,7 +130,7 @@ Légende : **[suivi]** versionné dans git · **[généré]** produit par `npm r
 
 ## 3. Configuration : ordre de résolution
 
-La configuration est lue **une seule fois par requête** par `App\Config\Config::load()`. Aucun autre code ne lit `getenv()` ni `config.local.php` directement.
+La configuration est lue **une seule fois par requête** par `App\Config::load()`. Aucun autre code ne lit `getenv()` ni `config.local.php` directement.
 
 ### 3.1 Les sources, dans l'ordre
 
@@ -370,7 +372,7 @@ CREATE TABLE IF NOT EXISTS settings (
 
 ### 7.3 Mise à jour automatique du schéma (N3)
 
-`App\Database\SchemaRunner::ensureUpToDate()` est appelé par l'API quand le site est installé et la base joignable :
+`App\SchemaMigrator::ensureUpToDate()` est appelé par `StatusController` (route « etat ») quand le site est installé et la base joignable :
 1. lit la version attendue sur la première ligne de `schema.sql`, et `settings.schema_version` ;
 2. si elles sont égales, ne fait rien (une seule requête) ;
 3. sinon, prend un verrou MariaDB `GET_LOCK('dwm_schema', 10)`, relit la version, rejoue tout le fichier instruction par instruction, écrit `schema_version`, libère le verrou.
@@ -432,6 +434,7 @@ Base locale uniquement ; valeurs écrites par `var_export()` ; jeton CSRF ; auto
 - Étape 4 : `config.local.php` en `0600`. L'auto-test d'exposition (§8.3) et les `.htaccess` sont en place : détails dans `docs/securite.md` §3 et §5 (sondes, anti-SSRF, configuration jamais écrasée par une autre session).
 - Chemin du cookie et `base_path` : déduits de `REQUEST_URI` par `App\Http\Request::baseDir()` (et non de `SCRIPT_NAME`, faux dans le montage b).
 - Étape 6 : l'installeur **ne supprime pas** `install.php` (aucune suppression automatique en v0.1) : il affiche le rappel de le supprimer depuis cPanel ; il refuse de toute façon de se relancer (403).
+- Classes réelles : `App\Config`, `App\Database`, `App\Installation`, `App\SchemaMigrator` (pas de sous-dossiers `Config/` ni `Database/`, pas de `SchemaRunner`) ; `StatusController` est dans `src/Http/`. La mise à jour automatique du schéma (§7.3) est en place : `SchemaMigrator::ensureUpToDate()`, appelée par la route « etat » ; une erreur est journalisée sans empêcher la réponse.
 - Les réglages s'appellent `publisher_name`, `contact_email`, `installed_at`, `schema_version`.
 - Le thème choisi (CSS seul, sans JavaScript) n'est pas mémorisé d'une étape à l'autre : la page suit le thème du système par défaut.
 

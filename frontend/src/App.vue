@@ -1,7 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BarreHaute from './components/BarreHaute.vue'
 import EditeurMessage from './components/EditeurMessage.vue'
+import EnvoiMessage from './components/EnvoiMessage.vue'
+import { remplacer, route } from './state/route.js'
+import { demarrerVerification, raison } from './state/webhook.js'
 
 const version = __APP_VERSION__
 const API_ETAT = 'api/index.php?route=etat'
@@ -9,7 +12,31 @@ const API_ETAT = 'api/index.php?route=etat'
 // Bandeau d'installation (hérité de la v0.1) : seulement si l'API dit « non installé ».
 // Une erreur de l'API ne bloque jamais l'éditeur : on n'affiche rien.
 const nonInstalle = ref(false)
+
+// Écran affiché : #/envoi seulement si le message est prêt (sinon retour à l'éditeur).
+const ecran = computed(() => (route.value === 'envoi' && !raison.value ? 'envoi' : 'editeur'))
+watch(
+  [route, raison],
+  () => {
+    if (route.value === 'envoi' && raison.value) remplacer('editeur')
+  },
+  { immediate: true },
+)
+watch(ecran, (e) => {
+  if (e !== 'envoi') return
+  window.scrollTo?.(0, 0)
+  nextTick(() => {
+    const h = document.querySelector('header h1')
+    if (h) {
+      h.setAttribute('tabindex', '-1')
+      h.focus()
+    }
+  })
+})
+
+let arreterVerification = null
 onMounted(async () => {
+  arreterVerification = demarrerVerification()
   try {
     const rep = await fetch(API_ETAT, { headers: { Accept: 'application/json' } })
     const json = await rep.json()
@@ -18,6 +45,8 @@ onMounted(async () => {
     nonInstalle.value = false
   }
 })
+
+onBeforeUnmount(() => arreterVerification && arreterVerification())
 
 function eviter(e, id) {
   e.preventDefault()
@@ -30,10 +59,12 @@ function eviter(e, id) {
 
 <template>
   <div class="app">
-    <a class="skip cols" href="#editeur" @click="eviter($event, 'editeur')">Aller à l’éditeur</a>
-    <a class="skip cols" href="#apercu" @click="eviter($event, 'apercu')">Aller à l’aperçu et à l’envoi</a>
-    <BarreHaute />
-    <main>
+    <template v-if="ecran === 'editeur'">
+      <a class="skip cols" href="#editeur" @click="eviter($event, 'editeur')">Aller à l’éditeur</a>
+      <a class="skip cols" href="#apercu" @click="eviter($event, 'apercu')">Aller à l’aperçu et à l’envoi</a>
+    </template>
+    <BarreHaute :sous-titre="ecran === 'envoi' ? 'Envoyer le message' : ''" />
+    <main v-show="ecran === 'editeur'">
       <h1 class="vh">Éditeur de message</h1>
       <div v-if="nonInstalle" class="note in" role="note">
         <span aria-hidden="true">ℹ</span>
@@ -43,6 +74,9 @@ function eviter(e, id) {
         </span>
       </div>
       <EditeurMessage />
+    </main>
+    <main v-if="ecran === 'envoi'">
+      <EnvoiMessage />
     </main>
     <footer class="foot">
       Service non affilié à Discord · Réservé aux 15 ans et plus<br />

@@ -5,6 +5,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LIMITES, compter } from '../discord/limits.js'
 import { estVide, message, reinitialiser } from '../state/message.js'
+import { analyserLien, lienTronque, messageVerification, validerAvatar, validerNom } from '../discord/webhook.js'
+import { identite, raison, verifierMaintenant, webhook } from '../state/webhook.js'
+import { compteurs } from '../state/compteurs.js'
+import { aller as allerEcran } from '../state/route.js'
+import Compteurs from './Compteurs.vue'
+import Pastille from './Pastille.vue'
 import { demarrerSauvegarde, effacerBrouillon, restaurerBrouillon, stockageDisponible } from '../state/brouillon.js'
 import BarreOutils from './BarreOutils.vue'
 import ApercuDiscord from './ApercuDiscord.vue'
@@ -81,14 +87,37 @@ function effacer() {
   fermer()
 }
 
-// ── Compteurs ──
+// ── Compteurs et règles d'envoi ──
 const nbContenu = computed(() => compter(message.content))
-const nbNom = computed(() => compter(message.username))
+const nbNom = computed(() => compter(message.username.trim()))
 const contenuTrop = computed(() => nbContenu.value > LIMITES.contenu)
 const nomTrop = computed(() => nbNom.value > LIMITES.nomMax)
-const pct = computed(() => Math.min(100, Math.round((nbContenu.value / LIMITES.contenu) * 100)))
 const fmt = (n) => n.toLocaleString('fr-FR')
 const texteCompteur = (n, max, trop) => `${trop ? '✖ ' : ''}${fmt(n)} / ${fmt(max)}`
+
+// ── Lien du webhook ──
+const lien = computed(() => analyserLien(message.webhookUrl))
+const lienFaux = computed(() => webhook.statut === 'format')
+const lienTronqueAffiche = computed(() => lienTronque(lien.value))
+const messageLien = computed(() => messageVerification(webhook.statut, webhook.attente, webhook.nom))
+const niveauLien = computed(
+  () => ({ format: 'er', verification: 'in', attente: 'in', ok: 'ok', supprime: 'er', limite: 'wa', reseau: 'er' })[webhook.statut],
+)
+const iconeLien = computed(() => ({ er: '✖', in: 'ℹ', ok: '✔', wa: '⚠' })[niveauLien.value])
+
+// ── Nom et avatar personnalisés ──
+const verifNom = computed(() => validerNom(message.username))
+const verifAvatar = computed(() => validerAvatar(message.avatar_url))
+function reprendre() {
+  message.username = ''
+  message.avatar_url = ''
+}
+
+// ── Bouton principal ──
+function verifierEtEnvoyer() {
+  if (raison.value) return
+  allerEcran('envoi')
+}
 </script>
 
 <template>
@@ -145,37 +174,74 @@ const texteCompteur = (n, max, trop) => `${trop ? '✖ ' : ''}${fmt(n)} / ${fmt(
           autocapitalize="off"
           spellcheck="false"
           placeholder="https://discord.com/api/webhooks/…"
-          aria-describedby="aide-lien"
+          :aria-invalid="lienFaux ? 'true' : 'false'"
+          aria-describedby="aide-lien lien-etat"
         />
         <p id="aide-lien" class="hint">
           Collez le lien du webhook de votre salon. Pour votre sécurité, le lien n’est pas mémorisé : il contient un jeton secret.
         </p>
+        <div id="lien-etat" aria-live="polite" aria-atomic="true">
+          <p v-if="niveauLien" class="note" :class="niveauLien">
+            <span aria-hidden="true">{{ iconeLien }}</span>
+            <span>{{ messageLien }}</span>
+          </p>
+        </div>
+        <div v-if="lien.ok && webhook.statut === 'ok'" class="id">
+          <Pastille :url="webhook.avatar" :nom="webhook.nom" :taille="48" />
+          <div>
+            <b>{{ webhook.nom }}</b>
+            <div class="hint">Nom et avatar du webhook · lien {{ lienTronqueAffiche }}</div>
+          </div>
+        </div>
+        <button
+          v-if="lien.ok"
+          type="button"
+          class="btn full"
+          :aria-disabled="webhook.statut === 'verification' ? 'true' : 'false'"
+          @click="webhook.statut !== 'verification' && verifierMaintenant()"
+        >
+          Vérifier le lien
+        </button>
       </section>
 
       <section id="s2" class="sec" aria-labelledby="t-s2">
         <h2 id="t-s2">2. Nom et avatar du message</h2>
+        <p class="hint">Facultatif. Sans réglage, Discord affiche le nom et l’avatar du webhook.</p>
+        <div class="id">
+          <Pastille :url="identite.avatar" :nom="identite.nom" :taille="48" />
+          <div>
+            <b>{{ identite.nom }}</b>
+            <div class="hint">Tel que le message apparaîtra</div>
+          </div>
+        </div>
         <label class="l" for="nom">Nom affiché <span class="hint">(facultatif)</span></label>
         <input
           id="nom"
           v-model="message.username"
           type="text"
           autocomplete="off"
-          :aria-invalid="nomTrop ? 'true' : 'false'"
-          aria-describedby="cnt-nom"
+          :aria-invalid="verifNom.ok ? 'false' : 'true'"
+          aria-describedby="cnt-nom err-nom"
         />
         <p id="cnt-nom" class="cnt" :class="{ over: nomTrop }">
           {{ texteCompteur(nbNom, LIMITES.nomMax, nomTrop) }}
         </p>
-        <label class="l" for="avatar">Adresse de l’avatar <span class="hint">(facultatif)</span></label>
+        <p v-if="!verifNom.ok" id="err-nom" class="note er"><span aria-hidden="true">✖</span><span>{{ verifNom.erreur }}</span></p>
+        <label class="l" for="avatar">Avatar (adresse d’une image) <span class="hint">(facultatif)</span></label>
         <input
           id="avatar"
           v-model="message.avatar_url"
           type="url"
           inputmode="url"
           autocomplete="off"
+          autocapitalize="off"
           spellcheck="false"
           placeholder="https://…"
+          :aria-invalid="verifAvatar.ok ? 'false' : 'true'"
+          aria-describedby="err-avatar"
         />
+        <p v-if="!verifAvatar.ok" id="err-avatar" class="note er"><span aria-hidden="true">✖</span><span>{{ verifAvatar.erreur }}</span></p>
+        <button type="button" class="btn full" @click="reprendre">↺ Reprendre le nom et l’avatar du webhook</button>
       </section>
 
       <section id="s3" class="sec" aria-labelledby="t-s3">
@@ -202,25 +268,36 @@ const texteCompteur = (n, max, trop) => `${trop ? '✖ ' : ''}${fmt(n)} / ${fmt(
     <aside class="pv" id="apercu" aria-label="Aperçu et envoi">
       <div class="pv-body">
         <h2>Aperçu</h2>
-        <ApercuDiscord :texte="message.content" :nom="message.username" :avatar-url="message.avatar_url" />
+        <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" />
       </div>
       <div class="sendbox">
-        <div class="lim" :class="{ over: contenuTrop }">
-          <div class="r"><span>Texte</span><span class="cnt">{{ texteCompteur(nbContenu, LIMITES.contenu, contenuTrop) }}</span></div>
-          <div class="t"><i :style="{ '--p': pct }"></i></div>
-        </div>
-        <button type="button" class="btn pri full" aria-disabled="true" aria-describedby="why-envoi">Vérifier et envoyer ›</button>
-        <p id="why-envoi" class="hint">L’envoi sera disponible dans une prochaine version.</p>
+        <Compteurs :limites="compteurs" variante="box" />
+        <button
+          type="button"
+          class="btn pri full"
+          :aria-disabled="raison ? 'true' : 'false'"
+          :aria-describedby="raison ? 'why-envoi' : undefined"
+          @click="verifierEtEnvoyer"
+        >
+          Vérifier et envoyer ›
+        </button>
+        <p v-if="raison" id="why-envoi" class="why" role="alert">{{ raison }}</p>
       </div>
     </aside>
   </div>
 
   <div class="bar">
-    <div class="cnt" :class="{ over: contenuTrop }">
-      <span>Texte</span><span>{{ texteCompteur(nbContenu, LIMITES.contenu, contenuTrop) }}</span>
-    </div>
-    <button type="button" class="btn pri full" aria-disabled="true" aria-describedby="why-envoi-bar">Vérifier et envoyer ›</button>
-    <p id="why-envoi-bar" class="vh">L’envoi sera disponible dans une prochaine version.</p>
+    <Compteurs :limites="compteurs" variante="bar" />
+    <button
+      type="button"
+      class="btn pri full"
+      :aria-disabled="raison ? 'true' : 'false'"
+      :aria-describedby="raison ? 'why-envoi-bar' : undefined"
+      @click="verifierEtEnvoyer"
+    >
+      Vérifier et envoyer ›
+    </button>
+    <p v-if="raison" id="why-envoi-bar" class="why" role="alert">{{ raison }}</p>
   </div>
 
   <ConfirmeNouveau v-if="confirmation" @annuler="fermer" @confirmer="effacer" />

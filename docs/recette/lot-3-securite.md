@@ -1,54 +1,54 @@
-# Audit de sécurité — Lot 3 « Lot 2 — Thèmes, éditeur de texte et envoi (v0.2) »
+# Audit de sécurité : lot 3, « Lot 2 — Thèmes, éditeur de texte et envoi (v0.2) »
 
-**Périmètre** : `git diff main...HEAD` (59 fichiers). Le lot touche l'interface Vue (`frontend/`), le fichier compilé (`public/assets/`, `public/index.html`), la documentation, `INSTALLATION.md` et `scripts/controle-livraison.sh`. **Aucun fichier PHP (`src/`, `public/api/`, `install.php`) ni le schéma de la base n'ont changé.** J'ai aussi relu les `.htaccess`, la CSP, le contenu des archives `dist/` et les dépendances npm.
+**Périmètre** : `git diff main...HEAD` (64 fichiers). Le lot change l'interface Vue (`frontend/src`), les fichiers compilés (`public/assets/`, `public/index.html`), `frontend/package.json` et son verrou, `scripts/controle-livraison.sh`, `INSTALLATION.md` et la documentation. **Aucun fichier PHP ni `database/schema.sql` n'a changé.** J'ai aussi relu les deux `.htaccess` (racine et `public/`), `public/theme-init.js` et le contenu des archives `dist/…-v0.2.0*.zip`, et j'ai relancé `npm audit`.
 
-**Verdict : sûr.** Aucun problème grave ni moyen. Un seul point faible, sur les outils de test.
+**Verdict : sûr.** Je n'ai trouvé aucun problème, qu'il soit grave, moyen ou faible.
 
 ---
 
-## 1. XSS (critère de recette n° 30)
+## 1. XSS
 
 | Point contrôlé | Résultat |
 |---|---|
-| Rendu de la mise en forme Discord (`discord/markdown.js` → `components/TexteDiscord.js`) | ✔ L'analyseur produit un arbre de jetons, que l'aperçu affiche avec `h()`. Le texte passe toujours par des nœuds texte de Vue. Il n'y a **aucun** `v-html`, `innerHTML`, `eval` ni `new Function` dans `frontend/src`. |
-| Liens dans le message (`[texte](url)` et liens bruts) | ✔ `adresseHttp()` n'accepte que `http://` ou `https://` suivi d'un hôte, sans caractère de contrôle, `<`, `>` ni `"`. Les liens `javascript:`, `data:` et `vbscript:` sont impossibles. Chaque lien porte `target="_blank" rel="noopener noreferrer"`. |
-| Avatar personnalisé (`validerAvatar`) et avatar du webhook (`urlAvatarWebhook`) | ✔ L'avatar personnalisé doit être en `https:`. L'adresse de l'avatar du webhook est construite par le site, avec un identifiant tout en chiffres et un hash contrôlé (`^[A-Za-z0-9_]+$`). L'image se charge avec `referrerpolicy="no-referrer"`. |
-| Nom du webhook et erreurs renvoyées par Discord | ✔ Affichés par interpolation `{{ }}` (du texte, jamais du HTML). Le message d'erreur de Discord est tronqué à 300 caractères et le jeton en est retiré. |
-| Langage d'un bloc de code (`data-langage`) | ✔ Limité par `^[\w+#.-]{0,20}$`, et posé comme attribut par Vue. |
-| CSP (`public/.htaccess`) | ✔ `script-src 'self'`, sans `unsafe-inline` ni `unsafe-eval`, `object-src 'none'`, `frame-ancestors 'none'`, `connect-src 'self' https://discord.com`. C'est conforme au cahier des charges. |
+| Mise en forme Discord (`discord/markdown.js` → `components/TexteDiscord.js`) | ✔ L'analyseur produit un arbre de jetons, que l'aperçu affiche avec `h()`. Le texte passe toujours par des nœuds texte de Vue. `frontend/src` et `theme-init.js` ne contiennent aucun `v-html`, `innerHTML`, `insertAdjacentHTML`, `document.write`, `eval` ni `new Function`. |
+| Liens `[texte](url)` et liens bruts | ✔ `adresseHttp()` n'accepte que `http(s)://` suivi d'un hôte, sans espace, caractère de contrôle, `<`, `>` ni `"`. Les liens `javascript:`, `data:` et `vbscript:` sont donc impossibles. Chaque lien porte `target="_blank" rel="noopener noreferrer"`. |
+| Avatars (`Pastille.vue`, `ApercuDiscord.vue`) | ✔ L'avatar personnalisé doit être en `https:` (`validerAvatar`) ou passer `adresseHttp`. L'adresse de l'avatar du webhook est construite par le site, avec un identifiant tout en chiffres et un hash qui doit respecter `^[A-Za-z0-9_]+$`. L'image se charge avec `referrerpolicy="no-referrer"`. |
+| Nom du webhook et erreurs renvoyées par Discord | ✔ Ils s'affichent par interpolation `{{ }}`, donc comme du texte. Le détail de l'erreur Discord est tronqué à 300 caractères, et le jeton en est retiré. |
+| Attributs dynamiques | ✔ `data-langage` doit respecter `^[\w+#.-]{0,20}$`. `data-d-theme` provient d'une liste fermée (`THEMES_APERCU`), même s'il est lu dans `localStorage`. Le `:href` de `BarreHaute` est une constante interne (`#/editeur`). |
+| CSP des fichiers statiques (`public/.htaccess`) | ✔ `script-src 'self'` sans `unsafe-inline` ni `unsafe-eval`, avec `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'` et `connect-src 'self' https://discord.com`. |
 
-**Textes piégés** : j'ai mesuré `analyser()` sur des entrées hostiles (milliers de `*`, de `[`, de `` ` ``, liens et listes imbriqués). Le pire cas prend environ 110 ms pour 9 000 caractères ; il n'y a ni boucle infinie ni regex catastrophique. Ce coût ne pèserait que sur l'utilisateur, avec son propre texte : ce n'est pas exploitable.
+**Déni de service par texte piégé** : les expressions régulières (`LIEN_MASQUE`, `LIEN_BRUT`, `RE_LISTE`…) n'ont pas d'alternatives qui se chevauchent, donc pas de retour arrière catastrophique. Le coût quadratique de `s.slice(i)` ne pèse que sur le navigateur de l'auteur, avec son propre texte : ce n'est pas exploitable.
 
 ## 2. Secrets : le jeton du webhook
 
-- `state/message.js` : `webhookUrl` reste **en mémoire seulement**. Le brouillon (`localStorage`, clé `dwm.brouillon`) n'enregistre que `content`, `username` et `avatar_url`, une liste blanche figée (`CHAMPS_BROUILLON`). ✔
-- Le champ du lien porte `autocomplete="off"` et `spellcheck="false"` ; l'écran d'envoi n'affiche que les 4 derniers caractères du jeton (« …a1b2 »). ✔
-- Les appels à Discord (`transport.js`) se font en `credentials: 'omit'`, `referrerPolicy: 'no-referrer'` et `cache: 'no-store'`. L'adresse est toujours remise sous la forme `https://discord.com/api/webhooks/{id}/{jeton}`, avec un format strict et une liste fermée d'hôtes Discord. Une adresse arbitraire ne peut donc pas recevoir le jeton (pas de SSRF ni de fuite vers un tiers). ✔
-- Le routage par `#` ne contient jamais le lien. Il n'y a aucun `console.*` dans les sources, ni de sourcemap dans le fichier compilé. ✔
-- L'envoi pose `allowed_mentions: { parse: [] }` : @everyone, @here et les mentions ne notifient personne. ✔
-- **Dépôt et historique** : je n'ai trouvé ni lien de webhook réel ni mot de passe. Le seul lien présent est un faux (`123456789012345678/JETON_BIDON_POUR_TEST`). `.env` et `config/config.local.php` sont ignorés par git. ✔
+- **En mémoire seulement** : `message.webhookUrl` n'est jamais écrit dans le stockage. Le brouillon (`dwm.brouillon`) passe par une liste blanche figée (`CHAMPS_BROUILLON` : `content`, `username`, `avatar_url`). Les autres clés de `localStorage` (`dwm.theme`, `dwm.apercu`) ne contiennent que des valeurs d'une liste fermée. ✔
+- **Champ du lien** : `type="url"` avec `autocomplete="off"`. Il n'est dans aucun `<form>` envoyé (le seul formulaire, dans `BarreOutils`, utilise `@submit.prevent`), donc le lien ne peut pas fuiter dans une adresse en GET. L'écran d'envoi n'affiche que « …» suivi des 4 derniers caractères du jeton. ✔
+- **Transport** (`discord/transport.js`) : les appels utilisent `credentials: 'omit'`, `referrerPolicy: 'no-referrer'` et `cache: 'no-store'`. L'adresse est toujours reconstruite en `https://discord.com/api/webhooks/{id}/{jeton}`, après un contrôle strict du format (identifiant de 17 à 20 chiffres, jeton `[A-Za-z0-9_-]+`) et une liste fermée d'hôtes Discord. Le jeton ne peut donc pas partir vers un tiers. ✔
+- **Mentions** : `allowed_mentions: { parse: [] }` est toujours envoyé, donc @everyone, @here et les mentions ne notifient personne. ✔
+- **Routage** : le `#` ne prend que deux valeurs fixes (`#/envoi`, `#/editeur`) et ne contient jamais le lien. ✔
+- **Fichier compilé** : il n'y a aucun `console.*` dans les sources, ni de `sourceMappingURL` dans `public/assets/*.js`. Le seul lien de webhook présent dans le fichier compilé est un modèle (`${a}/${o}`). ✔
+- **Dépôt** : aucun lien de webhook réel, mot de passe ni clé. Les tests n'utilisent que des jetons factices (`SecretTokenAbc123_-xyz`, `EXEMPLE-a1b2`, `JETON_BIDON_POUR_TEST`). `.env` et `config/config.local.php` restent ignorés. ✔
 
-## 3. Injections SQL, CSRF, sessions, mots de passe
+## 3. Injections SQL, CSRF, sessions, mots de passe, droits
 
-Ce lot n'apporte **aucun code serveur, aucune requête SQL, aucun formulaire envoyé à notre serveur et aucune session**. L'envoi part du navigateur directement vers Discord, sans cookie. Ces risques ne s'appliquent donc pas ici. Les protections du lot 1 (`SecurityHeaders`, installeur verrouillé) sont inchangées.
+Ce lot n'apporte aucun code serveur, aucune requête SQL, aucune session et aucun formulaire envoyé à notre serveur. L'envoi part du navigateur directement vers Discord, sans cookie. Ces risques ne s'appliquent donc pas ici. Les protections du lot 1 (`SecurityHeaders`, installeur verrouillé, `.htaccess` qui refusent `src/`, `config/`, `database/`, `storage/` et `vendor/`) n'ont pas changé.
 
 ## 4. Fichiers exposés et livraison
 
-- Le build Vite écrit seulement `public/assets/index-*.js|css`, `index.html` et `theme-init.js` (`sourcemap: false`). Les pages de démonstration (`frontend/demo-styles.html` et `.js`) restent hors du build. ✔
-- Les archives `dist/…-v0.2.0.zip` et `…-mise-a-jour.zip` ne contiennent ni `docs/`, ni `tests/`, ni `frontend/`, ni `.git`, ni `.env`, ni `config.local.php`. L'archive de mise à jour n'inclut pas `install.php`. ✔
-- Les `.htaccess` (racine et `public/`) refusent toujours `frontend/`, `docs/`, `tests/`, les fichiers cachés, `.json`, `.map`, `.sql` et `.md`. ✔
-- `scripts/controle-livraison.sh` est un outil de l'atelier : il ne part pas chez l'hébergeur et ne lit que des chemins internes. ✔
+- **Build** : `vite.config.js` garde `sourcemap: false`. Le build n'écrit que `public/assets/index-*.js|css`, `index.html` et `theme-init.js`. `frontend/demo-styles.*` reste hors de `public/`, et `.htaccess` refuse de toute façon `frontend/`. ✔
+- **Archives v0.2.0** (complète et mise à jour) : elles ne contiennent ni `docs/`, ni `tests/`, ni `frontend/`, ni `scripts/`, ni `.git`, ni `.env`, ni `config.local.php`. L'archive de mise à jour ne contient ni `install.php` ni `storage/`. `INSTALLATION.md`, `composer.*` et `VERSION` sont refusés par les `FilesMatch` du `.htaccess` racine. ✔
+- **`scripts/controle-livraison.sh`** : c'est un outil de l'atelier, absent des archives, qui ne lit que des chemins internes au dépôt. ✔
 
 ## 5. Dépendances
 
-- **En production** (`npm audit --omit=dev`) : **0 vulnérabilité**. `vue` 3.5.47 est la seule dépendance livrée, et Composer n'a pas changé.
-- **En développement** : ce lot ajoute `vitest`, `happy-dom` et `@vue/test-utils`. `npm audit` signale **5 vulnérabilités modérées**, toutes par la chaîne `@vue/test-utils` → `js-beautify` → `editorconfig` / `glob` / `minimatch`. Ce sont des dénis de service par motif (ReDoS, CWE-400). Ces paquets servent seulement aux tests sur le poste de l'atelier : ils ne sont jamais compilés dans `public/` ni livrés. → **Point faible n° 1.**
+- **Production** : `npm audit --omit=dev` ne trouve **aucune vulnérabilité**. `vue` (^3.5.47) est la seule dépendance livrée, et Composer n'a pas changé.
+- **Développement** : `npm audit` complet ne trouve **aucune vulnérabilité**. Les `overrides` de `package.json` (`glob` ^15.0.3, `minimatch` ^11.0.12) règlent les 5 vulnérabilités modérées que l'audit précédent avait signalées dans la chaîne `@vue/test-utils` → `js-beautify`. Le point faible n° 1 de la version précédente est donc **corrigé**. ✔
 
-## 6. Observations (sans correction demandée)
+## 6. Observations (aucune correction demandée)
 
-- **Images d'avatar externes** : la CSP accepte `img-src https:` (réserve R1, voulue). L'aperçu charge donc l'avatar depuis l'hôte que l'utilisateur saisit lui-même, et cet hôte voit son adresse IP. Le risque est accepté et ne touche que l'utilisateur.
-- **Anciens fichiers compilés** : l'archive de mise à jour ne supprime pas `assets/index-BES6sfbU.js` de la v0.1 sur le serveur. Ce fichier statique est inoffensif, ce n'est pas un problème de sécurité.
-- **Antérieur au lot (lot 1, inchangé)** : `api/index.php?route=etat`, désormais cité dans `INSTALLATION.md`, est public. Il donne la version et l'état de la base, et lance `SchemaMigrator::ensureUpToDate`. Ce n'est pas une faille, mais il faudra la revoir avec les comptes (lot 5).
+- **Avatars externes** : la CSP accepte `img-src https:` (réserve R1, voulue). L'hôte de l'avatar saisi par l'utilisateur voit donc son adresse IP. Le risque est accepté, et il ne touche que l'utilisateur lui-même.
+- **Ancien fichier compilé** : l'archive de mise à jour ne supprime pas, sur le serveur, `public/assets/index-BES6sfbU.js` de la v0.1. Ce fichier statique est inoffensif.
+- **Antérieur au lot (lot 1)** : `api/index.php?route=etat`, que `INSTALLATION.md` cite maintenant, est public. Il donne la version et l'état de la base. Ce n'est pas une faille, mais il faudra le revoir avec l'arrivée des comptes (lot 5).
 
 ## Bilan
 
@@ -56,4 +56,4 @@ Ce lot n'apporte **aucun code serveur, aucune requête SQL, aucun formulaire env
 |---|---|
 | Grave | 0 |
 | Moyenne | 0 |
-| Faible | 1 (dépendances de développement) |
+| Faible | 0 |

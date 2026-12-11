@@ -1,18 +1,15 @@
 # Cahier des charges — Discord Webhook Messages
 
-*Version 1.2 — 10 décembre 2026. Sources : idée de MilFister, reformulation validée, rapports `docs/cadrage/marche.md`, `conformite.md` et `technique.md`, réponses et messages de MilFister.*
+*Version 1.3 — 11 décembre 2026. Sources : idée de MilFister, reformulation validée, rapports `docs/cadrage/marche.md`, `conformite.md` et `technique.md`, réponses et messages de MilFister.*
 
-**Ce qui change par rapport à la version 1.1**
-- **Nouvelle section 5 « Suivi, livraisons intermédiaires et tests »**. MilFister a constaté qu'en production, rien n'était visible : ni code, ni archive, ni GitHub. Il ne savait pas comment tester. Désormais :
-  - chaque lot se termine par **quelque chose de visible et de testable** ;
-  - chaque lot donne lieu à un **point d'avancement** écrit pour MilFister ;
-  - à partir du lot 2, chaque lot fournit une **archive ZIP à installer**, accompagnée d'un **guide de test** ;
-  - le **passage à la recette** a des conditions claires.
-- Les **maquettes** produites (`docs/maquettes/`) sont explicitement soumises à la validation de MilFister avant le développement de l'interface.
-- Nouveaux critères d'acceptation et nouveau risque liés au suivi.
-- Estimation ajustée : environ **+½ jour** pour préparer les archives intermédiaires et les guides de test.
+**Ce qui change par rapport à la version 1.2**
+- **Nouvelle fonction en V1 : les « messages suivis », en modification seule.** Un utilisateur connecté déclare un webhook et l'identifiant d'un message déjà publié. Il peut ensuite **modifier ce message**, et seulement le modifier : jamais le renvoyer, jamais le supprimer depuis cette fonction. C'est la demande de MilFister.
+- Cette fonction remplace, en plus restreint, l'idée V2 « modifier ou supprimer un message déjà envoyé ».
+- **Un nouveau lot** est créé pour elle (lot 6, version de test v0.6). Le lot légal et final devient le **lot 7**.
+- **Suivi** : au 11 décembre, le dépôt ne contient que des documents, et **aucun code**. Le premier livrable attendu de la production reste le **lot 0**.
+- Estimation : environ **+1,5 jour**.
 
-Tout le reste de la version 1.1 est conservé : `install.php`, thème clair et thème sombre, carte blanche au designer.
+Tout le reste de la version 1.2 est conservé.
 
 ---
 
@@ -22,17 +19,20 @@ Un **site web gratuit** pour composer visuellement de **beaux messages Discord**
 
 Le site est pensé **d'abord pour le téléphone et la tablette**, puis pour l'ordinateur. Il propose un **thème clair et un thème sombre**.
 
-Un **compte facultatif** (identifiant + mot de passe, sans e-mail) permet d'enregistrer ses webhooks et ses messages pour les réutiliser.
+Un **compte facultatif** (identifiant + mot de passe, sans e-mail) permet :
+- d'enregistrer ses webhooks et ses messages pour les réutiliser ;
+- de **tenir à jour des messages déjà publiés** (règlement, annonce épinglée, liste d'informations) en les **modifiant sur place**, sans jamais les renvoyer ni les supprimer.
 
 Le site est livré **prêt à déposer** sur l'hébergement o2switch de MilFister. Une page **`install.php`** fait l'installation.
 
-**Pendant la production**, MilFister reçoit des **versions intermédiaires à tester** au fil des lots, sans attendre la fin.
+**Pendant la production**, MilFister reçoit des **versions intermédiaires à tester** au fil des lots.
 
 **Ce qui nous distingue** de Discohook et message.style, les outils existants, gratuits et solides :
 1. **Confort tactile** sur mobile et tablette, avant tout.
 2. **Zéro JSON** et grande simplicité d'utilisation.
 3. Un compte simple, **sans passer par Discord**.
 4. Une **identité visuelle propre et soignée**.
+5. Des **messages publiés faciles à tenir à jour**, en toute sécurité : on modifie, on ne supprime jamais par erreur.
 
 On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison de prix : ces points n'ont pas été vérifiés.
 
@@ -92,10 +92,10 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
   - contrastes lisibles ;
   - aperçu fidèle à Discord ;
   - polices et ressources hébergées chez nous.
-- **Validation** : les maquettes (`docs/maquettes/` : éditeur, aperçu, envoi, bibliothèque, compte, installation, ordinateur) sont présentées à MilFister. Il les ouvre sur son téléphone, dans les deux thèmes, et **donne son accord avant le développement de l'interface**.
+- **Validation** : les maquettes (`docs/maquettes/`) sont présentées à MilFister. Il les ouvre sur son téléphone, dans les deux thèmes, et **donne son accord avant le développement de l'interface**. Elles sont complétées par un écran « Messages suivis ».
 
 **Mobile, tablette, ordinateur**
-- **Mobile** : deux onglets, « Éditer » et « Aperçu », et un bouton Envoyer toujours accessible.
+- **Mobile** : deux onglets, « Éditer » et « Aperçu », et un bouton d'action principal toujours accessible (Envoyer, ou Enregistrer la modification).
 - **Tablette et ordinateur** : éditeur et aperçu côte à côte.
 - Zones tactiles d'au moins 44 px. Aucun glisser-déposer obligatoire. Sélecteurs natifs du téléphone pour la couleur et la date.
 
@@ -103,7 +103,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - Inscription avec **identifiant + mot de passe** (10 caractères minimum), sans e-mail.
 - Avertissement clair à l'inscription : **aucune récupération possible en cas d'oubli du mot de passe**.
 - Connexion, déconnexion, changement de mot de passe.
-- **Suppression du compte** : efface immédiatement toutes les données.
+- **Suppression du compte** : efface immédiatement toutes les données du site. Les messages publiés sur Discord **restent en place**, et l'utilisateur en est prévenu.
 - **Export de ses données**, pour respecter le droit d'accès prévu par le RGPD.
 
 **Webhooks enregistrés (avec compte)**
@@ -116,6 +116,33 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - Ouvrir, modifier, dupliquer, renommer, supprimer.
 - Quotas : environ 50 webhooks et 200 messages par compte, 64 Ko maximum par message.
 - **Les fichiers joints ne sont pas enregistrés** avec un message : il faut les rajouter au moment de l'envoi, et l'utilisateur en est prévenu.
+
+**Messages suivis — modification seule (avec compte)** *(nouveau en 1.3)*
+- **Principe** : l'utilisateur déclare un message **déjà publié** sur Discord pour pouvoir le **modifier sur place** plus tard. Usage typique : un règlement, une annonce épinglée, une liste d'horaires.
+- **Déclarer un message suivi** :
+  - un **nom** (par exemple « Règlement ») ;
+  - un **webhook**, choisi dans la liste ou collé ;
+  - l'**identifiant du message**, ou un **lien vers le message** copié depuis Discord, dont le site extrait automatiquement l'identifiant ;
+  - si le message est dans un **fil ou un post de forum**, l'identifiant du fil, extrait lui aussi du lien.
+  - Une **aide illustrée** explique comment copier le lien ou l'identifiant d'un message sur téléphone et sur ordinateur.
+- **Vérification à la déclaration** : le site demande le message à Discord. S'il est trouvé, il affiche son aperçu pour confirmer que c'est le bon. Sinon, il affiche une erreur claire en français, par exemple : « ce message n'a pas été envoyé par ce webhook », ou « message introuvable ou supprimé ».
+- **Modifier** :
+  - le site **recharge le contenu actuel** du message depuis Discord (texte, embeds, nom affiché) dans l'éditeur visuel habituel ;
+  - l'utilisateur modifie, l'aperçu se met à jour, puis il appuie sur **« Enregistrer la modification »** ;
+  - le message est mis à jour **à la même place** sur Discord ;
+  - les **pièces jointes déjà présentes sont conservées** telles quelles ;
+  - le site demande une **confirmation** avant d'écraser le message, avec un rappel du nom du message suivi.
+- **Interdits, par conception** :
+  - sur un message suivi, **aucun bouton Renvoyer, Dupliquer vers un envoi ou Supprimer le message Discord** ;
+  - le serveur et l'interface n'utilisent **jamais** l'envoi ni la suppression pour un message suivi.
+- **Gérer la liste** : renommer un message suivi, ou **retirer de la liste**. Retirer ne touche pas au message sur Discord, ce qui est indiqué clairement.
+- **Limites** :
+  - Discord n'autorise un webhook à modifier **que les messages qu'il a lui-même envoyés**. Un message posté par une personne, un bot ou un autre webhook ne peut pas être suivi ;
+  - le **nom et l'avatar** affichés d'un message déjà publié ne peuvent pas être changés par modification. L'éditeur les présente en lecture seule ;
+  - quota : environ **100 messages suivis** par compte.
+- **Repli technique** : si la vérification montre que le site ne peut pas recharger le contenu d'un message depuis le navigateur, la fonction reste disponible.
+  - Le rechargement passe alors par notre serveur, comme le plan B de l'envoi.
+  - À défaut, l'utilisateur part du dernier contenu enregistré sur le site, ou d'un éditeur vide, avec un avertissement.
 
 **Pages légales et pied de page**
 - Mentions légales, politique de confidentialité et CGU, toutes accessibles depuis chaque page.
@@ -140,22 +167,27 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - **Mises à jour** : une nouvelle archive remplace les fichiers sans toucher à la configuration ni aux données. Si la base doit évoluer, la mise à jour est appliquée automatiquement de façon sûre. Cela permet d'installer les versions intermédiaires les unes après les autres sur le même site de test.
 
 ### V2 — ensuite
-- **Modifier ou supprimer un message déjà envoyé** : Discord le permet par webhook.
+- **Messages suivis enrichis** :
+  - ajouter ou retirer des pièces jointes lors d'une modification ;
+  - garder un **historique des versions** d'un message suivi, avec la possibilité de revenir à une version précédente (toujours par modification).
+- **Suivi automatique** : proposer d'ajouter aux messages suivis un message qu'on vient d'envoyer depuis le site.
 - **Modèles prêts à l'emploi** : annonce, règlement, événement, bienvenue.
 - **Sondages et boutons-liens**, si la documentation de Discord confirme que les webhooks peuvent les envoyer.
 - **Historique** des messages envoyés, pour les comptes.
-- **Import d'un message existant** à partir d'un lien Discord ou d'un export d'un autre outil, transformé en formulaire visuel.
+- **Import d'un message existant** à partir d'un export d'un autre outil, transformé en formulaire visuel.
 - Dossiers ou étiquettes pour ranger les messages.
 - **Mise en ligne automatique** sur o2switch depuis le dépôt de code (Git cPanel), si MilFister le souhaite.
 
 ### Plus tard (à étudier, non promis)
-- **Envoi programmé ou récurrent** : demande une tâche planifiée côté serveur, et donc un relais par notre serveur.
+- **Envoi ou modification programmés ou récurrents** : demande une tâche planifiée côté serveur, et donc un relais par notre serveur.
 - **Partage public** de messages ou de modèles : nécessite d'abord l'avis d'un juriste (DSA, modération).
 - Vrai éditeur de texte visuel « type Word ».
 - Interface en anglais.
 - Toute monétisation (dons, premium) : nécessite d'abord l'avis d'un expert-comptable.
 
 ### Hors périmètre
+- **Supprimer un message publié sur Discord** depuis le site, et **renvoyer un message suivi** : écartés volontairement, à la demande de MilFister.
+- Modifier un message qui n'a pas été envoyé par le webhook déclaré : impossible côté Discord.
 - Bot Discord, connexion « avec Discord », liste automatique des membres et des rôles (impossible sans bot).
 - Boutons « à action » (impossibles sans bot).
 - E-mail, récupération de mot de passe, connexion par réseaux sociaux.
@@ -185,15 +217,20 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
   - de n'accepter que les adresses Discord officielles ;
   - de vérifier que les fichiers respectent la taille d'envoi autorisée par o2switch ;
   - de compléter la politique de confidentialité.
+- **Messages suivis** :
+  - lecture et modification du message par les fonctions officielles de Discord prévues pour les webhooks, selon le même principe que l'envoi (directement depuis le navigateur, ou par le plan B) ;
+  - le lot 0 vérifie aussi, **dès le premier jour**, que la lecture et la modification d'un message fonctionnent depuis un navigateur ;
+  - l'identifiant du message (et du fil, s'il y en a un) est contrôlé : uniquement des chiffres, de longueur plausible ;
+  - le code ne contient **aucune fonction** d'envoi ni de suppression appliquée à un message suivi, ce qui est vérifié par la revue de code.
 - **Thèmes** : détection de la préférence du système, sélecteur manuel, choix mémorisé, aucun flash au chargement. Les deux thèmes sont testés sur tous les écrans.
 - **Sécurité** :
   - mots de passe protégés par hachage (Argon2id ou bcrypt) ;
-  - liens de webhooks chiffrés (libsodium) et jamais écrits en clair dans les journaux ;
+  - liens de webhooks chiffrés (libsodium) et jamais écrits en clair dans les journaux, y compris ceux des messages suivis ;
   - au plus 5 tentatives de connexion par quart d'heure ;
   - limite d'inscriptions par IP, plus un champ piège invisible contre les robots ;
   - cookies de session protégés et jeton anti-falsification ;
   - requêtes SQL préparées ;
-  - texte utilisateur toujours affiché comme du texte, jamais exécuté (protection contre le XSS) ;
+  - texte utilisateur, **et contenu rechargé depuis Discord**, toujours affiché comme du texte, jamais exécuté (protection contre le XSS) ;
   - politique de sécurité du navigateur (CSP) limitée à notre site et à Discord ;
   - `install.php` verrouillé après usage.
 - **Limites Discord** regroupées dans un seul fichier, pour les mettre à jour facilement.
@@ -206,7 +243,8 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - **Mentions légales** (LCEN). Éditeur : MilFister, particulier. Un particulier peut rester anonyme en ligne s'il a donné son identité à l'hébergeur. Il faut aussi indiquer le directeur de la publication, l'hébergeur o2switch et un contact. Ces informations sont saisies à l'installation.
 - **RGPD** :
   - politique de confidentialité ;
-  - minimisation : on ne garde que l'identifiant, le mot de passe haché, les webhooks, les messages et la préférence de thème ;
+  - minimisation : on ne garde que l'identifiant, le mot de passe haché, les webhooks, les messages, la préférence de thème et, pour les messages suivis, leur nom, le webhook associé et les identifiants Discord du message et du fil ;
+  - **le contenu des messages suivis n'est pas stocké chez nous** : il est rechargé depuis Discord à chaque modification ;
   - suppression et export du compte ;
   - registre des traitements, tenu en interne ;
   - durées de conservation : **comptes inactifs supprimés après 24 mois**, **journaux techniques gardés 90 jours** ;
@@ -214,7 +252,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - **Cookies** : seuls le cookie de session et le stockage local (brouillon, préférence de thème) sont utilisés. Ils sont **mentionnés** dans la politique, mais **il n'y a pas de bandeau**, puisqu'aucun traceur tiers n'est utilisé. La politique précise aussi que les images affichées par URL dans l'aperçu révèlent l'IP de l'utilisateur au site qui les héberge.
 - **CGU** :
   - usages interdits (spam, harcèlement, contenus illicites, contournement des règles de Discord) ;
-  - l'utilisateur est responsable de ses contenus, de ses fichiers et de ses webhooks ;
+  - l'utilisateur est responsable de ses contenus, de ses fichiers, de ses webhooks et **des modifications qu'il apporte aux messages publiés** ;
   - pas de garantie de disponibilité ;
   - un compte abusif peut être suspendu ;
   - âge minimum de 15 ans ;
@@ -222,7 +260,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 - **DSA** : un point de contact et un moyen de signalement (l'adresse dédiée suffit).
 - **Envoi de fichiers en V1** : avec l'envoi direct du navigateur vers Discord, **rien n'est stocké chez nous**, et le risque reste faible. Si le plan B est activé, les fichiers transitent par notre serveur sans y être conservés : à faire valider.
 - **À faire relire par un professionnel avant le lancement public** :
-  - le rôle de notre serveur si le plan B est activé ;
+  - le rôle de notre serveur si le plan B est activé, pour l'envoi ou pour les messages suivis ;
   - la reproduction de l'apparence de Discord ;
   - les documents légaux rédigés par l'agence.
 - **Site de test** : tant que les pages légales définitives ne sont pas prêtes, les versions intermédiaires restent réservées aux tests et ne sont pas annoncées au public.
@@ -230,7 +268,13 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 
 ## 5. Suivi, livraisons intermédiaires et tests
 
-*Cette section répond aux questions de MilFister : qu'attend-on, comment tester, comment passer à la recette.*
+### État au 11 décembre 2026
+- MilFister a donné son **« go »** pour la production.
+- Le dépôt contient le cadrage, le cahier des charges, l'avis de faisabilité, les maquettes et l'estimation, mais **aucun code**. La production n'a encore produit aucun livrable.
+- **Prochain livrable attendu : le lot 0**, avec son point d'avancement :
+  - résultat des tests navigateur → Discord (envoi, lecture et modification d'un message) ;
+  - premier code enregistré ;
+  - archive v0.1.
 
 ### Ce que MilFister reçoit à chaque fin de lot
 1. **Un point d'avancement**, court et lisible sur téléphone :
@@ -247,9 +291,10 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 | Moment | Ce qu'il fait | Ce qu'il lui faut |
 |---|---|---|
 | Fin du lot 0 | Rien d'obligatoire. Il peut préparer le sous-domaine de test. | Accès cPanel |
-| Fin du lot 1 | **Valider les maquettes** sur son téléphone, dans les deux thèmes. **Bloquant** pour la suite. | Rien |
-| Lots 2 à 5 | Installer l'archive de test, suivre le guide, faire ses retours. **Non bloquant** : l'équipe continue pendant ce temps. | Base MySQL et sous-domaine de test |
-| Fin du lot 6 | **Recette** : vérifier les critères d'acceptation sur la version finale. | Site final |
+| Fin du lot 1 | **Valider les maquettes** sur son téléphone, dans les deux thèmes, écran « Messages suivis » compris. **Bloquant** pour la suite. | Rien |
+| Lots 2 à 6 | Installer l'archive de test, suivre le guide, faire ses retours. **Non bloquant** : l'équipe continue pendant ce temps. | Base MySQL et sous-domaine de test |
+| Lot 6 | En plus : tester les messages suivis sur **un salon Discord de test**. | Un serveur Discord de test avec un webhook |
+| Fin du lot 7 | **Recette** : vérifier les critères d'acceptation sur la version finale. | Site final |
 
 ### Calendrier des versions testables
 
@@ -260,15 +305,15 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 | v0.3 | 3 | Embeds complets et aperçu fidèle. **Le site est utilisable sans compte.** |
 | v0.4 | 4 | Fichiers, mentions, dates, options d'envoi |
 | v0.5 | 5 | Comptes, webhooks et messages enregistrés |
-| v1.0 | 6 | Version finale avec les pages légales : **candidate à la recette** |
+| v0.6 | 6 | **Messages suivis** : déclaration, rechargement, modification seule |
+| v1.0 | 7 | Version finale avec les pages légales : **candidate à la recette** |
 
 ### Passage à l'étape « Recette »
-- La recette commence quand **le lot 6 est terminé** et que la **v1.0** est livrée : archive, mode d'emploi, guide de recette reprenant les critères d'acceptation.
+- La recette commence quand **le lot 7 est terminé** et que la **v1.0** est livrée : archive, mode d'emploi, guide de recette reprenant les critères d'acceptation.
 - Avant cela, il n'y a rien de complet à recetter. Les versions intermédiaires servent à corriger le tir au fil de l'eau.
 
 ### Si rien ne bouge
 - Si aucun point d'avancement n'est produit dans les délais prévus pour un lot, MilFister doit en être informé. Le blocage est alors traité comme un risque (voir section 7).
-- Le premier livrable attendu de la production est le **point d'avancement du lot 0** : résultat du test d'envoi depuis le navigateur, et premier code enregistré.
 
 ## 6. Critères d'acceptation de la V1
 
@@ -298,47 +343,59 @@ La V1 est acceptée quand **tous** les points suivants sont vérifiés.
     - se déconnecter, se reconnecter sur **un autre appareil** et tout retrouver ;
     - envoyer un message enregistré vers un webhook choisi dans la liste.
 13. Un lien de webhook enregistré n'apparaît **jamais en entier** à l'écran, ni en clair dans la base de données ou les journaux.
-14. Un utilisateur ne peut **jamais** voir ni modifier les webhooks ou les messages d'un autre, ce qui est vérifié par un test.
+14. Un utilisateur ne peut **jamais** voir ni modifier les webhooks, messages ou messages suivis d'un autre, ce qui est vérifié par un test.
 15. Après 5 mauvais mots de passe, la connexion est bloquée temporairement.
-16. « Supprimer mon compte » efface bien toutes les données associées. « Exporter mes données » fournit un fichier lisible.
+16. « Supprimer mon compte » efface bien toutes les données associées sur le site, sans toucher aux messages publiés sur Discord. « Exporter mes données » fournit un fichier lisible.
+
+**Messages suivis (modification seule)**
+
+17. Sur un téléphone, connecté, on déclare un message suivi en collant le **lien du message** copié depuis Discord et en choisissant le webhook. Le site affiche l'aperçu du message trouvé.
+18. On ouvre ce message suivi : son contenu actuel (texte et embeds) est **rechargé dans l'éditeur visuel**. On modifie un titre d'embed et le texte, on confirme, et le message est **modifié à la même place** sur Discord. Aucun nouveau message n'apparaît, et les pièces jointes existantes sont conservées.
+19. Un message posté par une personne ou par un autre webhook est **refusé à la déclaration**, avec une explication en français. Un message supprimé entre-temps donne une erreur claire à l'ouverture.
+20. Sur l'écran d'un message suivi, il n'existe **aucun moyen** de renvoyer le message ni de le supprimer sur Discord. « Retirer de la liste » laisse le message intact sur Discord. Ces points sont vérifiés par un test et par la revue de code.
+21. Un message dans un fil ou un post de forum peut aussi être suivi et modifié.
 
 **Installation et mise en ligne**
 
-17. Sur un hébergement o2switch vierge, en suivant **seulement le mode d'emploi fourni**, on obtient un site fonctionnel en moins de 15 minutes :
+22. Sur un hébergement o2switch vierge, en suivant **seulement le mode d'emploi fourni**, on obtient un site fonctionnel en moins de 15 minutes :
     - créer la base dans cPanel ;
     - envoyer le ZIP ;
     - ouvrir `install.php`.
-18. `install.php` signale clairement un prérequis manquant ou des accès à la base erronés, sans planter.
-19. Une fois l'installation faite, `install.php` **refuse de se relancer**. Le fichier de configuration et le code serveur **ne sont pas accessibles** depuis le web, ce qui est vérifié par un test.
-20. Une mise à jour (nouvelle archive) conserve la configuration et toutes les données.
-21. Le site est en **HTTPS**. Les mentions légales, la politique de confidentialité et les CGU sont en ligne et accessibles depuis chaque page. Le site ne charge **aucune ressource tierce**.
+23. `install.php` signale clairement un prérequis manquant ou des accès à la base erronés, sans planter.
+24. Une fois l'installation faite, `install.php` **refuse de se relancer**. Le fichier de configuration et le code serveur **ne sont pas accessibles** depuis le web, ce qui est vérifié par un test.
+25. Une mise à jour (nouvelle archive) conserve la configuration et toutes les données.
+26. Le site est en **HTTPS**. Les mentions légales, la politique de confidentialité et les CGU sont en ligne et accessibles depuis chaque page. Le site ne charge **aucune ressource tierce**.
 
 **Suivi de la production**
 
-22. Chaque lot terminé a produit :
+27. Chaque lot terminé a produit :
     - un point d'avancement ;
     - du code enregistré dans le dépôt ;
     - à partir du lot 2, une archive de test numérotée avec son guide de test.
-23. Les versions v0.2 à v0.5 se sont installées les unes après les autres sur le même site de test, sans perte de données.
+28. Les versions v0.2 à v0.6 se sont installées les unes après les autres sur le même site de test, sans perte de données.
 
 **Qualité**
 
-24. Toutes les zones tactiles font au moins 44 px, et aucune action n'exige de glisser-déposer.
-25. Une revue de sécurité ne relève **aucune faille grave** : XSS, injection SQL, accès aux données d'autrui, falsification de requête, installeur réutilisable.
+29. Toutes les zones tactiles font au moins 44 px, et aucune action n'exige de glisser-déposer.
+30. Une revue de sécurité ne relève **aucune faille grave** : XSS (y compris dans le contenu rechargé depuis Discord), injection SQL, accès aux données d'autrui, falsification de requête, installeur réutilisable.
 
 ## 7. Risques
 
 | Risque | Gravité | Parade |
 |---|---|---|
-| **Production à l'arrêt ou invisible** : aucun code, aucune nouvelle | Élevée | Point d'avancement obligatoire à chaque lot. Un lot n'est terminé que si du code est enregistré. Premier livrable attendu : test d'envoi et socle (lot 0). Signaler tout blocage à MilFister. |
-| Discord refuse l'envoi depuis le navigateur | Moyenne | Test **dès le premier jour**. Sinon, plan B par le serveur PHP, déjà validé, avec limites d'envoi (½ jour). |
+| **Production à l'arrêt ou invisible** : aucun code au 11 décembre malgré le « go » | Élevée | Point d'avancement obligatoire à chaque lot. Un lot n'est terminé que si du code est enregistré. Premier livrable attendu : lot 0. Signaler tout blocage à MilFister. |
+| Discord refuse l'envoi, la lecture ou la modification depuis le navigateur | Moyenne | Test **dès le premier jour** des trois opérations. Sinon, plan B par le serveur PHP, déjà validé, avec limites (½ jour, plus environ ½ jour pour les messages suivis). |
+| Message suivi écrasé par erreur ou par une mauvaise manipulation | Moyenne | Confirmation avant d'enregistrer, rappel du nom, aperçu avant/après. L'historique des versions est prévu en V2. |
+| Message suivi modifié ailleurs entre-temps (dans Discord, par un autre outil) | Faible | Le contenu est toujours rechargé depuis Discord juste avant la modification, jamais depuis une copie locale. |
+| Utilisateur incapable de trouver l'identifiant d'un message | Moyenne | Lien du message accepté directement, avec une aide illustrée pour téléphone et ordinateur. |
+| Message non envoyé par le webhook, ou supprimé | Certaine (de temps en temps) | Vérification à la déclaration, avec des messages d'erreur clairs en français. |
 | `install.php` oublié sur le serveur, puis détourné | Moyenne | Verrouillage automatique après usage, rappel à l'écran pour supprimer le fichier, test dédié. |
 | Configuration exposée si elle ne peut pas être placée hors du dossier public | Moyenne | Règle de blocage d'accès, vérification automatique par l'installeur, test dédié. |
 | Version de test intermédiaire découverte par le public | Faible | Sous-domaine de test séparé, non annoncé. Pages légales complètes seulement en v1.0. |
 | Aperçu pas toujours fidèle (cas rares du format Discord) | Moyenne | Couvrir les cas courants avec un jeu de messages de test, plus la mention « aperçu indicatif ». |
 | Interface trop chargée sur petit écran (10 embeds × 25 champs) | Moyenne | Cartes repliables, onglets Éditer/Aperçu, tests réels sur téléphone à chaque version intermédiaire. |
 | Design libre peu lisible ou peu pratique au doigt | Faible | Exigences d'usage maintenues (contrastes, 44 px, deux thèmes), maquettes validées par MilFister. |
-| Concurrents gratuits déjà bien installés | Moyenne | Miser sur la différence : confort tactile, zéro JSON, compte sans Discord, identité soignée. |
+| Concurrents gratuits déjà bien installés | Moyenne | Miser sur la différence : confort tactile, zéro JSON, compte sans Discord, identité soignée, messages suivis sûrs. |
 | Discord change ses règles ou ses limites | Faible | Limites regroupées dans un fichier unique ; veille avant chaque version. |
 | Fichiers lourds ou refusés par Discord | Faible | Contrôle de la taille avant l'envoi, avec un message clair. Plan B : respecter la taille d'envoi PHP d'o2switch. |
 | Abus (comptes en masse, spam) | Faible | Limites par IP, quotas, champ piège, CGU. Plan B : limite d'envois. |
@@ -348,9 +405,10 @@ La V1 est acceptée quand **tous** les points suivants sont vérifiés.
 
 ## 8. Estimation
 
-Environ **15 jours de développement**, dont une demi-journée de réserve pour le plan B. Ce total comprend :
+Environ **16,5 jours de développement**, dont une demi-journée de réserve pour le plan B. Ce total comprend :
 - environ ½ jour pour `install.php` et le mode d'emploi (ajouté en version 1.1) ;
 - environ 1 jour pour les deux thèmes et la validation des maquettes (ajouté en version 1.1) ;
-- environ ½ jour pour les archives intermédiaires, les guides de test et les points d'avancement (ajouté en version 1.2).
+- environ ½ jour pour les archives intermédiaires, les guides de test et les points d'avancement (ajouté en version 1.2) ;
+- environ **1,5 jour pour les messages suivis** (ajouté en version 1.3), plus environ ½ jour si leur rechargement doit passer par le serveur.
 
 **Le site est utilisable sans compte dès la v0.3** (fin du lot 3), installable sur un sous-domaine de test grâce à `install.php`.

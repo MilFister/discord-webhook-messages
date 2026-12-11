@@ -265,6 +265,23 @@ Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest
 
 Une page d'accueil quasi vide, aux couleurs de la maquette : nom du site, sélecteur de thème Automatique / Clair / Sombre, pied de page avec la version, et un encadré d'état alimenté par `api/index.php?route=etat` (« Installé », « Base de données joignable »), avec un lien vers `install.php` si le site n'est pas installé.
 
+### 5.7 Modèle du message (v0.3)
+
+L'état du message est un petit magasin réactif, `frontend/src/state/message.js`. Le lien du webhook y vit **en mémoire seulement**.
+
+| Champ | Type | Enregistré dans le brouillon ? |
+|---|---|---|
+| `content`, `username`, `avatar_url` | texte | oui |
+| `embeds` | liste de 0 à 10 embeds (v0.3) | oui |
+| `webhookUrl` | texte (jeton secret) | **jamais** |
+
+Un embed (modèle de l'interface, en français ; `frontend/src/discord/embeds.js`) : `titre`, `url`, `description`, `couleur` (`''` ou `#rrggbb`), `auteur {nom, url, icone}`, `champs [{nom, valeur, enLigne}]` (0 à 25), `image`, `miniature`, `pied {texte, icone}`, `date` (`''` ou `AAAA-MM-JJThh:mm`, heure locale). Les propriétés `cle` (identifiant de liste) et `ouvert` (carte dépliée) ne servent qu'à l'interface : elles ne sont ni enregistrées ni envoyées.
+
+- **Brouillon** : clé `dwm.brouillon`, version **1 inchangée** : `{ v: 1, content, username, avatar_url, embeds }`. `embeds` est facultatif : un brouillon de la v0.2 (sans `embeds`) se charge normalement. À la lecture, les embeds sont reconstruits champ par champ (types vérifiés, 10 embeds, 25 champs, couleur validée), car `localStorage` n'est pas une source fiable.
+- **Envoi** : `construireCorps` (`discord/transport.js`) produit `{ content, [username], [avatar_url], [embeds], allowed_mentions: { parse: [] } }`. Les embeds vides (sans titre, description, nom d'auteur, champ, texte de pied, image ni miniature) sont ignorés ; la correspondance interface → API est faite par `construireEmbed` (`titre`→`title`, `couleur`→`color` entier, `date`→`timestamp` ISO UTC, `enLigne`→`inline`, etc.). Aucun JSON n'est montré à l'utilisateur.
+- **Règles d'activation de l'envoi** : `raisonIndisponible` (`discord/webhook.js`) exige un texte **ou** un embed non vide, puis applique les limites des embeds (`raisonEmbeds`). Les limites (256 / 4 096 / 1 024 / 2 048, 25 champs, 10 embeds, 6 000 au total, adresses de 2 048) ne sont écrites que dans `limits.js`.
+- **Aperçu** : `ApercuEmbed.vue` rend l'embed avec des nœuds Vue (jamais de HTML injecté) ; les images ne sont chargées qu'en `https://`.
+
 ---
 
 ## 6. API PHP
@@ -628,6 +645,8 @@ worker-src 'self'
 ---
 
 ## 12. Plan B : relais PHP vers Discord (emplacement seulement)
+
+**Décision du 11 décembre 2026 : le plan B est inutile.** MilFister a confirmé l'envoi réel vers un vrai webhook Discord ; l'envoi reste direct du navigateur vers Discord (voir `docs/maquettes/validation.md`). Ce qui suit reste une description de l'emplacement prévu, au cas où Discord changerait ses règles.
 
 **Rien n'est implémenté au lot 0.** Le plan B n'est activé que si la page de test du lot 0 (§13) montre que Discord refuse l'envoi, la lecture ou la modification depuis un navigateur. Envoi, lecture et modification basculent alors **ensemble** (faisabilité, M1).
 

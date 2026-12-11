@@ -59,21 +59,35 @@ const stockageOk = ref(true)
 const enregistre = ref(false)
 let arreter = null
 
+// Sous 768 px, les deux zones sont les panneaux des onglets ; au-delà, les onglets sont masqués : simples régions.
+const requeteLarge = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width: 768px)') : null
+const large = ref(requeteLarge ? requeteLarge.matches : true)
+const surChangementLargeur = (e) => (large.value = e.matches)
+
 onMounted(() => {
+  requeteLarge?.addEventListener('change', surChangementLargeur)
   stockageOk.value = stockageDisponible()
   if (stockageOk.value) {
     enregistre.value = restaurerBrouillon()
     arreter = demarrerSauvegarde({ onEnregistre: (ok) => (enregistre.value = ok) })
   }
 })
-onBeforeUnmount(() => arreter && arreter())
+onBeforeUnmount(() => {
+  requeteLarge?.removeEventListener('change', surChangementLargeur)
+  if (arreter) arreter()
+})
 
 // ── Nouveau message ──
 const confirmation = ref(false)
 const boutonNouveau = ref(null)
 
 function nouveau() {
-  if (estVide()) return // rien à perdre : pas de confirmation
+  if (estVide()) {
+    // rien à perdre : pas de confirmation, mais le lien du webhook et sa vérification sont quand même vidés
+    reinitialiser()
+    nextTick(() => zoneTexte.value?.focus())
+    return
+  }
   confirmation.value = true
 }
 function fermer() {
@@ -131,7 +145,7 @@ function verifierEtEnvoyer() {
         type="button"
         role="tab"
         :aria-selected="onglet === o.id ? 'true' : 'false'"
-        :aria-controls="o.id === 'edition' ? 'editeur' : 'apercu'"
+        :aria-controls="large ? undefined : o.id === 'edition' ? 'editeur' : 'apercu'"
         :tabindex="onglet === o.id ? 0 : -1"
         @click="choisirOnglet(o.id)"
         @keydown="ongletClavier"
@@ -148,7 +162,10 @@ function verifierEtEnvoyer() {
       <a href="#apercu" @click="aller($event, 'apercu')">Aperçu et envoi</a>
     </nav>
 
-    <div class="col-ed" id="editeur" role="region" aria-label="Éditeur du message">
+    <div class="col-ed" id="editeur"
+      :role="large ? 'region' : 'tabpanel'"
+      :aria-label="large ? 'Éditeur du message' : undefined"
+      :aria-labelledby="large ? undefined : 'onglet-edition'">
       <div class="sec">
         <div class="row">
           <button ref="boutonNouveau" type="button" class="btn" @click="nouveau">＋ Nouveau message</button>
@@ -265,7 +282,10 @@ function verifierEtEnvoyer() {
       </section>
     </div>
 
-    <aside class="pv" id="apercu" aria-label="Aperçu et envoi">
+    <aside class="pv" id="apercu"
+      :role="large ? 'region' : 'tabpanel'"
+      :aria-label="large ? 'Aperçu et envoi' : undefined"
+      :aria-labelledby="large ? undefined : 'onglet-apercu'">
       <div class="pv-body">
         <h2>Aperçu</h2>
         <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" />

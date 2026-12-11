@@ -17,6 +17,17 @@ describe('Nouveau message', () => {
     w.unmount()
   })
 
+  it('texte, nom et avatar vides mais lien collé : vide le lien et rend le focus à la zone de texte, sans confirmation', async () => {
+    const w = mount(EditeurMessage, { attachTo: document.body })
+    message.webhookUrl = 'https://discord.com/api/webhooks/123456789012345678/abcdef'
+    await w.find('button.btn:not(.pri)').trigger('click')
+    await w.vm.$nextTick()
+    expect(w.find('[role=alertdialog]').exists()).toBe(false)
+    expect(message.webhookUrl).toBe('')
+    expect(document.activeElement).toBe(w.find('textarea').element)
+    w.unmount()
+  })
+
   it('avec brouillon : confirmation, Échap annule, confirmer efface tout', async () => {
     localStorage.setItem(CLE_BROUILLON, JSON.stringify({ v: 1, content: 'abc', username: '', avatar_url: '' }))
     const w = mount(EditeurMessage, { attachTo: document.body })

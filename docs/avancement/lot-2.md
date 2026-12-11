@@ -65,9 +65,9 @@ MilForge t'envoie ces fichiers :
 
 - Installation complète : `discord-webhook-messages-v0.2.0.zip`
   - empreinte : `discord-webhook-messages-v0.2.0.zip.sha256`
-  - `b865e0a407daaab87e9648dd594c2abdcfd8d878058221313a4978f86d635ba5`
+  - `f2775a1f4bbf16c5787bea94cf23d4533bb92827ad593231f9285964f5bf8165`
 - Mise à jour depuis la v0.1 : `discord-webhook-messages-v0.2.0-mise-a-jour.zip`
   - empreinte : `discord-webhook-messages-v0.2.0-mise-a-jour.zip.sha256`
-  - `cb20565daa7cc2edb710013c2f8e191ff43cf382a2f027df80e27ead8e311439`
+  - `0492365f9c9e0b2ca31bca50d4db88fb085a13bd5d579eaeec58f279191f36f8`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.1 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

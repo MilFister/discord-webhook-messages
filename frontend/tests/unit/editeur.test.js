@@ -35,6 +35,7 @@ describe('Nouveau message', () => {
     const bouton = w.findAll('button').find((b) => b.text().includes('Nouveau message'))
     await bouton.trigger('click')
     expect(w.find('[role=alertdialog]').exists()).toBe(true)
+    expect(w.find('#nouveau-texte').text()).toBe('Le brouillon sera effacé de cet appareil et le lien du webhook devra être recollé.')
     await w.find('.dlg').trigger('keydown', { key: 'Escape' })
     expect(w.find('[role=alertdialog]').exists()).toBe(false)
     expect(document.activeElement).toBe(bouton.element)

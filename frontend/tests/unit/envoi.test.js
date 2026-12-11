@@ -352,7 +352,7 @@ describe('focus clavier', () => {
     await flushPromises()
   }
 
-  it('après un envoi réussi, le focus est sur le résultat (pas <body>)', async () => {
+  it('après un envoi réussi, le focus est sur le bandeau « Message envoyé » (pas <body>)', async () => {
     await versEnvoi()
     enchainement.POST = [reponse(200, { id: '9' })]
     const b = w.find('.bar-envoi button.pri')
@@ -360,7 +360,9 @@ describe('focus clavier', () => {
     await b.trigger('click')
     await flushPromises()
     expect(document.activeElement).not.toBe(document.body)
-    expect(document.activeElement.id).toBe('t-res')
+    expect(document.activeElement.classList.contains('note')).toBe(true)
+    expect(document.activeElement.getAttribute('role')).toBe('status')
+    expect(document.activeElement.textContent).toContain('Message envoyé')
   })
 
   it('après une erreur, le focus reste sur le bouton d’envoi', async () => {

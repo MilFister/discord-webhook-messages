@@ -23,7 +23,7 @@ Les maquettes ont été validées par MilFister (12 écrans, clair et sombre, sa
 ### Tests automatiques (résultats réels)
 
 - **Site (PHP 8.5.4)** : 31 réussis, 0 échec, 2 ignorés. Les deux ignorés rejouent le schéma sur une vraie base : l'atelier n'a pas de base de données.
-- **Interface (tests automatiques)** : 240 réussis, 0 échec, 0 ignoré (13 fichiers de tests). 56 nouveaux tests couvrent les embeds, les limites, l'aperçu, le brouillon, l'envoi et l'accessibilité.
+- **Interface (tests automatiques)** : 240 réussis, 0 échec, 0 ignoré (13 fichiers de tests). 55 nouveaux tests couvrent les embeds, les limites, l'aperçu, le brouillon, l'envoi et l'accessibilité.
 - **Syntaxe PHP** (`composer run lint`) : aucune erreur.
 - **Contrastes de la charte** (`node tests/maquettes/contrastes.mjs --strict`) : 0 paire en échec, 0 écart de variables.
 

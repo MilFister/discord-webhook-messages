@@ -18,11 +18,11 @@ const groupes = [
     { a: 'spoiler', l: 'Spoiler', t: '▮ Spoiler', large: true },
   ] },
   { nom: 'Titres et petit texte', boutons: [
-    { a: 'h1', l: 'Titre niveau 1 (H1)', t: 'H1' }, { a: 'h2', l: 'Titre niveau 2 (H2)', t: 'H2' }, { a: 'h3', l: 'Titre niveau 3 (H3)', t: 'H3' },
+    { a: 'h1', l: 'H1, titre niveau 1', t: 'H1' }, { a: 'h2', l: 'H2, titre niveau 2', t: 'H2' }, { a: 'h3', l: 'H3, titre niveau 3', t: 'H3' },
     { a: 'petit', l: 'Petit texte', t: 'Petit texte', large: true },
   ] },
   { nom: 'Listes et citation', boutons: [
-    { a: 'puces', l: 'Liste à puces', t: '•' }, { a: 'numerotee', l: 'Liste numérotée (1.)', t: '1.' },
+    { a: 'puces', l: 'Liste à puces', t: '•' }, { a: 'numerotee', l: '1. Liste numérotée', t: '1.' },
     { a: 'citation', l: 'Citation', t: '❝' },
   ] },
   { nom: 'Code et lien', boutons: [

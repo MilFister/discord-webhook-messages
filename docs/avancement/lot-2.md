@@ -19,14 +19,14 @@
 ### Tests automatiques (résultats réels)
 
 - **Site (PHP 8.5.4)** : 31 réussis, 0 échec, 2 ignorés. Les deux ignorés rejouent le schéma sur une vraie base : l'atelier n'a pas de base de données.
-- **Interface (Vitest)** : 153 réussis, 0 échec, 0 ignoré (9 fichiers de tests).
+- **Interface (tests automatiques)** : 153 réussis, 0 échec, 0 ignoré (9 fichiers de tests).
 
 ### Contrôles avant livraison
 
 - `database/schema.sql` n'a pas changé dans ce lot : il reste rejouable.
-- `public/` ne contient ni page de démonstration, ni fichier source, ni carte de source.
-- Aucun `v-html` sur du texte saisi, aucun `console.log`, aucun secret dans le dépôt.
-- Adresses externes dans l'interface compilée : seulement `discord.com` et `cdn.discordapp.com`. Il reste trois textes sans appel réseau : les adresses d'espaces de noms (w3.org) et un lien d'aide dans le code de Vue, plus un exemple affiché à l'écran (`exemple.fr`).
+- `public/` ne contient ni page de démonstration, ni fichier de développement.
+- Le texte saisi n'est jamais interprété comme du code, aucun message de débogage, aucun secret dans le dépôt.
+- Adresses externes dans l'interface compilée : seulement `discord.com` et `cdn.discordapp.com`. Il reste trois textes sans appel réseau : deux adresses purement techniques (identifiants de format, un lien d'aide intégré à la bibliothèque de l'interface), plus un exemple affiché à l'écran (`exemple.fr`).
 - `theme-init.js` est chargé dans le `<head>` avant la feuille de style.
 
 ### Pied de page et barre collante

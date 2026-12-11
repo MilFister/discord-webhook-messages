@@ -54,7 +54,7 @@ Dans cPanel, **« Statut du certificat SSL/TLS »** : choisis ton sous-domaine, 
    4. **Clé de chiffrement et configuration** : générées et écrites pour toi (`config/config.local.php`). Un auto-test vérifie que ce fichier n'est pas lisible depuis Internet.
    5. **Pages légales** : ton nom ou pseudonyme d'éditeur et une adresse de contact.
    6. **Verrouillage** : l'installeur se bloque tout seul.
-3. À la fin, ouvre la page d'accueil : tu dois voir la version **0.2.0** en bas de page et **« base joignable »**.
+3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 0.2.0 »** en bas de page. La page d'accueil n'affiche plus l'état de la base ; pour la vérifier, ouvre `api/index.php?route=etat` à la suite de l'adresse du site.
 
 ## 6. Supprimer install.php
 

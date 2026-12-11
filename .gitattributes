@@ -1,0 +1,19 @@
+# Fins de ligne normalisées
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
+*.ico binary
+
+# Fichiers compilés par Vite (suivis car l'hébergeur n'a pas Node) : pas de diff ligne à ligne
+/public/assets/** -diff linguist-generated
+/public/index.html linguist-generated
+
+# Ce qui ne part pas chez l'hébergeur (git archive)
+/docs export-ignore
+/tests export-ignore
+/frontend export-ignore
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore

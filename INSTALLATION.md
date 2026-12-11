@@ -78,7 +78,7 @@ Tu as déjà installé la v0.1 ? Pas besoin de tout refaire.
 3. Cette archive ne contient **ni `install.php`, ni configuration, ni dossier `storage/`** : ta configuration et tes données ne sont pas touchées. Si la base doit évoluer, elle est mise à jour automatiquement.
 4. Supprime le ZIP. Recharge la page d'accueil : la nouvelle version s'affiche en bas.
 
-> **Attention aux `.htaccess`** : l'archive de mise à jour remplace les fichiers `.htaccess` (à la racine et dans `public/`). Si tu avais activé à la main la redirection HTTPS dans `public/.htaccess` (lignes à décommenter, voir `docs/securite.md` §3.1), réactive-la après la mise à jour. Mieux : utilise plutôt l'option « Forcer la redirection HTTPS » de cPanel, qui n'est pas touchée par les mises à jour.
+> **Attention aux `.htaccess`** : l'archive de mise à jour remplace les fichiers `.htaccess` (à la racine et dans `public/`). Si tu avais modifié à la main `public/.htaccess` pour forcer la redirection HTTPS, cette modification disparaît à la mise à jour. Le plus simple : utilise l'option « Forcer la redirection HTTPS » de cPanel (rubrique « Domaines »), qui n'est pas touchée par les mises à jour.
 
 ## Réinstaller un site de test
 

@@ -103,6 +103,18 @@ describe('composant BarreOutils', () => {
     w.unmount()
   })
 
+  // WCAG 2.5.3 (axe : label-content-name-mismatch) : le texte visible doit ouvrir le nom accessible.
+  it('le nom accessible commence par le texte visible (H1, H2, H3, 1.)', () => {
+    const w = mount(BarreOutils, { props: { cible: () => null } })
+    const norm = (t) => t.replace(/[^\p{L}\p{N} ]/gu, '').trim().toLowerCase()
+    for (const b of w.findAll('.tb button')) {
+      const visible = norm(b.text())
+      if (visible.length < 2 && !/^\d$/.test(visible)) continue
+      expect(norm(b.attributes('aria-label')).startsWith(visible), `${b.attributes('data-action')} : « ${b.attributes('aria-label')} » ne commence pas par « ${b.text()} »`).toBe(true)
+    }
+    w.unmount()
+  })
+
   it('navigation aux flèches : un seul tabindex 0, Début/Fin, bouclage', async () => {
     const { w } = monter()
     const btns = () => w.findAll('.tb button')

@@ -91,10 +91,10 @@ describe('composant BarreOutils', () => {
     expect(tb.attributes('role')).toBe('toolbar')
     expect(tb.attributes('aria-label')).toBe('Mise en forme du texte')
     const nom = (a) => w.find(`[data-action=${a}]`).attributes('aria-label')
-    expect(nom('h1')).toBe('H1, titre niveau 1')
-    expect(nom('h2')).toBe('H2, titre niveau 2')
-    expect(nom('h3')).toBe('H3, titre niveau 3')
-    expect(nom('numerotee')).toBe('1. Liste numérotée')
+    expect(nom('h1')).toBe('Titre niveau 1 (H1)')
+    expect(nom('h2')).toBe('Titre niveau 2 (H2)')
+    expect(nom('h3')).toBe('Titre niveau 3 (H3)')
+    expect(nom('numerotee')).toBe('Liste numérotée (1.)')
     for (const a of ['gras', 'italique', 'souligne', 'barre']) expect(nom(a)).toBe({ gras: 'Gras', italique: 'Italique', souligne: 'Souligné', barre: 'Barré' }[a])
     // Lettres seules (B, I, U, S) et pictogrammes : exclus, noms imposés par la maquette.
     for (const b of w.findAll('.tb button').filter((x) => /[\p{L}\p{N}]{2,}/u.test(x.text()))) {

@@ -3,8 +3,6 @@
 // y branchera ceux du webhook) ; à défaut : « Webhook » et une pastille avec l'initiale.
 import { computed, ref, watch } from 'vue'
 import TexteDiscord from './TexteDiscord.js'
-import ApercuEmbed from './ApercuEmbed.vue'
-import { embedsAEnvoyer } from '../discord/embeds.js'
 import { adresseHttp } from '../discord/markdown.js'
 import { THEMES_APERCU, choisirThemeApercu, themeApercu } from '../state/apercu.js'
 
@@ -12,11 +10,7 @@ const props = defineProps({
   texte: { type: String, default: '' },
   nom: { type: String, default: '' },
   avatarUrl: { type: String, default: '' },
-  embeds: { type: Array, default: () => [] },
 })
-
-// Les embeds vides ne partent pas : ils n'apparaissent pas non plus dans l'aperçu.
-const visibles = computed(() => embedsAEnvoyer(props.embeds))
 
 const nomAffiche = computed(() => props.nom.trim() || 'Webhook')
 const initiale = computed(() => [...nomAffiche.value][0].toUpperCase())
@@ -56,8 +50,7 @@ const themeDc = computed(() => (themeApercu.value === 'site' ? undefined : theme
             <span class="bdg">APP</span>
             <span class="ts">Aujourd’hui à {{ heure }}</span>
           </div>
-          <TexteDiscord v-if="texte.trim() || !visibles.length" :source="texte" />
-          <ApercuEmbed v-for="e in visibles" :key="e.cle" :embed="e" />
+          <TexteDiscord :source="texte" />
         </div>
       </div>
     </div>

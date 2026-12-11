@@ -5,7 +5,6 @@
  * SÉCURITÉ : le lien contient un jeton secret. Rien ici ne l'écrit dans la console, dans un message
  * d'erreur ni dans le stockage ; le texte renvoyé par Discord est expurgé du jeton avant affichage.
  */
-import { construireEmbeds } from './embeds.js'
 import { MESSAGE_LIEN_INVALIDE, analyserLien, secondes, urlAvatarWebhook, validerAvatar, validerNom } from './webhook.js'
 
 const OPTIONS = Object.freeze({ credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-store' })
@@ -49,15 +48,13 @@ export async function verifierWebhook(lien, { signal, fetch: f = globalThis.fetc
   }
 }
 
-/** Corps JSON envoyé : nom et avatar seulement s'ils sont personnalisés ; embeds non vides ; mentions jamais notifiées. */
-export function construireCorps({ content = '', username = '', avatar_url = '', embeds = [] } = {}) {
+/** Corps JSON envoyé : nom et avatar seulement s'ils sont personnalisés ; mentions jamais notifiées (v0.2). */
+export function construireCorps({ content = '', username = '', avatar_url = '' } = {}) {
   const corps = { content }
   const nom = validerNom(username)
   if (nom.perso && nom.ok) corps.username = nom.nom
   const avatar = validerAvatar(avatar_url)
   if (avatar.perso && avatar.ok) corps.avatar_url = avatar.url
-  const liste = construireEmbeds(embeds)
-  if (liste.length) corps.embeds = liste
   corps.allowed_mentions = { parse: [] }
   return corps
 }

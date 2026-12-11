@@ -46,7 +46,7 @@ Détails : `docs/rapports/lot-0-tests-discord.md`.
 
 1. **Tester Discord avec un vrai webhook** — *non bloquant pour le lot 1, mais nécessaire pour confirmer la décision sur le plan B.*
    - Crée un serveur Discord de test et un webhook dans un salon.
-   - Ouvre `tests/navigateur/discord-webhook.html` et colle le lien du webhook.
+   - Sur un ordinateur, télécharge le fichier `discord-webhook.html` (MilForge te le joint à ce message ou t'en donne le lien), puis ouvre-le d'un double-clic dans Chrome, Firefox ou Edge. Colle ensuite le lien du webhook.
    - Appuie dans l'ordre sur 1, 2, 3, 4, 5.
    - Appuie sur « Copier le compte rendu » et renvoie-le (il ne contient pas le jeton).
    - Marche à suivre complète : `docs/rapports/lot-0-tests-discord.md`.

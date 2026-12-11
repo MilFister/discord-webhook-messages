@@ -25,6 +25,15 @@ Cette décision reste **provisoire** tant que MilFister n'a pas exécuté la pag
 | GET réel d'un message | 404 | `https://exemple.fr` | idem |
 | PATCH réel d'un message | 404 | `https://exemple.fr` | idem |
 
+Même vérification avec l'origine **`null`** (`bash tests/navigateur/verifier-cors.sh null`), celle d'une page ouverte directement depuis un fichier sur un ordinateur :
+
+| Requête | HTTP | Allow-Origin |
+|---|---|---|
+| OPTIONS pour POST, GET et PATCH (préliminaires) | 200 | `null` (autorisés) |
+| POST, GET et PATCH réels (requêtes réelles) | 404 (webhook factice) | `null` (autorisés) |
+
+La page de test fonctionne donc à l'identique ouverte d'un double-clic depuis un fichier.
+
 `Access-Control-Allow-Headers` contient `Content-Type` (et de nombreux autres en-têtes). Les erreurs (404) portent aussi les en-têtes CORS : le navigateur pourra donc lire le message d'erreur de Discord.
 
 ## Conclusion par opération
@@ -52,7 +61,7 @@ Il suffirait de brancher le relais à l'emplacement prévu (`docs/architecture.m
 
 1. Sur Discord, créez **un serveur de test** (« Ajouter un serveur » → « Créer le mien »).
 2. Dans un salon : **Modifier le salon → Intégrations → Webhooks → Nouveau webhook → Copier l'URL du webhook**. (Facultatif : créez un fil dans ce salon et notez son identifiant.)
-3. Ouvrez la page `tests/navigateur/discord-webhook.html`, soit en local (`php -S 127.0.0.1:8001 -t tests/navigateur`, puis `http://127.0.0.1:8001/discord-webhook.html`), soit via l'aperçu de MilForge, soit directement depuis le fichier sur votre téléphone.
+3. **Sur un ordinateur**, téléchargez le fichier `discord-webhook.html` (MilForge vous le fournit en pièce jointe ou par lien), puis ouvrez-le d'un double-clic dans Chrome, Firefox ou Edge. Un ordinateur est nécessaire : ne l'ouvrez pas sur un téléphone. *(Variante pour l'équipe seulement : `php -S 127.0.0.1:8001 -t tests/navigateur`, puis `http://127.0.0.1:8001/discord-webhook.html`.)*
 4. Collez le lien du webhook (il n'est ni affiché en entier ni conservé).
 5. Appuyez dans l'ordre sur **1, 2, 3, 4, 5** et vérifiez dans Discord que le message a été envoyé, puis modifié, avec son image.
 6. Appuyez sur **« Copier le compte rendu »** et renvoyez-le tel quel : il ne contient pas le jeton.

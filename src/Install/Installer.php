@@ -159,7 +159,9 @@ final class Installer
             $_SESSION['db'] = $creds;
         }
         $_SESSION['db_ok'] = true;
-        $this->notice = ['kind' => 'ok', 'text' => 'Connexion réussie à la base « ' . $creds['name'] . ' ».'];
+        $this->notice = ['kind' => 'ok', 'text' => $this->dbFromEnv() !== null
+            ? 'Connexion réussie à la base.'
+            : 'Connexion réussie à la base « ' . $creds['name'] . ' ».'];
 
         return null;
     }

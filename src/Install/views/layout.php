@@ -107,7 +107,7 @@ $next = [
 <section class="sec"><h2>2. Base de données <span class="tag cur">En cours</span></h2>
 <?php if ($envDb !== null): ?>
 <p class="hint">L’hébergement fournit déjà les accès à la base : ils sont utilisés tels quels, sans être recopiés dans le fichier de configuration.</p>
-<p class="l">Serveur : <b><?= $e($envDb['host']) ?></b> — base : <b><?= $e($envDb['name']) ?></b></p>
+<p class="l">Les accès à la base sont fournis par l’hébergement. Testez la connexion pour continuer.</p>
 <form method="post" action="install.php?etape=2"><?= $hidden ?><input type="hidden" name="action" value="test"><button class="btn full mt" type="submit">Tester la connexion</button></form>
 <?php else: ?>
 <p class="hint">Créez d’abord la base dans cPanel, rubrique « Bases de données MySQL », puis recopiez les informations ici. Seule une base située sur le même hébergement (« localhost ») est acceptée.</p>

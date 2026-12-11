@@ -154,6 +154,21 @@ return [
         assertTrue(str_contains($out, 'SESSION=' . PHP_SESSION_NONE), 'une session est ouverte malgré le verrou');
         assertTrue(!is_file($root . '/config/config.local.php'), 'configuration écrite malgré le verrou');
     },
+    'installeur étape 2 : les accès DB_* de l’environnement ne sont pas affichés' => function (): void {
+        $root = makeTempRoot();
+        mkdir($root . '/src');
+        mkdir($root . '/storage/sessions', 0700);
+        $sid = bin2hex(random_bytes(16));
+        file_put_contents($root . '/storage/sessions/sess_' . $sid, 'csrf|s:4:"abcd";done|i:1;');
+        $out = runIsolated('<?php define("APP_ROOT", ' . var_export(APP_ROOT, true) . '); require APP_ROOT . "/src/bootstrap.php";'
+            . ' putenv("DB_HOST=hote-secret.exemple"); putenv("DB_NAME=base_secrete_xyz"); putenv("DB_USER=u_secret"); putenv("DB_PASSWORD=mdp");'
+            . ' $_SERVER["REQUEST_METHOD"] = "GET"; $_GET["etape"] = "2"; $_COOKIE["dwm_install"] = ' . var_export($sid, true) . ';'
+            . ' App\Install\Installer::run(' . var_export($root, true) . ', App\Http\SecurityHeaders::newNonce());');
+        assertTrue(str_contains($out, 'Tester la connexion'), 'étape 2 non rendue : ' . substr($out, 0, 200));
+        assertTrue(str_contains($out, 'fournis par l’hébergement'), 'texte neutre absent');
+        assertTrue(!str_contains($out, 'hote-secret.exemple'), 'DB_HOST affiché');
+        assertTrue(!str_contains($out, 'base_secrete_xyz'), 'DB_NAME affiché');
+    },
     'public/.htaccess : CSP stricte, seul Discord en connect-src' => function () use ($csp): void {
         $policy = $csp();
         assertTrue($policy !== '', 'CSP absente de public/.htaccess');

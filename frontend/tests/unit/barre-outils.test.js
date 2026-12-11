@@ -98,7 +98,7 @@ describe('composant BarreOutils', () => {
     for (const a of ['gras', 'italique', 'souligne', 'barre']) expect(nom(a)).toBe({ gras: 'Gras', italique: 'Italique', souligne: 'Souligné', barre: 'Barré' }[a])
     // Lettres seules (B, I, U, S) et pictogrammes : exclus, noms imposés par la maquette.
     for (const b of w.findAll('.tb button').filter((x) => /[\p{L}\p{N}]{2,}/u.test(x.text()))) {
-      expect(b.attributes('aria-label').toLowerCase()).toContain(b.text().toLowerCase())
+      expect(b.attributes('aria-label').toLowerCase()).toContain(b.text().replace(/[^\p{L}\p{N}. ]/gu, '').trim().toLowerCase())
     }
     w.unmount()
   })

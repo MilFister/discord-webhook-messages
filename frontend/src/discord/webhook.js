@@ -20,7 +20,10 @@ export const MESSAGE_LIEN_INVALIDE =
 export function analyserLien(saisie) {
   const brut = String(saisie ?? '').replace(/\s+/g, '')
   if (brut === '') return { ok: false, raison: 'vide' }
-  const m = MOTIF_LIEN.exec(brut)
+  // Sans schéma (comme dans la maquette) : « https:// » est ajouté seulement devant un hôte autorisé.
+  const hote = brut.toLowerCase().split('/')[0]
+  const complet = HOTES.includes(hote) && brut.includes('/') ? `https://${brut}` : brut
+  const m = MOTIF_LIEN.exec(complet)
   if (!m || !HOTES.includes(m[1].toLowerCase())) return { ok: false, raison: 'format' }
   const [, , id, token] = m
   return { ok: true, id, token, url: `https://discord.com/api/webhooks/${id}/${token}` }
@@ -53,7 +56,7 @@ export function validerNom(saisie) {
   const nom = String(saisie ?? '').trim()
   if (nom === '') return { ok: true, perso: false, nom: '' }
   if (compter(nom) > LIMITES.nomMax) {
-    return { ok: false, perso: true, nom, erreur: `Le nom est trop long : ${LIMITES.nomMax} caractères au plus.` }
+    return { ok: false, perso: true, nom, erreur: `Le nom est trop long : ${LIMITES.nomMax} caractères au plus (il dépasse de ${(compter(nom) - LIMITES.nomMax).toLocaleString('fr-FR')}).` }
   }
   const bas = nom.toLowerCase()
   if (bas.includes('discord') || bas.includes('clyde')) {
@@ -123,7 +126,12 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (statut !== 'ok' && statut !== 'reseau') return 'Le lien du webhook n’a pas encore été vérifié.'
   if (String(content).trim() === '') return 'Écrivez un texte : Discord refuse un message vide.'
   if (compter(content) > LIMITES.contenu) {
-    return `Le texte dépasse ${LIMITES.contenu.toLocaleString('fr-FR')} caractères : raccourcissez-le.`
+    const ecart = compter(content) - LIMITES.contenu
+    return (
+      `✖ Le texte dépasse de ${ecart.toLocaleString('fr-FR')} caractère${ecart > 1 ? 's' : ''} : ` +
+      `Discord n’en accepte que ${LIMITES.contenu.toLocaleString('fr-FR')}. ` +
+      'Raccourcissez-le : le bouton se réactive dès que la limite est respectée.'
+    )
   }
   const nom = validerNom(username)
   if (!nom.ok) return nom.erreur

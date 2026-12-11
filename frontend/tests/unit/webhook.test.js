@@ -22,6 +22,12 @@ describe('analyse du lien', () => {
     [`https://discordapp.com/api/webhooks/${ID}/${JETON}`, CANON],
     [`https://canary.discord.com/api/webhooks/${ID}/${JETON}`, CANON],
     [`https://ptb.discord.com/api/v9/webhooks/${ID}/${JETON}/`, CANON],
+    [`discord.com/api/webhooks/${ID}/${JETON}`, CANON], // sans https://, comme la maquette
+    [`discord.com/api/webhooks/123456789012345678/EXEMPLE-a1b2`, `https://discord.com/api/webhooks/123456789012345678/EXEMPLE-a1b2`],
+    [`discordapp.com/api/webhooks/${ID}/${JETON}`, CANON],
+    [`canary.discord.com/api/v10/webhooks/${ID}/${JETON}/`, CANON],
+    [`ptb.discord.com/api/webhooks/${ID}/${JETON}`, CANON],
+    [`DISCORD.com/api/webhooks/${ID}/${JETON}`, CANON],
     [`https://discord.com/api/webhooks/12345678901234567/${JETON}`, `https://discord.com/api/webhooks/12345678901234567/${JETON}`],
     [`https://discord.com/api/webhooks/12345678901234567890/${JETON}`, `https://discord.com/api/webhooks/12345678901234567890/${JETON}`],
     [`https://discord.com/api/webhooks/${ID}/${JETON.slice(0, 10)}\n${JETON.slice(10)}`, CANON], // coupé par un retour à la ligne
@@ -39,7 +45,10 @@ describe('analyse du lien', () => {
     ['autre domaine', `https://exemple.fr/api/webhooks/${ID}/${JETON}`],
     ['domaine déguisé', `https://discord.com.exemple.fr/api/webhooks/${ID}/${JETON}`],
     ['sous-domaine inconnu', `https://evil.discord.com/api/webhooks/${ID}/${JETON}`],
-    ['sans schéma', `discord.com/api/webhooks/${ID}/${JETON}`],
+    ['sans schéma, hôte inconnu', `exemple.fr/api/webhooks/${ID}/${JETON}`],
+    ['sans schéma, hôte déguisé', `discord.com.exemple.fr/api/webhooks/${ID}/${JETON}`],
+    ['sans schéma, sous-domaine inconnu', `evil.discord.com/api/webhooks/${ID}/${JETON}`],
+    ['schéma étranger', `ftp://discord.com/api/webhooks/${ID}/${JETON}`],
     ['id trop court', `https://discord.com/api/webhooks/1234567890123456/${JETON}`],
     ['id trop long', `https://discord.com/api/webhooks/123456789012345678901/${JETON}`],
     ['id non numérique', `https://discord.com/api/webhooks/12345678901234567x/${JETON}`],
@@ -130,11 +139,14 @@ describe('règles d’activation du bouton', () => {
   it('texte vide, texte trop long', () => {
     expect(raisonIndisponible({ ...base, content: '  \n ' })).toBe('Écrivez un texte : Discord refuse un message vide.')
     expect(raisonIndisponible({ ...base, content: 'a'.repeat(2000) })).toBeNull()
-    expect(raisonIndisponible({ ...base, content: 'a'.repeat(2001) })).toMatch(/dépasse 2.000 caractères/)
+    expect(raisonIndisponible({ ...base, content: 'a'.repeat(2001) })).toMatch(/^✖ Le texte dépasse de 1 caractère : Discord n’en accepte que 2.000\. Raccourcissez-le : le bouton se réactive dès que la limite est respectée\.$/)
+    expect(raisonIndisponible({ ...base, content: 'a'.repeat(2143) })).toMatch(/dépasse de 143 caractères : Discord n’en accepte que 2.000\./)
+    expect(raisonIndisponible({ ...base, content: '😀'.repeat(2001) })).toMatch(/dépasse de 1 caractère :/)
+    expect(raisonIndisponible({ ...base, content: 'a'.repeat(4000) })).toMatch(/dépasse de 2.000 caractères/)
   })
   it('nom et avatar invalides', () => {
     expect(raisonIndisponible({ ...base, username: 'Discord' })).toMatch(/discord/)
-    expect(raisonIndisponible({ ...base, username: 'a'.repeat(81) })).toMatch(/trop long/)
+    expect(raisonIndisponible({ ...base, username: 'a'.repeat(81) })).toMatch(/trop long.*dépasse de 1\)/)
     expect(raisonIndisponible({ ...base, avatar_url: 'http://a.fr/x.png' })).toMatch(/https:\/\//)
   })
   it('le webhook doit être vérifié ; un échec réseau n’empêche pas d’essayer', () => {

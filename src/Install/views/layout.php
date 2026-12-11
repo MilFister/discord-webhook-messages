@@ -22,17 +22,18 @@ $finished = $step === 7;
 $current = $finished ? 6 : $step;
 $icon = ['ok' => '✔', 'warn' => '!', 'bad' => '✖'];
 $cls = ['ok' => 'ok', 'warn' => 'wa', 'bad' => 'ko'];
+$state = ['ok' => 'Correct : ', 'warn' => 'Avertissement, non bloquant : ', 'bad' => 'Bloquant : '];
 $blocked = \App\Install\Checks::hasBlocker($checks);
 $hidden = '<input type="hidden" name="csrf" value="' . $e($csrf) . '">';
 $exposureBad = \App\Install\Checks::hasBlocker($exposure);
 // Résultat de l'auto-test d'exposition (étape 4) : une ligne par adresse testée.
-$exposureList = static function () use ($exposure, $e, $icon, $cls): string {
+$exposureList = static function () use ($exposure, $e, $icon, $cls, $state): string {
     $html = '';
     foreach ($exposure as $x) {
         $link = $x['status'] === 'warn' && !str_starts_with($x['path'], 'storage/')
             ? ' <a href="' . $e($x['path']) . '" target="_blank" rel="noopener noreferrer">Ouvrir ce lien</a>'
             : '';
-        $html .= '<div class="ck"><span class="bd ' . $cls[$x['status']] . '" aria-hidden="true">' . $icon[$x['status']] . '</span><div><b>'
+        $html .= '<div class="ck"><span class="bd ' . $cls[$x['status']] . '" aria-hidden="true">' . $icon[$x['status']] . '</span><div><b><span class="vh">' . $state[$x['status']] . '</span>'
             . $e($x['title']) . '</b><small' . ($x['status'] === 'bad' ? ' class="red"' : '') . '>' . $e($x['text']) . $link . '</small></div></div>';
     }
 
@@ -67,7 +68,7 @@ $next = [
 <section class="sec"><p>Ce site est déjà installé : cette page ne peut plus être relancée.</p>
 <p class="hint">Supprimez le fichier install.php depuis le gestionnaire de fichiers de cPanel. Pour réinstaller volontairement un site de test, consultez le mode d’emploi.</p></section>
 <?php else: ?>
-<div class="steps" aria-label="Étape <?= $current ?> sur 6">
+<div class="steps" role="img" aria-label="Étape <?= $current ?> sur 6">
 <?php for ($i = 1; $i <= 6; $i++): ?>
 <?php if ($i > 1): ?><span class="bl<?= $finished || $i <= $current ? ' done' : '' ?>"></span><?php endif; ?>
 <?php if ($finished || $i < $current): ?><span class="st done">✓</span><?php elseif ($i === $current): ?><span class="st cur"><?= $i ?></span><?php else: ?><span class="st"><?= $i ?></span><?php endif; ?>
@@ -77,7 +78,7 @@ $next = [
 
 <?php if ($current > 1 && !$finished): ?>
 <section class="sec"><h2>1. Vérification de l’hébergement <span class="tag ok">Terminée</span></h2>
-<?php foreach ($checks as $c): ?><div class="ck"><span class="bd <?= $cls[$c['status']] ?>" aria-hidden="true"><?= $icon[$c['status']] ?></span><div><b><?= $e($c['title']) ?></b><small><?= $e($c['text']) ?></small></div></div><?php endforeach; ?>
+<?php foreach ($checks as $c): ?><div class="ck"><span class="bd <?= $cls[$c['status']] ?>" aria-hidden="true"><?= $icon[$c['status']] ?></span><div><b><span class="vh"><?= $state[$c['status']] ?></span><?= $e($c['title']) ?></b><small><?= $e($c['text']) ?></small></div></div><?php endforeach; ?>
 </section>
 <?php endif; ?>
 
@@ -98,8 +99,8 @@ $next = [
 <div class="note wa mt2"><span aria-hidden="true">⚠</span><span><b>Supprimez le fichier install.php</b> depuis le gestionnaire de fichiers de cPanel. Même sans cela, il refusera de se relancer.</span></div>
 <?php elseif ($current === 1): ?>
 <section class="sec"><h2>1. Vérification de l’hébergement <span class="tag cur">En cours</span></h2>
-<?php foreach ($checks as $c): ?><div class="ck"><span class="bd <?= $cls[$c['status']] ?>" aria-hidden="true"><?= $icon[$c['status']] ?></span><div><b><?= $e($c['title']) ?></b><small><?= $e($c['text']) ?></small></div></div><?php endforeach; ?>
-<?php if ($blocked): ?><div class="note er" role="alert"><span aria-hidden="true">✖</span><span><b>Un point est rouge :</b> corrigez-le, puis rechargez cette page.</span></div><?php endif; ?>
+<?php foreach ($checks as $c): ?><div class="ck"><span class="bd <?= $cls[$c['status']] ?>" aria-hidden="true"><?= $icon[$c['status']] ?></span><div><b><span class="vh"><?= $state[$c['status']] ?></span><?= $e($c['title']) ?></b><small><?= $e($c['text']) ?></small></div></div><?php endforeach; ?>
+<?php if ($blocked): ?><div class="note er" role="alert"><span aria-hidden="true">✖</span><span><b>Un point bloquant (marqué ✖) doit être corrigé :</b> corrigez-le, puis rechargez cette page.</span></div><?php endif; ?>
 <form method="post" action="install.php?etape=1"><?= $hidden ?><button class="btn pri full mt" type="submit"<?= $blocked ? ' disabled' : '' ?>>Continuer vers l’étape 2 ›</button></form>
 </section>
 <?php elseif ($current === 2): ?>
@@ -129,7 +130,7 @@ $next = [
 <?php if ($exposure !== []): ?>
 <h3 class="sub">Auto-test : code et configuration inaccessibles depuis le web</h3>
 <?= $exposureList() ?>
-<?php if ($exposureBad): ?><div class="note er" role="alert"><span aria-hidden="true">✖</span><span><b>Des fichiers sont exposés (en rouge).</b> Corrigez avant de continuer, puis relancez cette étape.</span></div><?php endif; ?>
+<?php if ($exposureBad): ?><div class="note er" role="alert"><span aria-hidden="true">✖</span><span><b>Des fichiers sont exposés (marqués ✖).</b> Corrigez avant de continuer, puis relancez cette étape.</span></div><?php endif; ?>
 <?php endif; ?>
 <form method="post" action="install.php?etape=4"><?= $hidden ?><button class="btn pri full mt" type="submit">Générer la clé et écrire la configuration ›</button></form></section>
 <?php elseif ($current === 5): ?>

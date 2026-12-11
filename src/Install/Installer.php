@@ -119,7 +119,7 @@ final class Installer
     private function postHosting(): ?int
     {
         if (Checks::hasBlocker(Checks::run($this->root))) {
-            $this->notice = ['kind' => 'er', 'text' => 'Un point rouge bloque l’installation. Corrigez-le puis rechargez la page.'];
+            $this->notice = ['kind' => 'er', 'text' => 'Un point bloquant (✖) empêche l’installation. Corrigez-le puis rechargez la page.'];
 
             return null;
         }

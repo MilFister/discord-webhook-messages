@@ -22,10 +22,15 @@ const lignes = computed(() =>
     }
   }),
 )
+
+// Groupe nommé comme la maquette : « Limites de Discord », complété si une limite est dépassée.
+const nomGroupe = computed(
+  () => 'Limites de Discord' + (lignes.value.some((l) => l.trop) ? ', limite dépassée' : ''),
+)
 </script>
 
 <template>
-  <div :class="variante === 'bar' ? 'lims' : 'cnts'">
+  <div :class="variante === 'bar' ? 'lims' : 'cnts'" role="group" :aria-label="nomGroupe">
     <div v-for="l in lignes" :key="l.id" class="lim" :class="{ over: l.trop }">
       <div class="r"><span>{{ l.libelle }}</span><span class="cnt">{{ l.texte }}</span></div>
       <div v-if="variante !== 'bar'" class="t"><i :style="{ '--p': l.pct }"></i></div>

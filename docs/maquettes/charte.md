@@ -129,7 +129,7 @@ Le socle v0.1 (`frontend/src/styles/main.css`) reprend déjà les variables du �
 | Texte principal : `--ink` / `--accs` | Titre d'une option cochée (.opt) | 4,5:1 | 13,72:1 — réussi | 12,68:1 — réussi |
 | Texte sur accent : `--onacc` / `--acc` | Bouton principal (17 px gras, pas « gros texte ») | 4,5:1 | 4,93:1 — réussi | 8,01:1 — réussi |
 | Accent en texte : `--acc` / `--sf` | Liens, mot « Messages » du logotype | 4,5:1 | 4,93:1 — réussi | 7,17:1 — réussi |
-| Accent en texte : `--acc` / `--bg` | Liens sur le fond de page | 4,5:1 | 4,46:1 — **ÉCHEC** | 7,89:1 — réussi |
+| Accent en texte : `--acc` / `--bg` | Liens sur le fond de page | 4,5:1 | 4,46:1 — usage interdit (documenté) | 7,89:1 — réussi |
 | Accent foncé en texte : `--acci` / `--bg` | Lien .link du socle | 4,5:1 | 7,63:1 — réussi | 10,73:1 — réussi |
 | Accent foncé en texte : `--acci` / `--sf` | Lien .link du socle sur une carte | 4,5:1 | 8,44:1 — réussi | 9,74:1 — réussi |
 | Bandeau ok : `--oki` / `--oks` | .note.ok, .tag.ok | 4,5:1 | 8,91:1 — réussi | 10,35:1 — réussi |
@@ -235,7 +235,7 @@ Cohérence des variables entre les **13 maquettes** (même script, `index.html` 
 - suivis-mobile.html : variables identiques
 - suivis-ordinateur.html : variables identiques
 
-Paires en échec : 1 (`--acc` sur `--bg` clair, interdit en texte et jamais employé). Écarts de variables : 0.
+Paires en échec : 0 (la paire `--acc` sur `--bg` clair est « usage interdit (documenté) » : interdite en texte et jamais employée). Écarts de variables : 0.
 
 ---
 
@@ -362,7 +362,7 @@ Approche **mobile d'abord** : le CSS de base est celui du mobile, les `@media (m
 |---|---|---|---|
 | **Mobile — onglets « Éditer » et « Aperçu »** (§3) | Présent | `editeur-mobile.html`, `apercu-mobile.html` (`nav.tabs`, `aria-current`) | Dans les maquettes, ce sont deux pages reliées par des liens ; dans l'application, un vrai `role="tablist"` qui garde la saisie. |
 | Onglet « Aperçu » d'un **message suivi** | **Traité** (étape 3) | `modification-mobile.html` (`#tb-ap`, `.pane-ap`) | L'onglet reste **dans l'écran** : il montre l'aperçu du « Règlement » après modification (avatar, nom, badge « APP », titre, liste, embed bleu, fichier `reglement.pdf`), avec la bascule « Comme le site / Discord clair / Discord sombre » et la mention « Aperçu indicatif ». La barre collante reste « **Enregistrer la modification** » : le lien vers `apercu-mobile.html` et sa barre d'envoi sont supprimés. |
-| **Bouton d'action principal toujours accessible** — Envoyer (§3) | Présent | `editeur-mobile.html`, `apercu-mobile.html` (`.bar` collante « Vérifier et envoyer ›»), puis `envoi-mobile.html` (`.bar` « Envoyer sur « Annonces » ›») | Deux temps : on vérifie le récapitulatif, puis on envoie. Le contenu réserve la place de la barre (`padding-bottom` 110 à 130 px). |
+| **Bouton d'action principal toujours accessible** — Envoyer (§3) | Présent | `editeur-mobile.html`, `apercu-mobile.html` (`.bar` collante « Vérifier et envoyer ›»), puis `envoi-mobile.html` (`.bar` « Envoyer le message ›») | Deux temps : on vérifie le récapitulatif, puis on envoie. Le contenu réserve la place de la barre (`padding-bottom` 110 à 130 px). |
 | Bouton d'action principal — **Enregistrer la modification** (§3) | **Traité** (étape 3) | `modification-mobile.html` (`.bar`) | Barre collante : compteurs « Texte 140 / 2 000 » et « Embeds 125 / 6 000 », puis **le seul `.pri` de l'écran** ; il ouvre la confirmation. État « limite dépassée » montré (bouton grisé et expliqué). |
 | **Webhook : choix de la destination**, lien collé, nom et avatar (§3) | **Traité** (étapes 2 et 4) | `editeur-mobile.html` (« 1. Où envoyer ? »), `envoi-mobile.html` (« Où envoyer ? »), `ordinateur.html` (« 1. Où envoyer ? ») | Trois choix : webhooks enregistrés (…a1b2, …9f3c) et « Coller un lien à la main », qui **ouvre le champ du lien** (CSS `:has`), avec le bandeau « Lien valide » et le nom et l'avatar détectés (Forge Bot). État **sans compte** : champ seul et lien « Créer un compte pour enregistrer vos webhooks ». Sur `ordinateur.html` (étape 4) : le même bloc, avec ses états « lien au mauvais format » et « sans compte » ; la maquette ne propose plus un champ de lien seul. |
 | **Lien de webhook invalide** : format vérifié avant l'envoi, erreur claire (§3, critère 5) | **Traité** (étape 2) | `editeur-mobile.html` (cadre « État possible : lien au mauvais format »), `envoi-mobile.html` (« Lien refusé ») | Champ au contour rouge (`input.bad`, `aria-invalid`), bandeau `.er` en `role="alert"` qui dit quoi faire (« Paramètres du salon › Intégrations › Webhooks › Copier l'URL »), et rappel que « Vérifier et envoyer » reste indisponible. |

@@ -39,6 +39,7 @@ Sur téléphone, le bas de page (mention « Service non affilié… » et numér
 - **L'installation et la mise à jour sur un vrai compte o2switch.**
 - **Les deux tests sur vraie base de données** (voir plus haut).
 - **Le rendu sur un vrai téléphone**, et le contrôle visuel du bas de page au-dessus de la barre d'envoi (de 320 à 1 440 px de large) : aucun navigateur n'a été utilisé pour le voir.
+- **Le contrôle visuel de l'éditeur v0.2 dans un navigateur** (de 320 à 1 440 px : pas de défilement horizontal, cibles de 44 px, contrastes, aperçu et écran d'envoi) : il n'a pas été fait. Chromium ne démarre pas dans l'atelier (il manque `libglib-2.0`). Les contrôles en navigateur décrits dans la charte (§7.4) portent sur la page de démonstration (`frontend/demo-styles.html`) et sur la page d'accueil de la v0.1, pas sur l'éditeur. Pour l'éditeur, on a seulement lu la feuille de style et lancé les tests automatiques.
 
 ## Ce qui reste
 

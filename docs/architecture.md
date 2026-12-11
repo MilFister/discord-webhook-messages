@@ -429,7 +429,8 @@ Base locale uniquement ; valeurs écrites par `var_export()` ; jeton CSRF ; auto
 - Code : `public/install.php` (amorçage) → `App\Install\Installer` ; contrôles dans `Checks`, écriture de la configuration dans `ConfigWriter`, gabarit et CSS dans `src/Install/views/`. Le verrou et les réglages réutilisent `App\Installation` (pas de classe `InstallState` séparée).
 - Étape 1 : vérifie aussi `json` et `mbstring`. HTTPS absent : toujours orange (adresse locale 127.0.0.1 ou non), jamais bloquant.
 - Étape 2 : base **locale uniquement** (N1) : `localhost`, `127.0.0.1`, `::1`, ou l'hôte donné par `DB_HOST`. Si `DB_NAME` est défini, les accès de l'environnement sont utilisés et **jamais recopiés** dans `config.local.php`. Le mot de passe saisi n'est jamais réaffiché (champ vide = « inchangé »). Le bouton « Continuer » reste désactivé tant qu'un test de connexion n'a pas réussi.
-- Étape 4 : `config.local.php` en `0600`. L'auto-test d'exposition (§8.3) et le repli `.htaccess` relèvent de la tâche sécurité, pas encore faits.
+- Étape 4 : `config.local.php` en `0600`. L'auto-test d'exposition (§8.3) et les `.htaccess` sont en place : détails dans `docs/securite.md` §3 et §5 (sondes, anti-SSRF, configuration jamais écrasée par une autre session).
+- Chemin du cookie et `base_path` : déduits de `REQUEST_URI` par `App\Http\Request::baseDir()` (et non de `SCRIPT_NAME`, faux dans le montage b).
 - Étape 6 : l'installeur **ne supprime pas** `install.php` (aucune suppression automatique en v0.1) : il affiche le rappel de le supprimer depuis cPanel ; il refuse de toute façon de se relancer (403).
 - Les réglages s'appellent `publisher_name`, `contact_email`, `installed_at`, `schema_version`.
 - Le thème choisi (CSS seul, sans JavaScript) n'est pas mémorisé d'une étape à l'autre : la page suit le thème du système par défaut.
@@ -516,11 +517,15 @@ AddDefaultCharset utf-8
 # + bloc d'en-têtes de sécurité et de cache du § 10.2
 ```
 
-Pas de redirection HTTP → HTTPS dans `.htaccess` (elle bouclerait derrière le proxy de l'aperçu) : le mode d'emploi fait activer « Forcer la redirection HTTPS » dans cPanel → Domaines.
+La redirection HTTP → HTTPS est présente dans `public/.htaccess` mais **commentée** (elle bouclerait derrière le proxy de l'aperçu) : le mode d'emploi fait activer « Forcer la redirection HTTPS » dans cPanel → Domaines, et on ne la décommente qu'à défaut (`docs/securite.md` §3.1).
+
+**Les versions en vigueur de ces fichiers sont dans le dépôt ; leur description fait foi dans `docs/securite.md`.**
 
 ---
 
 ## 10. En-têtes de sécurité et CSP
+
+> **Mise à jour du 11 décembre 2026 :** ce chapitre est remplacé par `docs/securite.md` §2, qui fait foi. Écarts principaux : `Referrer-Policy: strict-origin-when-cross-origin`, `connect-src 'self' https://discord.com` seul, `img-src 'self' data: https:` (R1 retenue), CSP statique posée sur tout sauf les réponses PHP, en-têtes PHP dans `App\Http\SecurityHeaders` (`sendForApi()`, `sendForInstaller()`).
 
 ### 10.1 Qui envoie quoi
 

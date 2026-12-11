@@ -1,0 +1,60 @@
+# =============================================================================
+#  Discord Webhook Messages — .htaccess à la racine du projet
+#
+#  Utile SEULEMENT dans le montage de repli : quand la racine du (sous-)domaine
+#  est imposée et pointe sur le dossier du projet (public_html/…) au lieu de
+#  public/. Il sert alors tout depuis public/ et refuse le reste (403).
+#  Dans le montage recommandé (racine du domaine = public/), il est sans effet
+#  sur la réécriture : public/.htaccess le remplace.
+#  Détails et vérification : docs/securite.md, tests/securite/verifier-exposition.sh
+# =============================================================================
+
+Options -Indexes
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Fichiers et dossiers cachés (.git, .env, .htaccess…) : refusés,
+    # sauf .well-known (validation du certificat HTTPS par cPanel).
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+    # Code, configuration, données, dépendances, sources, tests, documentation : refusés.
+    RewriteRule ^(src|config|database|storage|vendor|frontend|tests|docs|node_modules|build)(/|$) - [F,L]
+
+    # Fichiers du projet à la racine : refusés.
+    RewriteRule ^(composer\.(json|lock|phar)|package(-lock)?\.json|VERSION|README(\.md)?|LICENSE(\.md)?|CHANGELOG(\.md)?)$ - [F,L]
+
+    # Validation du certificat HTTPS par cPanel : servie telle quelle depuis la racine.
+    RewriteRule ^\.well-known/ - [L]
+
+    # Déjà dans public/ : public/.htaccess prend le relais.
+    RewriteRule ^public(/|$) - [L]
+
+    # Tout le reste est servi depuis public/.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Sans mod_rewrite, on ne sert rien plutôt que d'exposer le code
+# (public/.htaccess rouvre alors son seul dossier, accessible en /public/).
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</IfModule>
+
+# Défense supplémentaire, valable même si la réécriture est ignorée :
+# fichiers cachés, fichiers du projet et extensions sensibles.
+<FilesMatch "(^\.|^(composer\.(json|lock|phar)|package(-lock)?\.json|VERSION)$|\.(sql|md|lock|log|ini|sh|env|example\.php|local\.php)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

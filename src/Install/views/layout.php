@@ -15,6 +15,7 @@
 /** @var bool $dbOk */
 /** @var \Closure $e */
 /** @var bool $lockWritten */
+/** @var list<array{status: string, title: string, text: string, path: string}> $exposure */
 
 $locked = $view === 'locked';
 $finished = $step === 7;
@@ -23,6 +24,20 @@ $icon = ['ok' => '✔', 'warn' => '!', 'bad' => '✖'];
 $cls = ['ok' => 'ok', 'warn' => 'wa', 'bad' => 'ko'];
 $blocked = \App\Install\Checks::hasBlocker($checks);
 $hidden = '<input type="hidden" name="csrf" value="' . $e($csrf) . '">';
+$exposureBad = \App\Install\Checks::hasBlocker($exposure);
+// Résultat de l'auto-test d'exposition (étape 4) : une ligne par adresse testée.
+$exposureList = static function () use ($exposure, $e, $icon, $cls): string {
+    $html = '';
+    foreach ($exposure as $x) {
+        $link = $x['status'] === 'warn' && !str_starts_with($x['path'], 'storage/')
+            ? ' <a href="' . $e($x['path']) . '" target="_blank" rel="noopener noreferrer">Ouvrir ce lien</a>'
+            : '';
+        $html .= '<div class="ck"><span class="bd ' . $cls[$x['status']] . '" aria-hidden="true">' . $icon[$x['status']] . '</span><div><b>'
+            . $e($x['title']) . '</b><small' . ($x['status'] === 'bad' ? ' class="red"' : '') . '>' . $e($x['text']) . $link . '</small></div></div>';
+    }
+
+    return $html;
+};
 $next = [
     3 => 'Création des tables de la base',
     4 => 'Clé de chiffrement et fichier de configuration (automatique)',
@@ -66,6 +81,12 @@ $next = [
 </section>
 <?php endif; ?>
 
+<?php if ($current > 4 && !$finished && $exposure !== []): ?>
+<section class="sec"><h2>4. Code et configuration inaccessibles depuis le web <span class="tag ok">Vérifié</span></h2>
+<?= $exposureList() ?>
+</section>
+<?php endif; ?>
+
 <?php if ($notice !== null): ?>
 <div class="note <?= $notice['kind'] === 'ok' ? 'ok' : 'er' ?> mt2" role="<?= $notice['kind'] === 'ok' ? 'status' : 'alert' ?>"><span aria-hidden="true"><?= $notice['kind'] === 'ok' ? '✔' : '✖' ?></span><span><?= $e($notice['text']) ?></span></div>
 <?php endif; ?>
@@ -104,7 +125,12 @@ $next = [
 <form method="post" action="install.php?etape=3"><?= $hidden ?><button class="btn pri full mt" type="submit">Créer les tables et continuer vers l’étape 4 ›</button></form></section>
 <?php elseif ($current === 4): ?>
 <section class="sec"><h2>4. Clé de chiffrement et configuration <span class="tag cur">En cours</span></h2>
-<p>L’installeur génère une clé de chiffrement unique pour protéger les webhooks enregistrés, puis écrit le fichier de configuration (config/config.local.php), lisible par vous seul. Rien n’est à saisir.</p>
+<p>L’installeur vérifie d’abord que le code et la configuration sont inaccessibles depuis le web (auto-test), puis génère une clé de chiffrement unique pour protéger les webhooks enregistrés et écrit le fichier de configuration (config/config.local.php), lisible par vous seul. Rien n’est à saisir.</p>
+<?php if ($exposure !== []): ?>
+<h3 class="sub">Auto-test : code et configuration inaccessibles depuis le web</h3>
+<?= $exposureList() ?>
+<?php if ($exposureBad): ?><div class="note er" role="alert"><span aria-hidden="true">✖</span><span><b>Des fichiers sont exposés (en rouge).</b> Corrigez avant de continuer, puis relancez cette étape.</span></div><?php endif; ?>
+<?php endif; ?>
 <form method="post" action="install.php?etape=4"><?= $hidden ?><button class="btn pri full mt" type="submit">Générer la clé et écrire la configuration ›</button></form></section>
 <?php elseif ($current === 5): ?>
 <section class="sec"><h2>5. Pages légales <span class="tag cur">En cours</span></h2>

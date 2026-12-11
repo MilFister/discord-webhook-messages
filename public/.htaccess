@@ -1,0 +1,111 @@
+# =============================================================================
+#  Discord Webhook Messages — public/.htaccess (Apache 2.4 / LiteSpeed, o2switch)
+#  Sert dans les deux montages : racine du domaine sur public/ (recommandé) ou
+#  .htaccess racine qui renvoie ici (repli). Détails : docs/securite.md.
+#
+#  Les réponses PHP (api/, install.php) posent leurs propres en-têtes
+#  (src/Http/SecurityHeaders.php) : les blocs ci-dessous ne les touchent pas,
+#  pour éviter les doublons et une double CSP incompatible avec le nonce de
+#  install.php.
+# =============================================================================
+
+Options -Indexes -MultiViews
+DirectoryIndex index.html index.php
+AddDefaultCharset utf-8
+ServerSignature Off
+
+<IfModule mod_mime.c>
+    AddType text/javascript .js .mjs
+    AddType text/css .css
+    AddType font/woff2 .woff2
+    AddType image/svg+xml .svg
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+# -----------------------------------------------------------------------------
+#  Réécriture. « RewriteEngine On » est OBLIGATOIRE ici : il remplace les règles
+#  du .htaccess racine (montage de repli) et évite toute boucle.
+# -----------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # --- Redirection HTTP → HTTPS (DÉSACTIVÉE) ---------------------------------
+    # À activer en production SEULEMENT si l'option « Forcer la redirection
+    # HTTPS » de cPanel (Domaines) n'est pas disponible. Laisser commentée sur
+    # l'aperçu MilForge : derrière son proxy, elle bouclerait.
+    # Pour l'activer : retirer le « # » des trois lignes suivantes.
+    # RewriteCond %{HTTPS} !=on
+    # RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # Fichiers et dossiers cachés (.htaccess, .user.ini, .git, .env…) : refusés,
+    # sauf .well-known (validation du certificat HTTPS par cPanel).
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+</IfModule>
+
+# Sans mod_rewrite, le .htaccess racine refuse tout (montage de repli) : ce dossier,
+# et lui seul, reste servi.
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+</IfModule>
+
+# -----------------------------------------------------------------------------
+#  Refus des fichiers sensibles (même sans mod_rewrite). Aucun n'est nécessaire
+#  au site : l'interface n'utilise ni .json ni .map, et seuls index.php et
+#  install.php sont des scripts PHP publics.
+# -----------------------------------------------------------------------------
+<FilesMatch "(^\.|~$|\.(sql|md|markdown|lock|log|json|map|ini|inc|dist|bak|old|orig|save|swp|swo|tmp|sh|bash|env|phar|phps|yml|yaml|xml|tar|gz|tgz|zip|7z|rar)$|\.example\.php$|\.local\.php$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+# Tout script PHP autre que index.php et install.php est refusé (fichier oublié, dépôt malveillant).
+<FilesMatch "^(?!(index|install)\.php$).+\.(php[0-9]?|phtml|pht)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# -----------------------------------------------------------------------------
+#  En-têtes de sécurité des fichiers statiques (tout sauf les réponses PHP).
+# -----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+    <FilesMatch "(?<!\.php)$">
+        # CSP de l'application (docs/securite.md, § 2). Sur une seule ligne.
+        #   - aucun 'unsafe-inline' ni 'unsafe-eval' : le build Vue n'en a pas besoin
+        #     (CSS extrait dans assets/, anti-flash dans theme-init.js) ;
+        #   - connect-src : notre API et l'API Discord (envoi direct du navigateur) ;
+        #   - img-src https: : images données par lien dans l'aperçu (réserve R1).
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://discord.com; media-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'"
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set Referrer-Policy "strict-origin-when-cross-origin"
+        Header always set X-Frame-Options "DENY"
+        Header always set Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()"
+        Header always set Cross-Origin-Opener-Policy "same-origin"
+        Header always set Cross-Origin-Resource-Policy "same-origin"
+        # HSTS : seulement quand la requête arrive réellement en HTTPS.
+        Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+        # Versions de test (0.x) : jamais indexées (faisabilité S4). À RETIRER EN v1.0,
+        # avec public/robots.txt (PHP, lui, le retire seul quand VERSION passe à 1.x).
+        Header always set X-Robots-Tag "noindex, nofollow"
+    </FilesMatch>
+
+    # Cache : la page et l'anti-flash sont revalidés à chaque visite ; les
+    # fichiers à empreinte de assets/ ne changent jamais de contenu.
+    <FilesMatch "\.html$|^theme-init\.js$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    <FilesMatch "-[A-Za-z0-9_-]{8,}\.(js|css|woff2|svg|png|webp|jpg)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

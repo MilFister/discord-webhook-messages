@@ -7,6 +7,7 @@ namespace App\Install;
 use App\Config;
 use App\Database;
 use App\DatabaseException;
+use App\Http\Request;
 use App\Installation;
 use App\SchemaMigrator;
 use PDO;
@@ -36,20 +37,26 @@ final class Installer
     /** @var array{kind: string, text: string}|null */
     private ?array $notice = null;
 
-    public static function run(string $root): void
+    /**
+     * @param string $nonce nonce CSP de la page, déjà annoncé par App\Http\SecurityHeaders::sendForInstaller()
+     */
+    public static function run(string $root, string $nonce): void
     {
-        (new self($root))->handle();
+        (new self($root, $nonce))->handle();
     }
 
-    private function __construct(string $root)
+    private function __construct(string $root, string $nonce)
     {
         $this->root = $root;
-        $this->nonce = base64_encode(random_bytes(16));
+        $this->nonce = $nonce;
     }
 
     private function handle(): void
     {
-        $this->sendHeaders();
+        // Les en-têtes de sécurité (CSP à nonce, no-store…) sont déjà posés par public/install.php.
+        header('Content-Type: text/html; charset=utf-8');
+
+        // Verrou : vérifié AVANT toute session, tout paramètre et toute méthode (GET comme POST).
 
         $config = Config::load($this->root);
         $pdo = null;
@@ -146,6 +153,8 @@ final class Installer
 
             return null;
         }
+        // La session va contenir des accès valides : nouvel identifiant (anti-fixation).
+        session_regenerate_id(true);
         if ($this->dbFromEnv() === null) {
             $_SESSION['db'] = $creds;
         }
@@ -194,21 +203,56 @@ final class Installer
 
             return null;
         }
-        $baseDir = dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/install.php'));
+        $configFile = $this->root . '/' . ExposureCheck::CONFIG_FILE;
+        // Une configuration écrite par une AUTRE session (installation interrompue, ou tiers qui
+        // ouvre install.php entre les étapes 4 et 6) n'est jamais écrasée : seul le propriétaire,
+        // par cPanel, peut la supprimer pour recommencer.
+        if (is_file($configFile) && empty($_SESSION['config_written'])) {
+            $this->notice = ['kind' => 'er', 'text' => 'Un fichier de configuration existe déjà (config/config.local.php) : l’installeur ne l’écrase pas. S’il provient d’une installation interrompue, supprimez-le depuis le gestionnaire de fichiers de cPanel, puis recommencez à l’étape 1.'];
+
+            return null;
+        }
+
+        // Auto-test d'exposition (N1), avant d'écrire le moindre secret.
+        $this->protectStorage();
+        $exposure = ExposureCheck::run(ExposureCheck::BEFORE_CONFIG + $this->storageProbe($probe));
+        if ($probe !== null) {
+            @unlink($probe);
+        }
+        $_SESSION['exposure'] = $exposure;
+        if (Checks::hasBlocker($exposure)) {
+            $this->notice = ['kind' => 'er', 'text' => 'Des fichiers du serveur sont lisibles depuis le web (en rouge ci-dessous). Aucun secret n’a été écrit. Envoyez le fichier .htaccess situé à la racine du projet, ou réglez la racine du domaine sur le dossier public/ dans cPanel, puis relancez cette étape.'];
+
+            return null;
+        }
+
         try {
-            $this->protectStorage();
             ConfigWriter::write(
                 $this->root,
                 $this->dbFromEnv() === null ? $creds : null, // accès de l'environnement : jamais recopiés
                 ConfigWriter::generateKey(),
-                Config::normalizeBasePath($baseDir === '.' ? '/' : $baseDir),
+                Request::baseDir(),
             );
         } catch (\RuntimeException) {
             $this->notice = ['kind' => 'er', 'text' => 'Impossible d’écrire le fichier de configuration hors du site public (config/ n’est pas inscriptible). L’installation s’arrête ici : donnez les droits d’écriture au dossier config/ depuis cPanel, puis rechargez la page.'];
 
             return null;
         }
+        $_SESSION['config_written'] = true;
+
+        // Le vrai fichier, maintenant qu'il existe. S'il est lisible, on le retire aussitôt.
+        $configExposure = ExposureCheck::run([ExposureCheck::CONFIG_FILE => 'Fichier de configuration']);
+        $_SESSION['exposure'] = array_merge($exposure, $configExposure);
+        if (Checks::hasBlocker($configExposure)) {
+            @unlink($configFile);
+            unset($_SESSION['config_written']);
+            $this->notice = ['kind' => 'er', 'text' => 'Le fichier de configuration était lisible depuis le web : il vient d’être supprimé. Corrigez la protection (fichier .htaccess de la racine du projet), puis relancez cette étape.'];
+
+            return null;
+        }
+
         unset($_SESSION['db'], $_SESSION['db_ok']); // les accès sont désormais dans la configuration
+        session_regenerate_id(true);
 
         return $this->advance(4);
     }
@@ -395,12 +439,34 @@ final class Installer
         }
     }
 
+    /** Contenu des .htaccess de refus total (Apache 2.4 et 2.2, LiteSpeed). */
+    public const DENY_ALL = "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n"
+        . "<IfModule !mod_authz_core.c>\n    Order deny,allow\n    Deny from all\n</IfModule>\n";
+
     private function protectStorage(): void
     {
         $file = $this->root . '/storage/.htaccess';
         if (!is_file($file)) {
-            @file_put_contents($file, "Require all denied\n");
+            @file_put_contents($file, self::DENY_ALL);
         }
+    }
+
+    /**
+     * Fichier témoin éphémère dans storage/ (le verrou n'existe pas encore à l'étape 4).
+     *
+     * @return array<string, string>
+     */
+    private function storageProbe(?string &$file): array
+    {
+        $file = null;
+        $name = 'sonde-exposition-' . bin2hex(random_bytes(8)) . '.txt';
+        $path = $this->root . '/storage/' . $name;
+        if (@file_put_contents($path, "Fichier témoin de l'auto-test d'installation : à supprimer.\n") === false) {
+            return [];
+        }
+        $file = $path;
+
+        return ['storage/' . $name => 'Données du serveur (dossier storage/)'];
     }
 
     private function startSession(): void
@@ -408,37 +474,29 @@ final class Installer
         $dir = $this->root . '/storage/sessions';
         if (!is_dir($dir) && is_dir($this->root . '/storage') && is_writable($this->root . '/storage')) {
             @mkdir($dir, 0700);
-            @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+            @file_put_contents($dir . '/.htaccess', self::DENY_ALL);
         }
         if (is_dir($dir) && is_writable($dir)) {
             session_save_path($dir);
         }
-        $baseDir = dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'));
+        // Identifiant uniquement par cookie, jamais dans l'URL ; identifiant inconnu refusé (anti-fixation).
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.use_trans_sid', '0');
+        ini_set('session.cache_limiter', 'nocache');
         session_name('dwm_install');
         session_set_cookie_params([
             'lifetime' => 0,
-            'path' => Config::normalizeBasePath($baseDir === '.' ? '/' : $baseDir),
-            'secure' => Checks::isHttps(),
+            'path' => Request::baseDir(), // chemin vu par le navigateur, montage de repli compris
+            'secure' => Request::isHttps(),
             'httponly' => true,
             'samesite' => 'Strict',
         ]);
         session_start();
         if (empty($_SESSION['csrf']) || !is_string($_SESSION['csrf'])) {
+            // Nouvelle session : identifiant neuf, puis jeton anti-falsification.
+            session_regenerate_id(true);
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
-        }
-    }
-
-    private function sendHeaders(): void
-    {
-        header('Content-Type: text/html; charset=utf-8');
-        header('Cache-Control: no-store');
-        header("Content-Security-Policy: default-src 'none'; style-src 'nonce-" . $this->nonce . "'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
-        header('X-Content-Type-Options: nosniff');
-        header('Referrer-Policy: no-referrer');
-        header('X-Frame-Options: DENY');
-        header('X-Robots-Tag: noindex, nofollow');
-        if (Checks::isHttps()) {
-            header('Strict-Transport-Security: max-age=31536000');
         }
     }
 
@@ -456,6 +514,7 @@ final class Installer
         $hasSavedPassword = is_array($_SESSION['db'] ?? null);
         $dbOk = !empty($_SESSION['db_ok']);
         $checks = $view === 'step' ? Checks::run($this->root) : [];
+        $exposure = is_array($_SESSION['exposure'] ?? null) ? $_SESSION['exposure'] : [];
         $e = static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         extract($extra);
         require __DIR__ . '/views/layout.php';

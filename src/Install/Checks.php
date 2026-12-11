@@ -71,16 +71,7 @@ final class Checks
 
     public static function isHttps(): bool
     {
-        $https = $_SERVER['HTTPS'] ?? '';
-        if (is_string($https) && $https !== '' && strtolower($https) !== 'off') {
-            return true;
-        }
-        $proto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
-        if (is_string($proto) && strtolower(trim(explode(',', $proto)[0])) === 'https') {
-            return true;
-        }
-
-        return ($_SERVER['SERVER_PORT'] ?? '') === '443';
+        return \App\Http\Request::isHttps();
     }
 
     public static function isLocalRequest(): bool

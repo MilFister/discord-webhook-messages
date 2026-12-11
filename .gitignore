@@ -10,6 +10,7 @@ node_modules/
 # Fichiers d'exécution : verrou d'installation, journaux, sessions de l'installeur…
 /storage/*
 !/storage/.gitkeep
+!/storage/.htaccess
 
 # Sorties de compilation intermédiaires (le résultat final, lui, va dans public/ et EST suivi)
 dist/

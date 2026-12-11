@@ -1,0 +1,3 @@
+# Versions de test (0.x) : aucune indexation (faisabilité S4). À remplacer en v1.0.
+User-agent: *
+Disallow: /

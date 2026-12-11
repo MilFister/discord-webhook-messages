@@ -55,6 +55,8 @@ Détails : `docs/rapports/lot-0-tests-discord.md`.
 
 ## Comment tester la v0.1
 
-- Archive : `dist/discord-webhook-messages-v0.1.0.zip` (et `dist/discord-webhook-messages-v0.1.0-mise-a-jour.zip` pour une mise à jour).
+- Archive : MilForge te l'envoie avec ce point d'avancement, tu n'as rien à chercher dans le dépôt. Elle arrive sous le nom `discord-webhook-messages-v0.1.0.zip` (pour une première installation), et `discord-webhook-messages-v0.1.0-mise-a-jour.zip` pour une mise à jour d'un site déjà installé.
+- Vérification (facultative) : chaque archive est accompagnée de son empreinte, `discord-webhook-messages-v0.1.0.zip.sha256` et `discord-webhook-messages-v0.1.0-mise-a-jour.zip.sha256`. Elle sert à contrôler que le fichier reçu est intact.
+- Installation sur o2switch : facultative à ce stade. Le cahier des charges ne demande rien d'obligatoire à la fin du lot 0 ; tu peux l'essayer si tu as préparé le sous-domaine de test, sinon attends la suite.
 - Installation : suis `INSTALLATION.md`.
 - Quoi essayer : `docs/livraisons/v0.1-guide-de-test.md` (une vingtaine de minutes).

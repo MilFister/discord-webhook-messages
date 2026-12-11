@@ -48,3 +48,14 @@ describe('Nouveau message', () => {
     w.unmount()
   })
 })
+
+describe('Aperçu défilant', () => {
+  it('la zone qui défile est atteignable au clavier et nommée', () => {
+    const w = mount(EditeurMessage)
+    const zone = w.find('.pv-body')
+    expect(zone.attributes('tabindex')).toBe('0')
+    expect(zone.attributes('role')).toBe('region')
+    expect(zone.attributes('aria-label')).toBeTruthy()
+    w.unmount()
+  })
+})

@@ -289,7 +289,7 @@ function verifierEtEnvoyer() {
       :role="large ? 'region' : 'tabpanel'"
       :aria-label="large ? 'Aperçu et envoi' : undefined"
       :aria-labelledby="large ? undefined : 'onglet-apercu'">
-      <div class="pv-body">
+      <div class="pv-body" tabindex="0" role="region" aria-label="Aperçu du message, zone défilante">
         <h2>Aperçu</h2>
         <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" />
       </div>

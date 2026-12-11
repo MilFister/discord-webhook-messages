@@ -615,7 +615,7 @@ worker-src 'self'
 - **Ce qui part chez l'hébergeur** : `public/`, `src/`, `config/config.example.php`, `database/`, `vendor/` (installé par `composer install --no-dev --optimize-autoloader`), `storage/.gitkeep`, `VERSION`, `composer.json`, `composer.lock`, `.htaccess`.
 - **Ce qui ne part jamais** : `docs/`, `tests/`, `frontend/`, `node_modules/`, fichiers cachés du dépôt (`.git`, `.editorconfig`…). `.gitattributes` les marque `export-ignore` pour `git archive`.
 - **Jamais touchés par une livraison** : `storage/` (verrou, journaux), `public/uploads/`, `config/config.local.php`. Une livraison ajoute et remplace des fichiers ; elle n'efface pas ces emplacements.
-- **Archives pour MilFister** (à partir de v0.2) : `discord-webhook-messages-vX.Y.Z.zip` pour une première installation ; `…-vX.Y.Z-maj.zip` pour une mise à jour, **sans `public/install.php`** (N3). Le schéma se met à jour tout seul (§7.3). Le mode d'emploi conseille un export phpMyAdmin avant chaque mise à jour.
+- **Archives pour MilFister** (à partir de v0.2) : `discord-webhook-messages-vX.Y.Z.zip` pour une première installation ; `…-vX.Y.Z-mise-a-jour.zip` pour une mise à jour, **sans `public/install.php`** (N3). Le schéma se met à jour tout seul (§7.3). Le mode d'emploi conseille un export phpMyAdmin avant chaque mise à jour.
 - **Ordre de livraison d'un lot** (à suivre tel quel, sans le modifier ; les empreintes changent à chaque construction, donc tout ce qui cite des chiffres vient **après** les archives) :
   1. **Dernières corrections de code** (et leurs tests), enregistrées dans git.
   2. **Compilation de l'interface** (`cd frontend && npm ci && npm run build`), `public/` enregistré dans git.

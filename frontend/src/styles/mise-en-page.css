@@ -43,7 +43,9 @@ main { flex: 1 1 auto; min-width: 0; }
 main.page { width: 100%; }
 
 /* Éditeur + aperçu, mobile : une colonne, l'onglet choisit ce qui s'affiche. */
-.layout { padding-bottom: 130px; }              /* réserve la place de la barre .bar */
+/* Réserve de la barre collante .bar : posée sur .app, donc APRÈS le pied de page .foot.
+   190 px couvrent la barre (≈ 100 px, ≈ 165 px avec .why sur deux lignes) + la zone de sécurité. */
+.app:has(.bar:not(.demo)) { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .layout > .col-ed,
 .layout > .pv { min-width: 0; }
 .layout > .rail { display: none; }
@@ -73,6 +75,8 @@ section[id], .pv { scroll-margin-top: 84px; }
 @media (min-width: 768px) {
   body { background: var(--bg); }
   .app { max-width: none; }
+  .app:has(.bar:not(.demo)) { padding-bottom: 0; }   /* .bar masquée : pas de réserve… */
+  .app:has(.bar-envoi:not(.demo)) { padding-bottom: calc(190px + env(safe-area-inset-bottom)); } /* …sauf à l'envoi */
   main.page { max-width: 720px; margin: 0 auto; }
 
   .top { padding: 8px 16px; }

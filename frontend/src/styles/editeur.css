@@ -43,7 +43,7 @@ main > .note { margin: 12px; }
 .sendbox .why { margin: 8px 0 0; }
 
 /* Écran d'envoi : la barre collante reste visible aussi à partir de 768 px. */
-.page-envoi { max-width: 720px; margin: 0 auto; padding-bottom: 130px; }
+.page-envoi { max-width: 720px; margin: 0 auto; }
 .page-envoi .sec { margin: 12px; }
 .page-envoi .acts { margin-top: 8px; }
 @media (min-width: 768px) {

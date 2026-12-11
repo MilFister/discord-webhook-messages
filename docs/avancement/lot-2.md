@@ -29,6 +29,10 @@
 - Adresses externes dans l'interface compilée : seulement `discord.com` et `cdn.discordapp.com`. Il reste trois textes sans appel réseau : les adresses d'espaces de noms (w3.org) et un lien d'aide dans le code de Vue, plus un exemple affiché à l'écran (`exemple.fr`).
 - `theme-init.js` est chargé dans le `<head>` avant la feuille de style.
 
+### Pied de page et barre collante
+
+La réserve de place de la barre `.bar` est sur `.app` (après `.foot`), 190 px + `env(safe-area-inset-bottom)`. Contrôle manuel : à 320 px et 767 px, faire défiler jusqu'en bas de l'éditeur et de `#/envoi` (avec l'explication `.why` sur deux lignes) : « Service non affilié… » et « Version » restent lisibles au-dessus de la barre ; à partir de 768 px sur l'éditeur, aucune marge en trop ; aucun défilement horizontal de 320 à 1 440 px.
+
 ### Pas pu être vérifié
 
 - **L'envoi réel vers Discord** : pas de webhook de test dans l'atelier. Les envois sont testés avec un Discord simulé.

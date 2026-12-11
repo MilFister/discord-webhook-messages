@@ -85,7 +85,10 @@ const DISCORD = [
   ['Titre à lien d\'embed', 'd-ln', 'd-em', 4.5, 'Titre cliquable'],
   ['Pied d\'embed', 'd-mu', 'd-em', 4.5, 'Pied de page, 12 px'],
   ['Texte discret', 'd-mu', 'd-bg', 4.5, 'Taille de fichier'],
-  ['Fichier joint', 'd-ln', 'd-fi', 4.5, 'Nom du fichier'],
+  ['Fichier joint, mention', 'd-ln', 'd-fi', 4.5, 'Nom du fichier, @mention et #salon'],
+  ['Badge APP', 'd-nm', 'd-fi', 4.5, 'Badge « APP » à côté du nom'],
+  ['Code en ligne, date', 'd-tx', 'd-fi', 4.5, 'Code en ligne et dates dynamiques'],
+  ['Code d\'un bloc de code', 'd-ln', 'd-em', 4.5, 'Mots mis en couleur dans un bloc de code'],
   ['Fichier joint', 'd-mu', 'd-fi', 4.5, 'Taille du fichier'],
 ];
 const PASTILLES = [['Orange', '#C2561A'], ['Rouge', '#C0392B'], ['Jaune', '#B7791F'], ['Vert', '#1B7F4B'], ['Bleu', '#2563B8'], ['Violet', '#7A3FC4'], ['Gris', '#5A6070']];
@@ -117,23 +120,17 @@ console.log('\n### Pastilles de couleur d\'embed (coche blanche, 3:1)\n');
 console.log('| Pastille | Couleur | Blanc sur la pastille | Verdict |\n|---|---|---|---|');
 const pas = PASTILLES.map(([n, c]) => ({ n, c, r: ratio('#FFFFFF', c) }));
 for (const p of pas) console.log(`| ${p.n} | \`${p.c}\` | ${fmt(p.r)}:1 | ${p.r >= 3 ? 'réussi' : '**ÉCHEC**'} |`);
-console.log('\n### Avatar par défaut (initiales blanches, dégradé #C8421C → #E8A33A)\n');
-for (const c of ['#C8421C', '#E8A33A']) console.log(`- blanc sur \`${c}\` : ${fmt(ratio('#FFFFFF', c))}:1 (seuil 4,5:1 : ${ratio('#FFFFFF', c) >= 4.5 ? 'réussi' : 'ÉCHEC'})`);
+console.log('\n### Avatar par défaut (initiales blanches, dégradé #C8421C → #B0581A)\n');
+for (const c of ['#C8421C', '#B0581A']) console.log(`- blanc sur \`${c}\` : ${fmt(ratio('#FFFFFF', c))}:1 (seuil 4,5:1 : ${ratio('#FFFFFF', c) >= 4.5 ? 'réussi' : 'ÉCHEC'})`);
 
-// --- Cas particuliers et corrections proposées ---
 const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v * t + hex(b)[i] * (1 - t)).toString(16).padStart(2, '0')).join('');
-console.log('\n### Cas particuliers\n');
-for (const [nom, t] of [['clair', clair], ['sombre', sombre]]) {
-  const r = ratio(mix(t.mut, t.bg, 0.85), mix(t.sf, t.bg, 0.85));
-  console.log(`- installation.html, \`.next{opacity:.85}\` (étapes suivantes), thème ${nom} : \`--mut\` sur \`--sf\` mélangés à 85 % avec \`--bg\` = ${fmt(r)}:1 (seuil 4,5:1 : ${r >= 4.5 ? 'réussi' : 'ÉCHEC'})`);
-}
-console.log('\n### Corrections proposées (à appliquer dans les maquettes ; Discord clair : --d-ln)\n');
+console.log('\n### Corrections appliquées (Discord clair : --d-ln ; avatar)\n');
 const propose = (nom, fg, bgs, seuil) => {
   const rs = bgs.map(([n, c]) => [n, ratio(fg, c)]);
   console.log(`- ${nom} \`${fg}\` : ` + rs.map(([n, r]) => `${n} ${fmt(r)}:1`).join(', ') + ` (seuil ${seuilTxt(seuil)} : ${rs.every(([, r]) => r >= seuil) ? 'réussi' : 'ÉCHEC'})`);
 };
-propose('Lien Discord clair', '#005FD0', [['--d-bg', dClair['d-bg']], ['--d-em', dClair['d-em']], ['--d-fi', dClair['d-fi']]], 4.5);
-propose('Fin du dégradé de l\'avatar (initiales blanches)', '#B0581A', [['blanc', '#FFFFFF']], 4.5);
+propose('Lien Discord clair (appliqué dans apercu-mobile)', '#005FD0', [['--d-bg', dClair['d-bg']], ['--d-em', dClair['d-em']], ['--d-fi', dClair['d-fi']]], 4.5);
+propose('Fin du dégradé de l\'avatar (appliquée)', '#B0581A', [['blanc', '#FFFFFF']], 4.5);
 
 // --- Cohérence des variables entre les maquettes ---
 console.log('\n### Cohérence des variables entre les neuf maquettes\n');

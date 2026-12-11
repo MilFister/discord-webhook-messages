@@ -1,50 +1,60 @@
 # Revue du lot 1 — « Lot 0 — Tests navigateur, socle et install.php (v0.1) »
 
-Branche `lot-1-lot-0-tests-navigateur-socle-et-install` : 8 commits, 65 fichiers. Tout a été vérifié hors du dépôt, dans un clone placé sous `/tmp` ; aucun fichier du dépôt n'a été modifié.
+Branche `lot-1-lot-0-tests-navigateur-socle-et-install` : 17 commits, 66 fichiers. J'ai tout vérifié dans un clone placé sous `/tmp`, avec PHP 8.5.4. Je n'ai modifié aucun fichier du dépôt.
 
-## Ce que j'ai vérifié moi-même
+## Vérifications faites
 
 | Critère | Résultat |
 |---|---|
-| `composer validate`, `composer.lock` présent | ✅ |
-| `php -l` sur tous les fichiers PHP suivis (PHP 8.5.4) | ✅ aucune erreur |
-| `php tests/run.php` | ✅ 29 réussis, 0 échec ; 1 ignoré (rejeu du schéma sur une vraie base, faute de base dans l'atelier) |
-| `npm ci && npm run build` (dans le clone) | ✅ `public/` identique au commit : build reproductible, `public/api/index.php` intact |
-| `public/index.html` | ✅ aucun script en ligne, aucun chemin absolu, aucune URL externe ; `theme-init.js` chargé avant la feuille de style |
-| `GET api/index.php?route=etat` (racine et sous-dossier `/projet/`) | ✅ HTTP 200, `version` 0.1.0, `base` « non configurée » ; route inconnue → 404 JSON ; CSP fermée et `no-store` |
-| Config : `DB_*` prioritaires sur `config.local.php` | ✅ prouvé par `ConfigTest` |
-| `schema.sql` | ✅ idempotent, crée `settings` |
-| `install.php` | ✅ textes et styles conformes à la maquette ; CSP à nonce ; cookie limité au chemin `/projet/`. Étape 1 complète. De faux accès à la base donnent un message clair en français, sans trace PHP ; le mot de passe n'apparaît ni à l'écran ni dans le journal. Jeton CSRF sur chaque formulaire. Verrou : 403 sans formulaire (testé) |
-| `bash scripts/construire-archive.sh` | ✅ deux ZIP et leurs `.sha256`. Contenu conforme : ni `docs/`, ni `tests/`, ni `frontend/`, ni `.git`, ni configuration locale. L'archive de mise à jour ne contient ni `install.php` ni `storage/` |
-| Archive décompressée puis servie par `php -S` | ✅ page d'accueil servie, API en 0.1.0 |
-| Page de test Discord | ✅ aucune requête `DELETE`, pas de `localStorage`, jeton masqué partout (compte rendu compris), `thread_id` géré, 5 étapes présentes |
-| `verifier-cors.sh` | ✅ exécutable ; affiche le code HTTP et les `Access-Control-*`. J'ai aussi testé l'origine `null` (page ouverte depuis un fichier) : Discord répond `Access-Control-Allow-Origin: null`, l'ouverture en fichier local fonctionne donc |
-| Secrets | ✅ aucun lien de webhook, aucune clé ni longue chaîne base64 dans les fichiers suivis ; `config.example.php` ne contient que des valeurs factices |
-| Contrastes (calculés) | ✅ textes ≥ 4,9:1 dans les deux thèmes ; bordures de champs ≥ 3:1 |
-| Cibles tactiles | ✅ 44 px (sélecteur de thème, boutons, lien) |
+| `composer validate`, `composer.lock` | ✅ |
+| `php -l` sur tous les fichiers PHP suivis, `config.example.php` compris | ✅ aucune erreur |
+| `php tests/run.php` | ✅ **30 réussis, 0 échec, 2 ignorés** (rejeu du schéma et `ensureUpToDate` sur une vraie base : aucune base dans l'atelier) |
+| `npm ci && npm run build` | ✅ build identique au commit, `public/api/index.php` intact |
+| `public/index.html` | ✅ aucun script en ligne, aucun chemin absolu, aucune URL externe ; `theme-init.js` chargé dans le `<head>` avant la feuille de style |
+| `GET api/index.php?route=etat`, à la racine et sous `/projet/` | ✅ HTTP 200, version 0.1.0, `base` « non configurée » ; la version de PHP n'est plus exposée ; route inconnue → 404 JSON ; CSP `default-src 'none'` et `no-store` |
+| `Config` : `DB_*` prioritaires ; `DB_NAME` sans `DB_USER` → « non configurée » | ✅ prouvé par `ConfigTest` |
+| `schema.sql` | ✅ idempotent, `schema_version: 1`, crée `settings` |
+| install.php : étape 1 | ✅ PHP, pdo_mysql, sodium, droits d'écriture, HTTPS, avec une explication chacun ; l'état est aussi donné en texte masqué (« Correct », « Avertissement », « Bloquant ») ; l'indicateur d'étapes a `role="img"` |
+| install.php : faux accès à la base | ✅ message clair en français (« Le serveur de base de données ne répond pas… ») ; aucun identifiant ni trace PHP ; journal expurgé ; hôte distant refusé |
+| install.php : verrou | ✅ GET et POST → 403 « Installation déjà effectuée », sans formulaire |
+| Jeton CSRF | ✅ sur chaque formulaire, vérifié par `hash_equals` |
+| `bash scripts/construire-archive.sh` | ✅ deux ZIP et deux `.sha256`, empreintes valides |
+| Contenu de l'archive complète | ✅ conforme : ni `docs/`, ni `tests/`, ni `frontend/`, ni `.git`, ni configuration locale, ni verrou |
+| Archive de mise à jour | ✅ ni `install.php`, ni configuration locale, ni `storage/` |
+| Archive décompressée et servie par `php -S` | ✅ accueil en 200, API en 0.1.0 |
+| `verifier-exposition.sh` | ✅ exécutable ; avec `php -S`, les chemins renvoyés vers l'accueil sont signalés « non exposé » (les échecs restants sont normaux sans Apache) |
+| Page de test Discord | ✅ JavaScript sans erreur de syntaxe ; aucun `DELETE` ni `localStorage` ; lien en champ mot de passe, jeton masqué ; `thread_id` géré ; 5 étapes |
+| `verifier-cors.sh` | ✅ exécutable ; affiche le code HTTP et les `Access-Control-*` |
+| Rapport Discord et point d'avancement | ✅ un seul statut, « À confirmer », pour chaque opération ; même décision sur le plan B dans les deux documents ; marche à suivre réalisable (ordinateur, fichier ouvert d'un double-clic, origine `null` vérifiée) ; chaque demande dit si elle est bloquante ; la réception de l'archive est expliquée |
+| Réinstallation, mise à jour automatique du schéma | ✅ rubrique « Réinstaller un site de test » dans `INSTALLATION.md` ; `SchemaMigrator::ensureUpToDate()` appelé par la route « etat », sous verrou MariaDB |
+| Secrets | ✅ aucun lien de webhook réel, aucune clé ni mot de passe dans les fichiers suivis |
 
-Limite : je n'ai pas pu lancer de navigateur sans interface dans l'atelier (bibliothèques système manquantes). L'absence de flash de thème et l'absence de violation de CSP n'ont donc été vérifiées qu'en lisant le code. Le code est correct : le script anti-flash est bloquant dans le `<head>`, et le build ne contient ni script en ligne ni `eval`. `docs/securite.md` §7 indique un essai Chromium sur un banc Apache.
+Limite : sans navigateur sans interface ni MariaDB dans l'atelier, deux points n'ont été vérifiés qu'en lisant le code :
+- l'installation complète, des étapes 3 à 6 ;
+- l'absence de flash de thème et de violation de CSP.
+
+Le code est cohérent sur ces deux points.
 
 ## Points bloquants
 
-1. **install.php : l'état de chaque vérification n'est donné que par la couleur (accessibilité).** Les pastilles ✔ / ! / ✖ portent `aria-hidden="true"` et rien ne les remplace dans le texte. L'alerte dit « Un point est rouge : corrigez-le », ce qui est inutilisable sans la vue des couleurs (WCAG 1.4.1 et 1.1.1). Même problème pour l'auto-test d'exposition. De plus, l'indicateur d'étapes est un `div` avec `aria-label` mais sans rôle : l'étiquette n'est pas annoncée.
-2. **Les consignes du test Discord ne sont pas réalisables telles quelles.** `docs/rapports/lot-0-tests-discord.md` propose trois façons d'ouvrir la page de test :
-   - « via l'aperçu de MilForge » : faux, l'aperçu ne sert que `public/` et `tests/` n'y est pas ;
-   - « directement depuis le fichier sur votre téléphone » : irréaliste ;
-   - `php -S` : demande d'installer PHP, ce que le cahier des charges exclut pour MilFister.
-
-   La seule voie qui marche (télécharger le fichier et l'ouvrir sur un ordinateur ; origine `null` acceptée par Discord, vérifié) n'est pas décrite. Or la confirmation de la décision sur le plan B dépend de ce test.
+Aucun.
 
 ## Points mineurs
 
-- Les statuts « Accepté côté CORS ; à confirmer » mélangent deux statuts. Le point d'avancement dit « accepté côté navigateur » : les deux formulations ne sont pas identiques.
-- `INSTALLATION.md` (« si la base doit évoluer, elle est mise à jour automatiquement ») et `architecture.md` §7.3 (`SchemaRunner::ensureUpToDate()`) annoncent une mise à jour automatique du schéma qui n'existe pas. L'architecture cite aussi `App\Config\Config` et `App\Database\SchemaRunner`, deux classes absentes.
-- La page verrouillée renvoie au mode d'emploi « pour réinstaller volontairement », mais `INSTALLATION.md` ne l'explique pas. La rubrique « Recommencer » oublie aussi de vider `settings`.
-- Le point d'avancement renvoie à `dist/…zip`, un dossier de l'atelier que MilFister ne voit pas.
-- `verifier-exposition.sh` signale à tort comme « exposés » des chemins qu'un serveur renvoie vers la page d'accueil (`php -S`, comme sur l'aperçu). `ExposureCheck` gère ce cas, le script non.
-- L'API publique renvoie la version de PHP (`"php":"8.5"`) : information inutile pour l'interface. Avant l'installation, l'étape 2 montre à tout visiteur le serveur et le nom de la base.
-- Config : si `DB_NAME` est défini sans `DB_USER`, la configuration revient en silence à `config.local.php`, alors que `architecture.md` §3.2 annonce « non configurée ».
+1. **Point d'avancement : nombre de tests périmé.** `docs/avancement/lot-0.md` annonce « 29 réussis, 0 échec. Un test est sauté ». Le résultat réel est 30 réussis et 2 ignorés : deux tests ont été ajoutés depuis.
+2. **`docs/architecture.md` cite encore des éléments qui n'existent pas** :
+   - `App\Version` / `Version.php`, `App\Http\Kernel::handleApi()`, `App\Http\Routes` (§2, §6.2) ;
+   - `App\Database\Connection` (§6.5) ;
+   - `Requirements` et `InstallState` (§2), et §8.4 qui présente `InstallState::isInstalled()` comme « la seule fonction qui décide » ;
+   - `frontend/static/assets/theme-init.js` (le fichier réel est `frontend/static/theme-init.js`, copié dans `public/theme-init.js`, pas dans `assets/`) ;
+   - `fetch('api/?route=etat')` (le code appelle `api/index.php?route=etat`) ;
+   - « Droits 0640 » (§3.4 ; le code applique 0600).
+
+   §3 affirme aussi qu'« aucun autre code ne lit `getenv()` » que `Config`. Or `Installer::dbFromEnv()`, `Installer::readDbForm()` et `views/layout.php` lisent `DB_NAME` et `DB_HOST`.
+3. **Étape 2 en mode environnement : serveur et nom de la base visibles par tous.** Avant l'installation, n'importe quel visiteur passe l'étape 1 et voit « Serveur : … — base : … » (`layout.php`, ligne 110). L'enjeu est faible, mais ces informations ne servent à rien à l'écran.
+4. **Page de test Discord : résultats non annoncés.** Les zones `.res` apparaissent sans `aria-live` : un lecteur d'écran n'annonce pas le résultat d'une étape.
+5. **Mise à jour : `.htaccess` écrasés.** L'archive de mise à jour remplace `public/.htaccess`. Une redirection HTTPS activée à la main (lignes à décommenter) est alors perdue sans avertissement, et `INSTALLATION.md` ne le signale pas.
 
 ## Bilan
 
-Le travail est de bonne qualité : défense en profondeur (`.htaccess`, en-têtes émis par PHP, auto-test d'exposition, anti-SSRF), verrou double, base locale imposée et configuration écrite avec `var_export`. Restent les deux corrections bloquantes ci-dessus, toutes deux courtes.
+Le lot est complet et soigné : défense en profondeur (`.htaccess`, en-têtes émis par PHP, auto-test d'exposition protégé contre le SSRF), verrou double, configuration écrite avec `var_export`, aucun secret. Les corrections de la revue précédente sont toutes faites. Je recommande de livrer, puis de traiter les cinq points mineurs ci-dessus.

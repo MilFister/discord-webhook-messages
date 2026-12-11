@@ -128,9 +128,9 @@ describe('lien du webhook', () => {
   })
 
   it.each([
-    [404, undefined, '✖Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
-    [401, undefined, '✖Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
-    [429, { retry_after: 4.2 }, '⚠Discord demande d’attendre 5 secondes avant de vérifier le lien. Utilisez ensuite « Vérifier le lien ».'],
+    [404, undefined, '✖Lien refusé. Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
+    [401, undefined, '✖Lien refusé. Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
+    [429, { retry_after: 4.2 }, '⚠Discord demande d’attendre. Patientez 5 secondes avant de vérifier le lien, puis utilisez « Vérifier le lien ».'],
   ])('réponse %i', async (status, corps, texte) => {
     enchainement.GET = [reponse(status, corps)]
     await monter()
@@ -278,7 +278,7 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     expect(posts[0].url).toBe(LIEN + '?wait=true')
     expect(JSON.parse(posts[0].opts.body)).toEqual({ content: 'Bonjour @everyone', allowed_mentions: { parse: [] } })
     const ok = w.find('.page-envoi [role=status].note.ok')
-    expect(ok.text()).toBe('✔Message envoyé.')
+    expect(ok.text()).toBe('✔Message envoyé')
     expect(w.findAll('.page-envoi .acts .btn').map((x) => x.text())).toEqual(['＋ Nouveau message', 'Retour à l’éditeur'])
     expect(message.content).toBe('Bonjour @everyone')
     expect(w.find('.bar-envoi').exists()).toBe(false) // plus de second envoi possible
@@ -299,10 +299,10 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
   })
 
   it.each([
-    [400, { message: 'Invalid Form Body', errors: { content: { _errors: [{ message: 'Message vide.' }] } } }, 'er', '✖Discord a refusé le message : Message vide.'],
-    [404, { message: 'Unknown Webhook' }, 'er', '✖Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
-    [401, {}, 'er', '✖Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
-    [413, undefined, 'wa', '⚠Message trop lourd : Discord refuse un envoi de cette taille. Réduisez le message, puis réessayez.'],
+    [400, { message: 'Invalid Form Body', errors: { content: { _errors: [{ message: 'Message vide.' }] } } }, 'er', '✖Envoi impossible. Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez. Détail donné par Discord : Message vide.'],
+    [404, { message: 'Unknown Webhook' }, 'er', '✖Envoi impossible. Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
+    [401, {}, 'er', '✖Envoi impossible. Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
+    [413, undefined, 'wa', '⚠Message trop lourd. Discord refuse un envoi de cette taille. Réduisez le message, puis réessayez.'],
     [429, { retry_after: 5 }, 'wa', '⚠Trop d’envois d’affilée. Réessayez dans 5 secondes : votre message est conservé.'],
   ])('erreur %i : role=alert, brouillon et message conservés', async (status, corps, niveau, texte) => {
     await versEnvoi()
@@ -325,7 +325,7 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     const reessayer = w.findAll('.page-envoi button').find((b) => b.text() === '↻ Réessayer')
     await reessayer.trigger('click')
     await flushPromises()
-    expect(w.find('.page-envoi [role=status]').text()).toBe('✔Message envoyé.')
+    expect(w.find('.page-envoi [role=status]').text()).toBe('✔Message envoyé')
   })
 
   it('« Nouveau message » reprend la confirmation existante', async () => {

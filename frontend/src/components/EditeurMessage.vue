@@ -183,7 +183,7 @@ function verifierEtEnvoyer() {
         <div id="lien-etat" aria-live="polite" aria-atomic="true">
           <p v-if="niveauLien" class="note" :class="niveauLien">
             <span aria-hidden="true">{{ iconeLien }}</span>
-            <span>{{ messageLien }}</span>
+            <span><b>{{ messageLien.titre }}</b>{{ messageLien.texte ? ' ' + messageLien.texte : '' }}</span>
           </p>
         </div>
         <div v-if="lien.ok && webhook.statut === 'ok'" class="id">

@@ -103,25 +103,31 @@ export async function envoyerMessage(lien, message, { fetch: f = globalThis.fetc
 }
 
 /**
- * Message d'interface d'un résultat d'envoi : { role, niveau ('ok' | 'er' | 'wa'), icone, texte, reessayer }.
- * Le texte du détail Discord est affiché tel quel, comme du texte (jamais du HTML).
+ * Message d'interface d'un résultat d'envoi : { role, niveau ('ok' | 'er' | 'wa'), icone, titre, texte, reessayer }.
+ * `titre` s'affiche en gras avant `texte`. Le détail Discord (en anglais) est précédé d'une phrase
+ * française qui dit quoi faire ; il est affiché tel quel, comme du texte (jamais du HTML).
  */
 export function messageEnvoi(res) {
-  if (res.ok) return { role: 'status', niveau: 'ok', icone: '✔', texte: 'Message envoyé.', reessayer: false }
+  if (res.ok) return { role: 'status', niveau: 'ok', icone: '✔', titre: 'Message envoyé', texte: '', reessayer: false }
   switch (res.erreur) {
     case 'refuse':
-      return { role: 'alert', niveau: 'er', icone: '✖', texte: 'Discord a refusé le message' + (res.detail ? ' : ' + res.detail : '.'), reessayer: false }
+      return {
+        role: 'alert', niveau: 'er', icone: '✖', titre: 'Envoi impossible.',
+        texte: 'Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez.' +
+          (res.detail ? ' Détail donné par Discord : ' + res.detail : ''),
+        reessayer: false,
+      }
     case 'supprime':
-      return { role: 'alert', niveau: 'er', icone: '✖', texte: 'Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.', reessayer: false }
+      return { role: 'alert', niveau: 'er', icone: '✖', titre: 'Envoi impossible.', texte: 'Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.', reessayer: false }
     case 'lourd':
-      return { role: 'alert', niveau: 'wa', icone: '⚠', texte: 'Message trop lourd : Discord refuse un envoi de cette taille. Réduisez le message, puis réessayez.', reessayer: false }
+      return { role: 'alert', niveau: 'wa', icone: '⚠', titre: 'Message trop lourd.', texte: 'Discord refuse un envoi de cette taille. Réduisez le message, puis réessayez.', reessayer: false }
     case 'limite':
-      return { role: 'alert', niveau: 'wa', icone: '⚠', texte: `Trop d’envois d’affilée. Réessayez dans ${secondes(res.attente)} : votre message est conservé.`, reessayer: true }
+      return { role: 'alert', niveau: 'wa', icone: '⚠', titre: 'Trop d’envois d’affilée.', texte: `Réessayez dans ${secondes(res.attente)} : votre message est conservé.`, reessayer: true }
     case 'format':
-      return { role: 'alert', niveau: 'er', icone: '✖', texte: MESSAGE_LIEN_INVALIDE, reessayer: false }
+      return { role: 'alert', niveau: 'er', icone: '✖', titre: 'Lien refusé.', texte: MESSAGE_LIEN_INVALIDE, reessayer: false }
     case 'autre':
-      return { role: 'alert', niveau: 'er', icone: '✖', texte: `Discord a répondu par une erreur (code ${res.code}). Réessayez dans un instant : votre message est conservé.`, reessayer: true }
+      return { role: 'alert', niveau: 'er', icone: '✖', titre: 'Discord a répondu par une erreur.', texte: `Code ${res.code}. Réessayez dans un instant : votre message est conservé.`, reessayer: true }
     default:
-      return { role: 'alert', niveau: 'er', icone: '✖', texte: 'Discord ne répond pas. Vérifiez votre connexion, puis réessayez. Votre message est toujours dans l’éditeur.', reessayer: true }
+      return { role: 'alert', niveau: 'er', icone: '✖', titre: 'Discord ne répond pas.', texte: 'Vérifiez votre connexion, puis réessayez. Votre message est toujours dans l’éditeur.', reessayer: true }
   }
 }

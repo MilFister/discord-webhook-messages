@@ -80,7 +80,7 @@ function effacer() {
         :role="envoi.resultat.role"
       >
         <span aria-hidden="true">{{ envoi.resultat.icone }}</span>
-        <span>{{ envoi.resultat.texte }}</span>
+        <span><b>{{ envoi.resultat.titre }}</b>{{ envoi.resultat.texte ? ' ' + envoi.resultat.texte : '' }}</span>
       </p>
       <button v-if="envoi.resultat && envoi.resultat.reessayer" type="button" class="btn full" @click="lancer">↻ Réessayer</button>
       <div v-if="envoye" class="acts">

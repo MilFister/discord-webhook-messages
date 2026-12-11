@@ -79,24 +79,24 @@ export function validerAvatar(saisie) {
   return { ok: true, perso: true, url }
 }
 
-/** Textes de l'état de vérification du lien (messages fixes, sans le lien). */
+/** Messages de l'état de vérification du lien : { titre, texte } (titre en gras, puis phrase ; jamais le lien). */
 export function messageVerification(statut, attente = 0, nom = '') {
   switch (statut) {
     case 'format':
-      return MESSAGE_LIEN_INVALIDE
+      return { titre: 'Lien refusé.', texte: MESSAGE_LIEN_INVALIDE }
     case 'attente':
     case 'verification':
-      return 'Vérification…'
+      return { titre: 'Vérification…', texte: '' }
     case 'ok':
-      return `Lien vérifié. Ce webhook existe : nom « ${nom} » et avatar récupérés.`
+      return { titre: 'Lien vérifié.', texte: `Ce webhook existe : nom « ${nom} » et avatar récupérés.` }
     case 'supprime':
-      return 'Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'
+      return { titre: 'Lien refusé.', texte: 'Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.' }
     case 'limite':
-      return `Discord demande d’attendre ${secondes(attente)} avant de vérifier le lien. Utilisez ensuite « Vérifier le lien ».`
+      return { titre: 'Discord demande d’attendre.', texte: `Patientez ${secondes(attente)} avant de vérifier le lien, puis utilisez « Vérifier le lien ».` }
     case 'reseau':
-      return 'Discord ne répond pas. Vérifiez votre connexion, puis réessayez.'
+      return { titre: 'Discord ne répond pas.', texte: 'Vérifiez votre connexion, puis réessayez.' }
     default:
-      return ''
+      return { titre: '', texte: '' }
   }
 }
 
@@ -118,7 +118,7 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
       : 'Le lien du webhook n’a pas le bon format : il doit contenir « /api/webhooks/ ».'
   }
   if (statut === 'attente' || statut === 'verification') return 'Vérification du lien en cours : patientez un instant.'
-  if (statut === 'supprime') return messageVerification('supprime')
+  if (statut === 'supprime') return messageVerification('supprime').texte
   if (statut === 'limite') return 'Le lien n’a pas pu être vérifié : Discord demande d’attendre. Utilisez « Vérifier le lien » dans un instant.'
   if (statut !== 'ok' && statut !== 'reseau') return 'Le lien du webhook n’a pas encore été vérifié.'
   if (String(content).trim() === '') return 'Écrivez un texte : Discord refuse un message vide.'

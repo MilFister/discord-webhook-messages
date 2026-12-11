@@ -87,29 +87,31 @@ describe('envoi', () => {
 
 describe('messages d’interface de l’envoi', () => {
   it('réussite : role=status', () => {
-    expect(messageEnvoi({ ok: true })).toMatchObject({ role: 'status', niveau: 'ok', texte: 'Message envoyé.' })
+    expect(messageEnvoi({ ok: true })).toMatchObject({ role: 'status', niveau: 'ok', titre: 'Message envoyé', texte: '' })
   })
   it('400 : refus, suivi du premier message de Discord', () => {
     const m = messageEnvoi({ ok: false, erreur: 'refuse', detail: 'Must be 2000 or fewer in length.' })
     expect(m).toMatchObject({ role: 'alert', niveau: 'er' })
-    expect(m.texte).toBe('Discord a refusé le message : Must be 2000 or fewer in length.')
-    expect(messageEnvoi({ ok: false, erreur: 'refuse', detail: '' }).texte).toBe('Discord a refusé le message.')
+    expect(m.titre).toBe('Envoi impossible.')
+    expect(m.texte).toBe('Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez. Détail donné par Discord : Must be 2000 or fewer in length.')
+    expect(messageEnvoi({ ok: false, erreur: 'refuse', detail: '' }).texte).toBe('Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez.')
   })
   it('401 et 404 : webhook supprimé', () => {
     expect(messageEnvoi({ ok: false, erreur: 'supprime' }).texte).toMatch(/n’existe plus/)
   })
   it('413 : trop lourd', () => {
-    expect(messageEnvoi({ ok: false, erreur: 'lourd' })).toMatchObject({ niveau: 'wa', texte: expect.stringMatching(/trop lourd/) })
+    expect(messageEnvoi({ ok: false, erreur: 'lourd' })).toMatchObject({ niveau: 'wa', titre: 'Message trop lourd.' })
   })
   it('429 : attente annoncée, message conservé, réessai possible', () => {
     const m = messageEnvoi({ ok: false, erreur: 'limite', attente: 5 })
-    expect(m.texte).toBe('Trop d’envois d’affilée. Réessayez dans 5 secondes : votre message est conservé.')
+    expect(m.titre).toBe('Trop d’envois d’affilée.')
+    expect(m.texte).toBe('Réessayez dans 5 secondes : votre message est conservé.')
     expect(m.reessayer).toBe(true)
     expect(messageEnvoi({ ok: false, erreur: 'limite', attente: 1 }).texte).toContain('1 seconde :')
   })
   it('réseau : réessai proposé', () => {
     const m = messageEnvoi({ ok: false, erreur: 'reseau' })
-    expect(m.texte).toMatch(/^Discord ne répond pas/)
+    expect(m.titre).toBe('Discord ne répond pas.')
     expect(m.reessayer).toBe(true)
   })
   it('le détail de Discord est expurgé du jeton et reste du texte', () => {
@@ -120,7 +122,7 @@ describe('messages d’interface de l’envoi', () => {
   it('aucun message d’erreur ne contient le jeton ni le lien', async () => {
     for (const status of [400, 401, 404, 413, 429, 500]) {
       const r = await envoyerMessage(LIEN, { content: 'x' }, { fetch: faux(status, { message: `err ${LIEN}`, errors: { a: { _errors: [{ message: `m ${JETON}` }] } } }) })
-      const t = messageEnvoi(r).texte
+      const t = JSON.stringify(messageEnvoi(r))
       expect(t).not.toContain(JETON)
       expect(t).not.toContain('/api/webhooks/')
     }

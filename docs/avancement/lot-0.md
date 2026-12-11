@@ -10,7 +10,7 @@
 - **Les protections de sécurité** : en-têtes de sécurité, règles strictes sur ce que la page peut charger, code et configuration inaccessibles depuis le web, site non indexé par les moteurs de recherche. Détails dans `docs/securite.md`.
 - **L'archive v0.1** : elle se construit bien (vérifié aujourd'hui). Deux fichiers : une archive complète et une archive de mise à jour. Mode d'emploi : `INSTALLATION.md`. Guide de test : `docs/livraisons/v0.1-guide-de-test.md`.
 - **La page de test Discord** : `tests/navigateur/discord-webhook.html`.
-- **Tests automatiques** : 29 réussis, 0 échec. Un test est sauté : rejouer le schéma sur une vraie base, faute de base dans l'atelier.
+- **Tests automatiques** : 30 réussis, 0 échec, 2 ignorés. Les deux tests ignorés sont ceux qui rejouent le schéma deux fois sur une vraie base et qui vérifient la mise à jour automatique de la base : l'atelier n'a pas de base de données.
 
 Pas encore vérifié : l'installation sur un vrai compte o2switch.
 

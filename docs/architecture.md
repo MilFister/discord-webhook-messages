@@ -424,6 +424,16 @@ Client HTTP : cURL s'il est présent, sinon `file_get_contents` avec un contexte
 
 Base locale uniquement ; valeurs écrites par `var_export()` ; jeton CSRF ; auto-suppression ; verrou double ; mode d'emploi qui demande d'ouvrir `install.php` **juste après** l'envoi des fichiers.
 
+### 8.6 Première version (v0.1) : écarts avec ce chapitre
+
+- Code : `public/install.php` (amorçage) → `App\Install\Installer` ; contrôles dans `Checks`, écriture de la configuration dans `ConfigWriter`, gabarit et CSS dans `src/Install/views/`. Le verrou et les réglages réutilisent `App\Installation` (pas de classe `InstallState` séparée).
+- Étape 1 : vérifie aussi `json` et `mbstring`. HTTPS absent : toujours orange (adresse locale 127.0.0.1 ou non), jamais bloquant.
+- Étape 2 : base **locale uniquement** (N1) : `localhost`, `127.0.0.1`, `::1`, ou l'hôte donné par `DB_HOST`. Si `DB_NAME` est défini, les accès de l'environnement sont utilisés et **jamais recopiés** dans `config.local.php`. Le mot de passe saisi n'est jamais réaffiché (champ vide = « inchangé »). Le bouton « Continuer » reste désactivé tant qu'un test de connexion n'a pas réussi.
+- Étape 4 : `config.local.php` en `0600`. L'auto-test d'exposition (§8.3) et le repli `.htaccess` relèvent de la tâche sécurité, pas encore faits.
+- Étape 6 : l'installeur **ne supprime pas** `install.php` (aucune suppression automatique en v0.1) : il affiche le rappel de le supprimer depuis cPanel ; il refuse de toute façon de se relancer (403).
+- Les réglages s'appellent `publisher_name`, `contact_email`, `installed_at`, `schema_version`.
+- Le thème choisi (CSS seul, sans JavaScript) n'est pas mémorisé d'une étape à l'autre : la page suit le thème du système par défaut.
+
 ---
 
 ## 9. Hébergement o2switch : les deux montages

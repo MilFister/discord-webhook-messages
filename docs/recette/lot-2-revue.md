@@ -1,70 +1,60 @@
 # Revue du lot 2 : « Lot 1 — Validation des maquettes (carte blanche design) »
 
-**Verdict : approuvé.** Aucun point bloquant. Il reste trois corrections mineures.
+**Verdict : approuvé.** Je n'ai trouvé aucun point bloquant. Il reste quatre corrections mineures.
 
 ## Ce que j'ai vérifié
 
-J'ai lu les 12 commits de `main..HEAD`, tous préfixés `docs:`, puis le diff complet. J'ai lancé les deux scripts du lot. J'ai aussi écrit mes propres mesures, dans un dossier temporaire hors du dépôt, avec Chromium sans interface.
+- J'ai lu les 18 commits de `main..HEAD`. Tous sont préfixés `docs:`, sauf un commit `test:` qui ajoute un script dans `tests/`.
+- J'ai lu le diff complet, et en détail les deux derniers commits, qui traitent les retours de la revue précédente.
+- J'ai lancé les scripts du dépôt.
+- J'ai écrit mes propres mesures Chromium, dans un dossier temporaire hors du dépôt.
 
 | Contrôle | Résultat |
 |---|---|
-| Fichiers modifiés hors de `docs/` | Seulement `tests/maquettes/contrastes.mjs` et `tests/maquettes/coherence.mjs`, ce qui est autorisé. Le cahier des charges n'a pas bougé. |
-| `node tests/maquettes/coherence.mjs` | ✓ 13 pages, 1 059 valeurs de variables identiques à la charte. Aucun lien cassé. Le pied de page est identique partout. `index.html` a un lien vers chaque page. Plus aucune ligne « Manquant » ni « À corriger ». |
-| `node tests/maquettes/contrastes.mjs` et `--strict` | 0 échec, code de sortie 0. La paire `--acc` sur `--bg` clair est marquée « usage interdit (documenté) ». J'ai vérifié que `color:var(--acc)` ne sert qu'à `.brand i`, posé sur `--sf`. |
-| Cibles tactiles et champs | 0 cible sous 44 × 44 px dans les 13 pages, zones repliables ouvertes, à 320, 360, 768, 1 024 et 1 440 px, en clair et en sombre. Les champs sont tous à 48 px ou plus. |
-| Défilement horizontal | Aucun, à toutes ces largeurs, y compris 700 et 767 px pour les maquettes tablette et ordinateur. |
-| Sélecteur ◐ ☀ ☾ | Le fond et le texte changent réellement dans les 13 pages. |
-| Bascule de l'aperçu seul | Elle fonctionne dans `apercu-mobile`, `modification-mobile`, `ordinateur` et `modification-ordinateur` : avec le site en sombre, « Discord clair » garde bien l'aperçu clair. |
-| `<script>`, ressources externes, `draggable` | Aucun. Aucun `outline:none`. Le focus (3 px `--foc`) est présent partout. |
-| Titre `h1` | Un seul `h1` visible par écran, à chaque largeur. |
-| Tablette et ordinateur | Sous 768 px, seul le renvoi vers la maquette mobile s'affiche. À 768 et 1 024 px, deux colonnes avec l'aperçu `sticky`. À 1 440 px, mise en page large avec le sommaire. |
-| Messages suivis (4 fichiers) | Aucun libellé de bouton, de lien, de résumé ou d'étiquette contenant « Renvoyer », « Envoyer », « Dupliquer vers », « Supprimer le message » ou « Supprimer sur Discord ». Le seul « envoyé » est dans un message d'erreur. |
-| `installation.html` | « PHP 8.2 ou plus est demandé », en état réussi (8.5) et en état refusé (8.1). |
+| Fichiers hors de `docs/` | Seulement `tests/maquettes/*.mjs` : ce sont des scripts de vérification, qui ne partent pas chez l'hébergeur. Le cahier des charges n'a pas changé. |
+| `coherence.mjs` | ✓ 13 pages et 1 059 valeurs de variables identiques à la charte. Aucun lien cassé. Le pied de page est identique partout. Plus aucune ligne « Manquant » ni « À corriger ». |
+| `contrastes.mjs` et `--strict` | ✓ 0 paire en échec, code de sortie 0. |
+| `charte-alignement.mjs` | ✓ Les 4 écarts relevés par le rapport de tests sont corrigés : §3.1, §3.5, §7.1 et la confirmation du webhook « Annonces ». |
+| `<script>`, `http(s)://`, `draggable` | Aucun, dans les 13 pages. |
+| Cibles tactiles (mes mesures) | Aucune cible de moins de 44 px à 320, 360, 768, 1 024 et 1 440 px, en clair et en sombre, avec les zones repliables ouvertes. Les champs font 48 px. Le seul champ mesuré à 46 px est le sélecteur de fichier transparent, posé sur un `label` de 48 px : la cible réelle fait bien 48 px. |
+| Défilement horizontal | Aucun à ces largeurs, ni à 767 px. |
+| Sélecteur ◐ ☀ ☾ | Il fait 44 × 44 px partout. ☾ puis ☀ changent vraiment le fond et le texte dans les 13 pages. |
+| Titre `h1` | Un seul `h1` visible par écran. Sur les trois maquettes tablette et ordinateur, sous 768 px, seul le `h1` du renvoi vers la maquette mobile s'affiche. |
+| Aperçu collant | `aside.pv` est en `sticky` à 768, 1 024 et 1 440 px. À 1 440 px s'ajoute le sommaire (`nav.rail`). |
+| Messages suivis (4 fichiers) | Aucun bouton, lien, résumé ni étiquette contenant « Renvoyer », « Envoyer », « Dupliquer vers », « Supprimer le message » ou « Supprimer sur Discord ». Dans `modification-ordinateur`, il y a trois `.pri` : le renvoi vers la version mobile (visible seulement sous 768 px), le bouton « Enregistrer la modification » et son état « limite dépassée », grisé et expliqué. |
+| `installation.html` | « PHP 8.2 ou plus est demandé », dans l'état réussi comme dans l'état refusé. |
+| Éditeur mobile | Toutes les commandes demandées sont là. Barre d'outils (Gras, Italique, Souligné, Barré, code, spoiler, liste…), embeds avec toutes leurs sections, ↑↓, fichiers, mentions, dates, options d'envoi, Nouveau message, brouillon, compteurs, et « Vérifier et envoyer » grisé, relié à son explication par `aria-describedby='why'`. |
+| Avancement et grille | Les quatre rubriques sont présentes. Le document dit que la validation est bloquante et qu'il n'y a pas d'archive ZIP. La grille couvre 12 écrans, chacun avec son lien relatif et ses cases clair et sombre. Elle pose les cinq questions et finit par les trois choix de décision. |
 
 ## Critères des tâches
 
-- **Charte et état des lieux** : ✓.
-  - Variables du site et de l'aperçu Discord, en clair et en sombre.
-  - Contrastes à deux décimales, avec le seuil et le verdict, dans les deux thèmes.
-  - Règles d'usage : 44 et 48 px, focus, pas de glisser-déposer, sélecteurs natifs.
-  - Composants avec leurs classes, trois points de rupture.
-  - État des lieux complet, et §7.2 qui recense les cibles de moins de 44 px.
-- **Maquettes mobile** : ✓.
-  - L'éditeur montre tout ce qui est demandé : onglets, barre d'outils complète, embeds repliables avec toutes leurs sections, ↑↓, fichiers, mentions, case cochée par défaut, dates, options, Nouveau message, brouillon, compteurs, et « Vérifier et envoyer » grisé avec `aria-describedby` vers l'explication.
-  - L'aperçu montre un message complet, la bascule de l'aperçu seul, la comparaison clair et sombre, et la mention « Aperçu indicatif ».
-- **Messages suivis (mobile)** : ✓.
-  - `suivis-mobile` : liste « 3 / 100 » ; Modifier, Renommer, Retirer avec sa mention ; un élément en erreur ; le formulaire complet avec le fil détecté ; l'aide sur téléphone et sur ordinateur ; la vérification avec « Oui, le suivre » et « Non, changer » ; les trois erreurs en français.
-  - `modification-mobile` : nom et avatar en `readonly` et `aria-readonly`, avec leur explication ; pièces jointes conservées ; onglets Éditer et Aperçu ; un seul bouton principal ; confirmation qui nomme le message ; réussite, erreurs et deux modes de repli.
-- **Tablette et ordinateur** : ✓. Voir les mesures plus haut. `modification-ordinateur` n'a qu'un bouton actif, « Enregistrer la modification ». Le second exemplaire est l'état « limite dépassée », grisé et expliqué.
-- **Page d'entrée** : ✓.
-- **Point d'avancement et grille** : ✓.
-  - Le point d'avancement a les quatre rubriques. Il dit que la validation est bloquante et qu'il n'y a pas d'archive ZIP, ce qui est conforme au §5 du cahier.
-  - La grille couvre 12 écrans, chacun avec son lien et les cases clair et sombre. Elle pose les cinq questions et propose les trois choix de décision.
-- **Tâches de suivi de la revue précédente** : traitées.
-  - Comptes « treize pages » mis à jour.
-  - Mode de repli cohérent avec la confidentialité, hébergeur complet (adresse et téléphone).
+- **Charte et état des lieux** : ✓. Une réserve mineure : le tableau des pastilles n'indique pas son seuil (point 1).
+- **Maquettes mobile** : ✓
+- **Messages suivis, mobile** : ✓
+- **Tablette et ordinateur** : ✓
+- **Page d'entrée** : ✓
+- **Point d'avancement et grille** : ✓
+- **Tâches de suivi** : ✓
+  - Comptes de pages à jour.
+  - Mode de repli et hébergeur.
   - `h1` sur chaque écran.
   - Jargon retiré.
   - `--strict` utilisable.
+  - Alignement sur le script de contrastes : il reste une incohérence (point 1).
+  - Avertissement à la suppression du webhook « Annonces ».
 
 ## Points mineurs
 
-1. **`charte.md` n'est plus alignée sur la sortie du script de contrastes.** Elle se présente comme le résultat de `contrastes.mjs`, mais le dernier commit a changé ce que le script affiche sans mettre la charte à jour.
-   - §3.1 affiche encore « 4,46:1 — **ÉCHEC** », alors que le script affiche « usage interdit (documenté) ».
-   - La fin du §3.5 dit « Paires en échec : 1 », alors que le script dit « Paires en échec : 0 ».
-   - Le tableau des pastilles (§3.3) n'a pas de colonne « Seuil ». Le seuil de 3:1 n'apparaît que dans la phrase de lecture.
-   - §7.1, ligne « Bouton d'action principal toujours accessible » : la barre de `envoi-mobile.html` y est citée comme « Envoyer sur « Annonces » › ». Le vrai libellé est « Envoyer le message › ».
-   - §8, version 1.4 : « les onze maquettes ont un bandeau « Toutes les maquettes » ». Il y en a douze.
-2. **Les confirmations de suppression de webhook de `bibliotheque-mobile.html` contredisent les données d'exemple et la charte.**
-   - Le §7.1 de la charte affirme que la confirmation « prévient qu'un message suivi lié ne pourra plus être modifié ».
-   - Or celle du webhook « Annonces » ne dit rien, alors que « Règlement » utilise ce webhook.
-   - Celle du webhook « Événements » parle d'« 1 message suivi (« Horaires du serveur ») ». Or « Planning tournoi » utilise aussi ce webhook : il y en a donc 2.
-   - C'est justement le genre d'avertissement que MilFister doit pouvoir juger pendant la validation.
-3. **Deux phrases maladroites dans `index.html`**, que MilFister lira :
+1. **`charte.md` §3.3 et §3.5 : l'alignement n'est pas fini.**
+   - Le tableau de synthèse du §3.5 a toujours une ligne « **Échec connu** » pour `--acc` sur `--bg` clair. Or la ligne juste en dessous dit maintenant « Paires en échec : 0 », et §3.1 dit « usage interdit (documenté) ».
+   - Le tableau des pastilles (§3.3) n'a toujours pas de colonne « Seuil ». La lecture ne donne le seuil d'aucune pastille, alors que le critère demande « le seuil visé et le verdict pour chaque paire ».
+2. **`bibliotheque-mobile.html` : le compte de la confirmation « Événements » est faux.** Elle annonce « 1 message suivi (« Horaires du serveur ») ». Or « Planning tournoi » utilise aussi ce webhook : c'est écrit dans `suivis-mobile.html` et `suivis-ordinateur.html`. Il y a donc 2 messages suivis concernés.
+3. **`index.html` : deux phrases maladroites, déjà relevées et pas corrigées.** MilFister les lira.
    - « Essayez les écrans larges sur une tablette (une tablette ou un écran d'ordinateur) ou un ordinateur » : la parenthèse répète la phrase.
    - « Contrastes vérifiés dans les deux thèmes, vérifiés un par un. » : « vérifiés » est répété.
+4. **`docs/avancement/lot-1.md` : « MilForge t'envoie le lien de l'aperçu ».** D'après le rapport de tests, l'aperçu ne sert pas `docs/maquettes/`. Il vaut mieux écrire « un lien vers les maquettes, ou les fichiers », comme le fait déjà `validation.md`.
 
 ## Remarques sans correction demandée
 
-- `installation.html` n'a pas de pied de page légal. C'est justifié dans la charte (l'installation précède l'ouverture du site) et le numéro de version y est bien affiché.
-- Dans le mode désactivé, le bouton garde la classe `.pri` dans `editeur-mobile`, `ordinateur` et `modification-ordinateur`, mais pas dans `modification-mobile`. Le rendu est identique, car `.btn[aria-disabled=true]` l'emporte. Dans le code Vue, il faudra harmoniser.
+- `index.html` vouvoie, alors que `validation.md` et `lot-1.md` tutoient MilFister. Le mélange est acceptable, mais on pourrait harmoniser.
+- `installation.html` n'a pas de pied de page légal. C'est justifié dans la charte.

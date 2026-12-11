@@ -6,8 +6,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LIMITES, compter } from '../discord/limits.js'
 import { estVide, message, reinitialiser } from '../state/message.js'
 import { demarrerSauvegarde, effacerBrouillon, restaurerBrouillon, stockageDisponible } from '../state/brouillon.js'
+import BarreOutils from './BarreOutils.vue'
+import ApercuDiscord from './ApercuDiscord.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
 
+const zoneTexte = ref(null)
 const onglet = ref('edition')
 const onglets = [
   { id: 'edition', libelle: '✏️ Éditer' },
@@ -178,20 +181,20 @@ const texteCompteur = (n, max, trop) => `${trop ? '✖ ' : ''}${fmt(n)} / ${fmt(
       <section id="s3" class="sec" aria-labelledby="t-s3">
         <h2 id="t-s3">
           3. Texte du message
-          <span class="cnt" :class="{ over: contenuTrop }" aria-hidden="true">
-            {{ texteCompteur(nbContenu, LIMITES.contenu, contenuTrop) }}
-          </span>
         </h2>
         <label class="l" for="texte">Texte du message</label>
+        <BarreOutils :cible="() => zoneTexte" id="tb-texte" />
         <textarea
           id="texte"
+          ref="zoneTexte"
           v-model="message.content"
           rows="6"
           :aria-invalid="contenuTrop ? 'true' : 'false'"
           aria-describedby="cnt-texte"
         ></textarea>
-        <p id="cnt-texte" class="hint">
-          {{ fmt(nbContenu) }} caractères sur {{ fmt(LIMITES.contenu) }} permis par Discord.
+        <p class="hint">Les boutons ajoutent la mise en forme pour vous : vous n’avez rien à écrire à la main.</p>
+        <p id="cnt-texte" class="cnt" :class="{ over: contenuTrop }">
+          {{ texteCompteur(nbContenu, LIMITES.contenu, contenuTrop) }}
         </p>
       </section>
     </div>
@@ -199,7 +202,7 @@ const texteCompteur = (n, max, trop) => `${trop ? '✖ ' : ''}${fmt(n)} / ${fmt(
     <aside class="pv" id="apercu" aria-label="Aperçu et envoi">
       <div class="pv-body">
         <h2>Aperçu</h2>
-        <p class="hint">L’aperçu de votre message apparaîtra ici.</p>
+        <ApercuDiscord :texte="message.content" :nom="message.username" :avatar-url="message.avatar_url" />
       </div>
       <div class="sendbox">
         <div class="lim" :class="{ over: contenuTrop }">

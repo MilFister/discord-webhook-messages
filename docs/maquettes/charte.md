@@ -463,7 +463,7 @@ Approche **mobile d'abord** : le CSS de base est celui du mobile, les `@media (m
 
 ### 7.4 Écarts entre le socle v0.1 (`main.css`) et la charte
 
-*État après la version 1.6 (lot « Thèmes, éditeur de texte et envoi », v0.2) : la feuille de style de l'application est découpée en `frontend/src/styles/variables.css`, `base.css`, `composants.css`, `mise-en-page.css` et `apercu-discord.css`, importés par `main.css`. Page de démonstration, en développement seulement : `frontend/demo-styles.html`.*
+*État après la version 1.6 (lot « Thèmes, éditeur de texte et envoi », v0.2) : la feuille de style de l'application est découpée en `frontend/src/styles/variables.css`, `base.css`, `composants.css`, `mise-en-page.css`, `apercu-discord.css` et `editeur.css` (les compléments de l'écran Éditeur, sans aucune couleur), importés par `main.css`. Page de démonstration, en développement seulement : `frontend/demo-styles.html`.*
 
 | Sujet | Socle v0.1 | Charte | État |
 |---|---|---|---|
@@ -550,6 +550,6 @@ Approche **mobile d'abord** : le CSS de base est celui du mobile, les `@media (m
 
 ### Version 1.6 — la charte dans la feuille de style de l'application (lot « Thèmes, éditeur de texte et envoi », v0.2)
 
-**Fichiers** : `frontend/src/styles/` (`main.css` n'importe plus que `variables.css`, `base.css`, `composants.css`, `mise-en-page.css` et `apercu-discord.css`), `frontend/demo-styles.html` et `.js` (page de démonstration, développement seulement, hors build), `frontend/src/App.vue` (`<main class="page">`), le résultat compilé de `public/` et cette charte (§2.4, §7.4). Aucune maquette modifiée.
+**Fichiers** : `frontend/src/styles/` (`main.css` importe six feuilles : `variables.css`, `base.css`, `composants.css`, `mise-en-page.css`, `apercu-discord.css` et `editeur.css`, cette dernière réunissant les compléments de l'écran Éditeur et ne contenant aucune couleur), `frontend/demo-styles.html` et `.js` (page de démonstration, développement seulement, hors build), `frontend/src/App.vue` (ses deux `<main>` : l'éditeur et l'écran d'envoi), le résultat compilé de `public/` et cette charte (§2.4, §7.4). Aucune maquette modifiée.
 
 **Couleurs** : aucune couleur changée, aucune variable inventée. Le script de contrastes reste au vert (`--strict`).

@@ -34,13 +34,13 @@ Les correctifs de la revue précédente sont en place :
 ## Points bloquants
 
 ### 1. `docs/avancement/lot-2.md` est de nouveau périmé (chiffres et empreintes)
-- **Tests :** le document annonce « 163 réussis… (10 fichiers) ». `npx vitest run` en donne aujourd'hui **178**. Le critère « résultats chiffrés reportés fidèlement » n'est pas rempli.
+- **Tests :** le document annonçait « 163 réussis… (10 fichiers) ». `npx vitest run` en donne aujourd'hui **179** (178 au moment de cette revue, plus un test ajouté avec la correction de l'aperçu défilant). Le critère « résultats chiffrés reportés fidèlement » n'est pas rempli.
 - **Archives :** les ZIP de `dist/` datent de 18:40, mais `public/` a changé ensuite (34c4ce2, e96c33d et 9a65a95, entre 18:42 et 18:44).
   - `discord-webhook-messages-v0.2.0.zip` contient `public/assets/index-9lvGIkf3.js` et `index-DuG66z-R.css`.
   - Le dépôt contient `index-BiVB6nLO.js` et `index-BeFO9DcJ.css`.
   - Les archives ne contiennent donc pas la dernière version de l'interface, et les empreintes SHA-256 du document correspondent à ces archives périmées.
 - Il reste aussi du jargon dans « Contrôles avant livraison » : `public/`, `database/schema.sql`, `theme-init.js`, `<head>`, « identifiants de format ».
-- `docs/recette/lot-3-revue.md` (document interne) annonce toujours 163 tests.
+- `docs/recette/lot-3-revue.md` (document interne) annonçait 163 tests (état antérieur de cette revue ; le document d'avancement indique désormais 179).
 
 ### 2. La zone défilante de l'aperçu n'est pas atteignable au clavier
 - Ce que demandent la maquette et la charte :

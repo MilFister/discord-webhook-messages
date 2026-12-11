@@ -19,15 +19,15 @@
 ### Tests automatiques (résultats réels)
 
 - **Site (PHP 8.5.4)** : 31 réussis, 0 échec, 2 ignorés. Les deux ignorés rejouent le schéma sur une vraie base : l'atelier n'a pas de base de données.
-- **Interface (tests automatiques)** : 163 réussis, 0 échec, 0 ignoré (10 fichiers de tests).
+- **Interface (tests automatiques)** : 179 réussis, 0 échec, 0 ignoré (10 fichiers de tests).
 
 ### Contrôles avant livraison
 
-- `database/schema.sql` n'a pas changé dans ce lot : il reste rejouable.
-- `public/` ne contient ni page de démonstration, ni fichier de développement.
-- Le texte saisi n'est jamais interprété comme du code, aucun message de débogage, aucun secret dans le dépôt.
-- Adresses externes dans l'interface compilée : seulement `discord.com` et `cdn.discordapp.com`. Il reste trois textes sans appel réseau : deux adresses purement techniques (identifiants de format, un lien d'aide intégré à la bibliothèque de l'interface), plus un exemple affiché à l'écran (`exemple.fr`).
-- `theme-init.js` est chargé dans le `<head>` avant la feuille de style.
+- Le fichier de la base de données n'a pas changé dans ce lot : il peut être rejoué sans risque.
+- Le dossier mis en ligne ne contient ni page de démonstration, ni fichier de développement.
+- Le texte saisi n'est jamais interprété comme du code, il n'y a aucun message de débogage et aucun mot de passe ni clé dans le dépôt.
+- Le site ne contacte que `discord.com` et `cdn.discordapp.com`. Il reste trois adresses qui ne provoquent aucun échange sur Internet : deux sont purement techniques (l'une est un lien d'aide intégré à l'outil qui construit l'interface), la troisième est un exemple affiché à l'écran (`exemple.fr`).
+- Le thème choisi est appliqué avant l'affichage de la page, ce qui évite l'éclair blanc.
 
 ### Pied de page et barre collante
 
@@ -65,9 +65,9 @@ MilForge t'envoie ces fichiers :
 
 - Installation complète : `discord-webhook-messages-v0.2.0.zip`
   - empreinte : `discord-webhook-messages-v0.2.0.zip.sha256`
-  - `4cc2eac8197d19973208bba05f5456d834b1c53092b3546a7baf899ec7bb72fc`
+  - `f9794f4b705331df4d3796d2dae1dcb792323818c7d4cc906bad2086bf10fd65`
 - Mise à jour depuis la v0.1 : `discord-webhook-messages-v0.2.0-mise-a-jour.zip`
   - empreinte : `discord-webhook-messages-v0.2.0-mise-a-jour.zip.sha256`
-  - `89530fb001a1b09794ec773d266a55a01c57f89df9c78af87c114baf6dc64f12`
+  - `27507a1e8f88554f328e6e21694111be945fecd593b7976ecf7b172ee5643bbd`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.1 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

@@ -291,7 +291,7 @@ On ne promet ni plus de fonctions avancées que les concurrents, ni comparaison 
 | Moment | Ce qu'il fait | Ce qu'il lui faut |
 |---|---|---|
 | Fin du lot 0 | Rien d'obligatoire. Il peut préparer le sous-domaine de test. | Accès cPanel |
-| Fin du lot 1 | **Valider les maquettes** sur son téléphone, dans les deux thèmes, écran « Messages suivis » compris. **Bloquant** pour la suite. | Rien |
+| Fin du lot 1 | **Valider les maquettes** sur son téléphone, dans les deux thèmes, écran « Messages suivis » compris. **Bloquant** pour la suite. *Fait le 11 décembre 2026 : validé sans remarque.* | Rien |
 | Lots 2 à 6 | Installer l'archive de test, suivre le guide, faire ses retours. **Non bloquant** : l'équipe continue pendant ce temps. | Base MySQL et sous-domaine de test |
 | Lot 6 | En plus : tester les messages suivis sur **un salon Discord de test**. | Un serveur Discord de test avec un webhook |
 | Fin du lot 7 | **Recette** : vérifier les critères d'acceptation sur la version finale. | Site final |

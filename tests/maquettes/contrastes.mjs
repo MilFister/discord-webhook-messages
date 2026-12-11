@@ -2,7 +2,9 @@
 // Calcul des contrastes WCAG 2.1 de la charte (docs/maquettes/charte.md).
 // Lit les variables CSS directement dans les maquettes (docs/maquettes/*.html) : rien n'est recopié à la main.
 // Usage : node tests/maquettes/contrastes.mjs [--strict]
-//   --strict : code de sortie 1 s'il reste une paire en échec.
+//   --strict : code de sortie 1 s'il reste une paire en échec, hors paires « usage interdit (documenté) ».
+// Une paire dont le 6e élément liste des indices de thème (0 = clair, 1 = sombre) est interdite d'usage dans ces thèmes
+// par la charte : elle s'affiche avec ce libellé et n'est pas comptée dans les échecs. Toute autre paire sous son seuil échoue.
 // Les ratios sont tronqués (pas arrondis) à 2 décimales : 4,496 s'affiche 4,49 et échoue face à 4,5.
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,7 +50,7 @@ const SITE = [
   ['Texte principal', 'ink', 'accs', 4.5, 'Titre d\'une option cochée (.opt)'],
   ['Texte sur accent', 'onacc', 'acc', 4.5, 'Bouton principal (17 px gras, pas « gros texte »)'],
   ['Accent en texte', 'acc', 'sf', 4.5, 'Liens, mot « Messages » du logotype'],
-  ['Accent en texte', 'acc', 'bg', 4.5, 'Liens sur le fond de page'],
+  ['Accent en texte', 'acc', 'bg', 4.5, 'Liens sur le fond de page (clair : usage interdit, charte §2.1, §3.1, §3.5)', [0]],
   ['Accent foncé en texte', 'acci', 'bg', 4.5, 'Lien .link du socle'],
   ['Accent foncé en texte', 'acci', 'sf', 4.5, 'Lien .link du socle sur une carte'],
   ['Bandeau ok', 'oki', 'oks', 4.5, '.note.ok, .tag.ok'],
@@ -96,12 +98,15 @@ const PASTILLES = [['Orange', '#C2561A'], ['Rouge', '#C0392B'], ['Jaune', '#B779
 
 const val = (vars, n) => (n.startsWith('#') ? n : vars[n]);
 function evalue(liste, ...themes) {
-  return liste.map(([nom, fg, bg, seuil, usage]) => {
-    const res = themes.map((t) => { const r = ratio(val(t, fg), val(t, bg)); return { r, ok: seuil === 0 ? null : r >= seuil }; });
+  return liste.map(([nom, fg, bg, seuil, usage, interdit = []]) => {
+    const res = themes.map((t, i) => {
+      const r = ratio(val(t, fg), val(t, bg));
+      return { r, ok: seuil === 0 ? null : r >= seuil, interdit: interdit.includes(i) && r < seuil };
+    });
     return { nom, fg, bg, seuil, usage, res };
   });
 }
-const verdict = (x) => (x.ok === null ? 'sans objet' : x.ok ? 'réussi' : '**ÉCHEC**');
+const verdict = (x) => (x.interdit ? 'usage interdit (documenté)' : x.ok === null ? 'sans objet' : x.ok ? 'réussi' : '**ÉCHEC**');
 const seuilTxt = (s) => (s === 0 ? '—' : fmt(s).replace(',00', '').replace(',50', ',5') + ':1');
 function table(lignes, c1, c2) {
   const out = [`| Paire (texte / fond) | Usage | Seuil | ${c1} | ${c2} |`, '|---|---|---|---|---|'];
@@ -149,7 +154,7 @@ for (const f of maquettes) {
   ecarts += diffs.length;
 }
 
-const echecs = [...site, ...disc].flatMap((l) => l.res.filter((x) => x.ok === false)).length
+const echecs = [...site, ...disc].flatMap((l) => l.res.filter((x) => x.ok === false && !x.interdit)).length
   + pas.filter((p) => p.r < 3).length;
 console.log(`\nPaires en échec : ${echecs}. Écarts de variables : ${ecarts}.`);
 if (process.argv.includes('--strict') && (echecs || ecarts)) process.exit(1);

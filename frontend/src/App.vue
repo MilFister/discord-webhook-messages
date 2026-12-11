@@ -22,17 +22,22 @@ watch(
   },
   { immediate: true },
 )
-watch(ecran, (e) => {
-  if (e !== 'envoi') return
-  window.scrollTo?.(0, 0)
-  nextTick(() => {
-    const h = document.querySelector('header h1')
-    if (h) {
-      h.setAttribute('tabindex', '-1')
-      h.focus()
-    }
-  })
+watch(ecran, (e, avant) => {
+  if (e === 'envoi') {
+    window.scrollTo?.(0, 0)
+    nextTick(() => donnerFocus(document.querySelector('header h1')))
+  } else if (avant === 'envoi') {
+    // Retour à l'éditeur : le focus ne doit pas retomber sur <body>.
+    window.scrollTo?.(0, 0)
+    nextTick(() => donnerFocus(document.querySelector('main h1.vh')))
+  }
 })
+
+function donnerFocus(el) {
+  if (!el) return
+  el.setAttribute('tabindex', '-1')
+  el.focus()
+}
 
 let arreterVerification = null
 onMounted(async () => {

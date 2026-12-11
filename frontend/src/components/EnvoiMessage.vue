@@ -16,6 +16,7 @@ import ConfirmeNouveau from './ConfirmeNouveau.vue'
 const confirmation = ref(false)
 const boutonNouveau = ref(null)
 const zoneResultat = ref(null)
+const titreResultat = ref(null)
 const tronque = computed(() => lienTronque(message.webhookUrl))
 const enCours = computed(() => envoi.etat === 'envoi')
 const envoye = computed(() => envoi.etat === 'ok')
@@ -26,6 +27,9 @@ async function lancer() {
   if (enCours.value || envoye.value || raison.value) return
   await envoyer()
   await nextTick()
+  // Envoi réussi : le bouton « Envoyer » disparaît, le focus passe au résultat.
+  // En cas d'erreur, le focus reste sur le bouton (toujours présent).
+  if (envoye.value) titreResultat.value?.focus()
   zoneResultat.value?.scrollIntoView?.({ block: 'nearest' })
 }
 
@@ -68,7 +72,7 @@ function effacer() {
     </section>
 
     <section ref="zoneResultat" class="sec" aria-labelledby="t-res" :hidden="!envoi.resultat">
-      <h2 id="t-res" class="vh">Résultat de l’envoi</h2>
+      <h2 id="t-res" ref="titreResultat" class="vh" tabindex="-1">Résultat de l’envoi</h2>
       <p
         v-if="envoi.resultat"
         class="note"

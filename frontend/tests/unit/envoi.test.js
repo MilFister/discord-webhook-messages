@@ -342,6 +342,59 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
   })
 })
 
+describe('focus clavier', () => {
+  async function versEnvoi() {
+    await monter()
+    await saisirLien(LIEN)
+    await verifier()
+    await w.find('#texte').setValue('Bonjour')
+    await w.find('.bar button.pri').trigger('click')
+    await flushPromises()
+  }
+
+  it('après un envoi réussi, le focus est sur le résultat (pas <body>)', async () => {
+    await versEnvoi()
+    enchainement.POST = [reponse(200, { id: '9' })]
+    const b = w.find('.bar-envoi button.pri')
+    b.element.focus()
+    await b.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement.id).toBe('t-res')
+  })
+
+  it('après une erreur, le focus reste sur le bouton d’envoi', async () => {
+    await versEnvoi()
+    enchainement.POST = [reponse(404, {})]
+    const b = w.find('.bar-envoi button.pri')
+    b.element.focus()
+    await b.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(b.element)
+  })
+
+  it('retour à l’éditeur (lien « Modifier le message ») : focus sur le titre', async () => {
+    await versEnvoi()
+    window.location.hash = '#/editeur'
+    window.dispatchEvent(new Event('hashchange'))
+    await flushPromises()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement.textContent).toBe('Éditeur de message')
+  })
+
+  it('« Nouveau message » → « Oui, effacer » : focus sur le titre de l’éditeur', async () => {
+    await versEnvoi()
+    enchainement.POST = [reponse(200, {})]
+    await w.find('.bar-envoi button.pri').trigger('click')
+    await flushPromises()
+    await w.findAll('.page-envoi .acts button')[0].trigger('click')
+    await w.find('.btn.dng').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement.textContent).toBe('Éditeur de message')
+  })
+})
+
 describe('confidentialité du lien', () => {
   it('jamais dans localStorage, la console, l’adresse de la page, ni les messages affichés', async () => {
     await monter()

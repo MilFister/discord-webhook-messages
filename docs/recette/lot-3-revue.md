@@ -1,82 +1,89 @@
-# Revue du lot 3 : « Lot 2 — Thèmes, éditeur de texte et envoi (v0.2) » (version 10)
+# Revue du lot 3 : « Lot 2 — Thèmes, éditeur de texte et envoi (v0.2) » (version 11)
 
-Branche relue : `main..HEAD`, soit 59 commits jusqu'à `4bbb1b8`. La revue précédente (version 9) s'arrêtait à `0d57e8a`. Cette version porte surtout sur les 11 commits suivants.
+Branche relue : `main..HEAD`, soit 71 commits jusqu'à `fd580cd`. La revue précédente (version 10) s'arrêtait à `4bbb1b8`. Elle avait bloqué le lot parce que la v0.3 (embeds) avait été livrée sur la branche de la v0.2. Cette version vérifie donc d'abord que ce point est corrigé, puis reprend les critères.
 
 ## Contrôles relancés
 
 | Contrôle | Résultat |
 |---|---|
 | `php tests/run.php` (PHP 8.5.4) | ✔ 31 réussis, 0 échec, 2 ignorés (ils demandent une vraie base) |
-| `cd frontend && npm test` | ✔ 240 réussis dans 13 fichiers |
-| `npm run build` dans une copie propre des fichiers suivis | ✔ `public/` reproduit à l'identique (`index-BQffP2nP.css`, `index-DGGUf5Ug.js`) |
-| `node tests/maquettes/contrastes.mjs --strict` | ✔ 0 paire en échec, 0 écart |
+| `cd frontend && npm test` | ✔ 185 réussis dans 11 fichiers |
+| `npm run build` | ✔ `public/` identique au contenu commité (`index-CBomqQrs.css`, `index-DghAt5Gf.js`) |
+| `node tests/maquettes/contrastes.mjs --strict` | ✔ 0 paire en échec, 0 écart de variables |
+| `bash scripts/controle-livraison.sh docs/avancement/lot-2.md` | ✔ **CONTRÔLE FINAL RÉUSSI** : dépôt propre ; empreintes = `.sha256` = archives ; aucun fichier compilé périmé ; chiffres des tests conformes |
+| Version | ✔ 0.2.0 dans `VERSION`, `package.json` et `package-lock.json` ; le JS compilé affiche « Version 0.2.0 » |
+| Contenu des archives v0.2.0 | ✔ Ni `docs/`, ni `tests/`, ni `frontend/`, ni `config.local.php`. Pas d'`install.php` dans l'archive de mise à jour. `INSTALLATION.md`, `VERSION`, `public/index.html` et `theme-init.js` sont identiques à ceux de `HEAD` |
+| `dist/` | ✔ Ignoré par git |
 | `v-html`, `innerHTML`, `console.`, `eval(` dans `frontend/src` | ✔ Aucun |
-| `public/index.html` | ✔ Ni script ni style en ligne ; `theme-init.js` est chargé avant le CSS |
-| `npm audit` | ✔ 0 vulnérabilité. Les versions forcées `glob` 15 et `minimatch` 11 marchent avec `js-beautify` et `editorconfig` (vérifié) |
-| `dist/`, secrets, `database/`, `config/` | ✔ `dist/` est ignoré ; aucun secret ; aucun changement dans la base ni dans la configuration |
-| **Version compilée** | ✘ **0.3.0** (`VERSION`, `package.json`, `package-lock.json`, pied de page compilé). Le critère demande 0.2.0 |
-| **`bash scripts/controle-livraison.sh docs/avancement/lot-2.md`** | ✘ **ÉCHEC** : le document annonce 184 tests dans 11 fichiers, il y en a 240 dans 13 ; ses empreintes v0.2.0 sont périmées ; seules des archives v0.3.0 sont acceptées |
+| `npm audit` | ✔ 0 vulnérabilité |
+| `database/`, `config/`, `src/`, `public/.htaccess` | ✔ Aucun changement : `schema.sql` reste rejouable, la CSP est inchangée (`connect-src 'self' https://discord.com`) |
+| Analyseur face à des textes piégés (10 000 à 18 000 caractères : marqueurs non fermés, crochets, parenthèses, accents graves) | ✔ 200 ms au pire, aucun blocage |
 
-## Point bloquant
+## Point bloquant de la version 10 : corrigé
 
-### 1. La branche du lot v0.2 contient la v0.3 entière, et la v0.2.0 n'est plus livrable
+- **Retrait de la v0.3.** Les six commits de la v0.3 sont annulés par `git revert` (`72d546f` à `f0e5707`), sans réécriture de l'historique. Entre `27dc36c` (validation des maquettes) et `HEAD`, il ne reste que :
+  - la correction des noms accessibles ;
+  - les `overrides` de dépendances ;
+  - la décision « plan B inutile » dans l'architecture ;
+  - la mise à jour du point d'avancement et des documents.
 
-Après la revue version 9, le lot ne demandait plus que deux petites corrections :
-- les noms accessibles des boutons H1, H2, H3 et « 1. » ;
-- les dépendances de développement vulnérables.
+  Plus aucun fichier d'embed dans `frontend/src`. Les seules mentions d'embeds restantes sont les limites de `limits.js` et des commentaires prévus depuis le début.
+- **Noms accessibles (WCAG 2.5.3).** « H1, titre niveau 1 », « H2, titre niveau 2 », « H3, titre niveau 3 » et « 1. Liste numérotée » commencent bien par le texte visible. Le test vérifie aussi, de façon générale, tous les boutons dont le texte visible est un mot.
+- **Point d'avancement.** Il est fidèle :
+  - les chiffres (185 dans 11 fichiers ; 31/0/2) sont vérifiés par le script ;
+  - les empreintes sont à jour ;
+  - les maquettes sont validées et l'envoi réel est confirmé par MilFister le 11 décembre 2026 ;
+  - la liste « Ce que l'on attend de toi » est réduite au seul test non bloquant.
+- **Licences.** `docs/architecture.md` §5.3 cite maintenant BlueOak-1.0.0 (`glob`, `minimatch`) et précise que ces paquets ne servent qu'au développement.
 
-Au lieu de cela, six commits livrent la v0.3 du cahier des charges (§ calendrier des versions : « v0.3 | lot 3 | Embeds complets et aperçu fidèle ») :
-- `25161ab` : embeds, environ 1 700 lignes ;
-- `9031fad` : passage à 0.3.0 et compilation ;
-- `f89ac6a` : `INSTALLATION.md` pour la v0.3 ;
-- `ca19696` : guide de test v0.3 et architecture §5.7 ;
-- `52bbf60` et `2d52253` : `docs/avancement/lot-3.md`.
+## Critères du lot : récapitulatif
 
-Conséquences concrètes :
-- **Critère « VERSION, package.json et package-lock.json valent 0.2.0 ; le pied de page compilé affiche 0.2.0 »** : non rempli, la version est 0.3.0 partout.
-- **Critère « résultats chiffrés reportés fidèlement dans docs/avancement/lot-2.md »** : non rempli. Le contrôle final automatique échoue sur ce document (tests et empreintes).
-- **Tâche « Noms accessibles des boutons H1, H2, H3 et 1. »** : la correction n'existe que dans le commit des embeds. Les archives v0.2.0 de `dist/` ont été construites avant elle. Elles livreraient donc l'ancien défaut WCAG 2.5.3, et le test ajouté dans `b5fca87` échouerait sur ce code.
-- **`docs/avancement/lot-2.md` contredit la branche** :
-  - il présente encore la grille des maquettes comme « toujours pas remplie » ;
-  - il rappelle de « tester avec un vrai webhook ».
-  Or `27dc36c` enregistre la réponse de MilFister du 11 décembre (« Maquettes OK et envoi OK »).
-- **Le code des embeds n'a été ni relu, ni audité, ni testé par l'équipe.** Le rapport de tests (`261eddf`) et l'audit de sécurité (`a6201da`) sont antérieurs à `25161ab`. Livrer ce code dans la v0.2 contournerait aussi le cadrage et les critères du lot v0.3.
+- **Charte dans les feuilles de style.**
+  - Six feuilles importées par `main.css` : variables, base, composants, mise en page, éditeur, aperçu Discord.
+  - Variables du §2.1 et `--d-*` en clair et en sombre.
+  - Bascules à 768 et 1 200 px conformes au §6.
+  - Une seule ombre, celle de `.btn.pri` ; elle est retirée sur `aria-disabled`.
+  - Contrastes vérifiés.
+- **Thèmes.** `theme-init.js` est chargé avant le CSS, sans script en ligne. L'aperçu a son propre thème, mémorisé.
+- **Brouillon.**
+  - Seuls `content`, `username` et `avatar_url` passent, via une liste blanche ;
+  - un brouillon corrompu ou d'une version inconnue est ignoré ;
+  - le lien du webhook n'est jamais stocké, et un test le vérifie.
+- **« Nouveau message ».** `alertdialog`, focus sur « Annuler », Échap, retour du focus ; le lien est vidé aussi.
+- **Aperçu.**
+  - Arbre de jetons rendu par `h()`, sans aucun HTML injecté ;
+  - liens limités à `http(s)` ;
+  - titres rendus en `div` ;
+  - spoiler utilisable au clavier ;
+  - mention « Aperçu indicatif ».
+- **Webhook.**
+  - Analyse stricte du lien, avec quatre hôtes Discord ;
+  - lien affiché tronqué (`…` + 4 caractères) ;
+  - jeton retiré des détails d'erreur renvoyés par Discord ;
+  - `credentials: 'omit'` et `no-referrer` ;
+  - POST `?wait=true` avec `allowed_mentions: {parse: []}` ;
+  - pas de double envoi (garde sur l'état `envoi` / `ok`) ;
+  - messages en français pour 400, 401/404, 413, 429, erreur réseau et autres codes.
+- **Documents.** `INSTALLATION.md` (0.2.0 et « Mettre à jour depuis la v0.1 ») et le guide de test v0.2 (20 lignes, « Ce qu'on doit voir », « Pas encore dans cette version », « À signaler ») sont conformes.
 
-Correction : annuler ces six commits par `git revert`, sans réécrire l'historique. Il faut conserver :
-- la correction des noms accessibles ;
-- `4bbb1b8` (dépendances) ;
-- `27dc36c` (validation des maquettes et envoi confirmé).
+## Limite connue (déjà signalée honnêtement)
 
-Ensuite, relivrer proprement la v0.2.0 : version, compilation, tests, point d'avancement, archives en dernier, contrôle final. Le travail des embeds reste dans l'historique (`25161ab`) et sera repris au lot de la v0.3.
+Le contrôle visuel de l'éditeur dans un navigateur n'a pas pu être fait : pas de défilement horizontal de 320 à 1 440 px, cibles de 44 px mesurées. Il n'y a toujours aucun navigateur dans l'atelier, ce que j'ai vérifié de mon côté. Le point d'avancement et la charte §7.4 le disent clairement. Le guide de test v0.2 fait faire ce contrôle par MilFister. Ce n'est pas un blocage.
 
 ## Point mineur
 
-### 2. Licence des dépendances forcées par `4bbb1b8`
+### 1. `INSTALLATION.md` renvoie à un document qui n'est pas livré
 
-`glob` 15.0.3 et `minimatch` 11.0.12 sont sous licence **BlueOak-1.0.0**, une licence permissive. Or `docs/architecture.md` §5.3 affirme « Licences MIT uniquement à ce stade ». Le cahier des charges (§ licences) demande d'en tenir la liste. Ces paquets ne servent qu'aux tests et ne partent pas chez l'hébergeur. Il suffit de corriger la phrase.
+La remarque « Attention aux `.htaccess` » (section « Mettre à jour plus tard ») renvoie à `docs/securite.md` §3.1. Or `docs/` n'est pas dans l'archive : MilFister, qui lit ce fichier dans l'archive, ne peut pas ouvrir la référence. Le défaut existait déjà en v0.1, mais ce fichier est livré avec ce lot. Il suffit d'écrire les lignes à décommenter (ou de renvoyer seulement à l'option cPanel « Forcer la redirection HTTPS »).
 
-## Remarques pour le lot de la v0.3 (aucune correction demandée ici)
+## Remarques (aucune correction demandée)
 
-- `ApercuEmbed.vue` réintroduit des liaisons `:style` (`--ec` et `--n`), alors que ce lot venait d'en retirer une (« Pastille sans :style »). La règle de l'équipe est de passer par des classes ou des attributs `data-`.
-- `embeds.css` ajoute des `box-shadow` sur les pastilles `.c`. C'est conforme aux maquettes, mais en contradiction avec « aucune ombre autre que .btn.pri » (charte, principes). Il faudra trancher au moment de la revue de la v0.3.
-- Toujours valable depuis la version 8 : `INSTALLATION.md`, qui est livré, renvoie à `docs/securite.md`, qui ne l'est pas.
-
-## Ce qui est conforme
-
-Les autres critères de la v0.2 étaient remplis à `0d57e8a`, et je n'ai pas vu de régression dans les commits suivants :
-- **Charte :** portée dans `frontend/src/styles/`.
-- **Thèmes :** pas d'éclair blanc au chargement.
-- **Brouillon :** il ne garde jamais le lien.
-- **« Nouveau message » :** confirmation en `alertdialog`.
-- **Limites :** `limits.js` en est la seule source.
-- **Barre d'outils :** en `toolbar`.
-- **Aperçu :** sans HTML injecté.
-- **Envoi :** `?wait=true` avec `allowed_mentions: {parse: []}`.
-- **Lien du webhook :** affiché seulement tronqué.
-- **Livraison :** CSP inchangée pour les connexions (`connect-src` limité à `discord.com`) ; compilation reproductible.
+- `docs/recette/lot-3-revue.md` est encore la version 10 : elle décrit l'état avec la v0.3. Le présent rapport la remplace.
+- `Compteurs.vue` garde une liaison `:style` (`--p` de la jauge). L'architecture (§10.3) l'autorise explicitement, car elle passe par le DOM et non par un attribut en ligne, et la CSP n'est pas touchée. Au lot de la v0.3, il faudra trancher une fois pour toutes entre cette règle et la préférence de l'équipe pour les classes ou les attributs `data-`.
+- Après une erreur 429 à l'envoi, « ↻ Réessayer » est actif tout de suite, alors que le message demande d'attendre N secondes. Discord refusera simplement à nouveau. On pourra désactiver le bouton pendant ce délai dans un lot suivant.
 
 ## Points forts
 
-- Le contrôle final automatique (`scripts/controle-livraison.sh`) a fait son travail : c'est lui qui a mis l'écart en évidence.
-- La correction des dépendances vulnérables est minimale (deux `overrides`) et vérifiée : `npm audit` à 0, tests verts.
-- L'enregistrement de la validation des maquettes (`27dc36c`) est honnête : il donne la source exacte, la portée et le nombre d'écrans.
+- Le retrait de la v0.3 est propre et traçable : tout passe par des `revert`, et le travail des embeds reste dans l'historique pour le lot suivant.
+- Le contrôle final automatique de livraison empêche désormais tout écart entre le point d'avancement et les archives réelles.
+- La sécurité du lien du webhook est tenue de bout en bout : mémoire seule, troncature, jeton retiré des messages d'erreur, tests dédiés.

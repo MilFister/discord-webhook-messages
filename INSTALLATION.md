@@ -69,10 +69,19 @@ Dans le gestionnaire de fichiers, ouvre `public/` (montage de repli : `public/` 
 3. Cette archive ne contient **ni `install.php`, ni configuration, ni dossier `storage/`** : ta configuration et tes données ne sont pas touchées. Si la base doit évoluer, elle est mise à jour automatiquement.
 4. Supprime le ZIP. Recharge la page d'accueil : la nouvelle version s'affiche en bas.
 
+## Réinstaller un site de test
+
+À utiliser seulement sur un **site de test** : tu perds les réglages enregistrés. Une fois installé, `install.php` se verrouille ; pour le rouvrir volontairement :
+
+1. Dans **phpMyAdmin**, choisis ta base, ouvre la table `settings`, puis **vide-la** (onglet « Vider ») ou supprime seulement la ligne `installed_at`. Tant que cette ligne existe, le site reste verrouillé.
+2. Dans le gestionnaire de fichiers, supprime **`storage/install.lock`** et **`config/config.local.php`**.
+3. Renvoie **`public/install.php`** depuis l'archive complète (celle de l'installation, pas l'archive « mise à jour », qui ne le contient pas). Pense à cocher l'affichage des fichiers cachés si besoin.
+4. Ouvre `install.php` dans ton navigateur et refais l'installation depuis le début (étape 5). N'oublie pas de le supprimer ensuite (étape 6).
+
 ## En cas de problème
 
 - **Page blanche ou erreur 500** : dans cPanel > « Sélectionner la version de PHP », choisis **PHP 8.5** (8.2 minimum) et vérifie que `pdo_mysql` et `sodium` sont cochées.
 - **« Fichiers lisibles depuis le web » (étape 4)** : la racine du domaine ne pointe pas sur `public/` et le `.htaccess` du projet est absent. Renvoie-le (fichiers cachés !) ou règle la racine du domaine sur `webhook/public`.
 - **Connexion à la base refusée** : l'utilisateur n'a pas été ajouté à la base avec tous les privilèges (étape 1.3), ou le nom saisi n'a pas son préfixe cPanel.
-- **Recommencer une installation interrompue** : supprime `config/config.local.php` (et `storage/install.lock` s'il existe) dans le gestionnaire de fichiers, puis rouvre `install.php`.
+- **Recommencer une installation interrompue** : supprime `config/config.local.php` (et `storage/install.lock` s'il existe) dans le gestionnaire de fichiers, puis rouvre `install.php`. Si l'étape 6 (verrouillage) avait déjà commencé, la base peut contenir une ligne `installed_at` qui garde le site verrouillé : dans **phpMyAdmin**, ouvre la table `settings` et supprime cette ligne (ou vide la table) avant de rouvrir `install.php`.
 - **Empreinte du ZIP** : le fichier `.sha256` fourni permet de vérifier que le ZIP n'a pas été altéré (facultatif).

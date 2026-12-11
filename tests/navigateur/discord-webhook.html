@@ -37,17 +37,17 @@
   <section class="carte">
     <label for="lien">Lien du webhook</label>
     <input id="lien" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
-    <p id="masque" class="aide">Aucun lien saisi.</p>
+    <p id="masque" class="aide" aria-live="polite">Aucun lien saisi.</p>
     <label for="fil">Identifiant du fil (facultatif)</label>
     <input id="fil" inputmode="numeric" autocomplete="off" placeholder="Laisser vide pour le salon lui-même">
     <p class="aide">Pour un fil : envoyez l'identifiant du fil (<code>thread_id</code>). Il est ajouté à toutes les requêtes.</p>
   </section>
 
-  <section class="carte" id="e1"><button data-etape="1">1. Envoyer un message de test</button><div class="res" hidden></div></section>
-  <section class="carte" id="e2"><button data-etape="2">2. Envoyer avec une petite image jointe</button><div class="res" hidden></div></section>
-  <section class="carte" id="e3"><button data-etape="3">3. Relire le message</button><div class="res" hidden></div><p class="aide">Relit le dernier message envoyé aux étapes 1 ou 2.</p></section>
-  <section class="carte" id="e4"><button data-etape="4">4. Modifier le message</button><div class="res" hidden></div><p class="aide">Ne change que le texte ; les pièces jointes ne sont pas touchées.</p></section>
-  <section class="carte" id="e5"><button data-etape="5">5. Relire après modification</button><div class="res" hidden></div></section>
+  <section class="carte" id="e1"><button data-etape="1">1. Envoyer un message de test</button><div class="res" role="status" aria-live="polite" hidden></div></section>
+  <section class="carte" id="e2"><button data-etape="2">2. Envoyer avec une petite image jointe</button><div class="res" role="status" aria-live="polite" hidden></div></section>
+  <section class="carte" id="e3"><button data-etape="3">3. Relire le message</button><div class="res" role="status" aria-live="polite" hidden></div><p class="aide">Relit le dernier message envoyé aux étapes 1 ou 2.</p></section>
+  <section class="carte" id="e4"><button data-etape="4">4. Modifier le message</button><div class="res" role="status" aria-live="polite" hidden></div><p class="aide">Ne change que le texte ; les pièces jointes ne sont pas touchées.</p></section>
+  <section class="carte" id="e5"><button data-etape="5">5. Relire après modification</button><div class="res" role="status" aria-live="polite" hidden></div></section>
 
   <section class="carte">
     <button id="copier" class="discret">Copier le compte rendu</button>

@@ -693,8 +693,8 @@ MILFORGE_BASE_PATH=/projet/ php -S 127.0.0.1:8000 -t /tmp/racine
 cd frontend && npm run dev          # http://localhost:5173, api/ redirigé vers 127.0.0.1:8000
 
 # Tests
-php tests/run.php
-composer lint
+php tests/run.php        # ou : composer test (les tests de base sont ignorés sans DB_*)
+composer lint            # php -l sur les fichiers PHP suivis par git (faire « git add » avant pour les nouveaux)
 cd frontend && npm test
 ```
 

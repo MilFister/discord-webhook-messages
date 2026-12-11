@@ -629,6 +629,8 @@ worker-src 'self'
 
 ## 12. Plan B : relais PHP vers Discord (emplacement seulement)
 
+**Décision du 11 décembre 2026 : le plan B est inutile.** MilFister a confirmé l'envoi réel vers un vrai webhook Discord ; l'envoi reste direct du navigateur vers Discord (voir `docs/maquettes/validation.md`). Ce qui suit reste une description de l'emplacement prévu, au cas où Discord changerait ses règles.
+
 **Rien n'est implémenté au lot 0.** Le plan B n'est activé que si la page de test du lot 0 (§13) montre que Discord refuse l'envoi, la lecture ou la modification depuis un navigateur. Envoi, lecture et modification basculent alors **ensemble** (faisabilité, M1).
 
 S'il est activé, il se branche ici et nulle part ailleurs :

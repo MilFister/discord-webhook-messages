@@ -14,7 +14,8 @@ describe('réserve de la barre collante', () => {
     expect(mep).toMatch(/@media \(min-width: 768px\)[\s\S]*\.app\[data-ecran='editeur'\]:has\(\.bar:not\(\.demo\)\)\s*\{\s*padding-bottom:\s*0;/)
   })
   it('reste active à toutes les largeurs sur l’écran d’envoi', () => {
-    expect(mep).toMatch(/\.app:has\(\.bar-envoi:not\(\.demo\)\)\s*\{\s*padding-bottom:\s*calc\(var\(--h-bar, 190px\)/)
+    const horsMedia = mep.slice(0, mep.indexOf('@media'))
+    expect(horsMedia).toMatch(/\.app:has\(\.bar-envoi:not\(\.demo\)\)\s*\{\s*padding-bottom:\s*calc\(var\(--h-bar, 190px\)/)
   })
   it('ne réserve rien sous le pied de page après un envoi réussi (barre de l’éditeur masquée, pas de .bar-envoi)', () => {
     expect(mep).not.toMatch(/(^|\n)\.app:has\(\.bar:not\(\.demo\)\)/)

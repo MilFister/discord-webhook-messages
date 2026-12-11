@@ -1,0 +1,26 @@
+# Dépendances (installées à la livraison, jamais suivies)
+/vendor/
+node_modules/
+
+# Configuration locale écrite par install.php (contient les accès à la base et la clé de chiffrement)
+/config/config.local.php
+.env
+.env.*
+
+# Fichiers d'exécution : verrou d'installation, journaux, sessions de l'installeur…
+/storage/*
+!/storage/.gitkeep
+!/storage/.htaccess
+
+# Sorties de compilation intermédiaires (le résultat final, lui, va dans public/ et EST suivi)
+dist/
+/frontend/.vite/
+/build/
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log
+.phpunit.cache/
+.idea/
+.vscode/

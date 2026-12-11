@@ -1,0 +1,29 @@
+{
+    "name": "milforge/discord-webhook-messages",
+    "description": "Composeur visuel de messages Discord envoyés par webhook (API PHP et installeur).",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-sodium": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "optimize-autoloader": true,
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "php tests/run.php",
+        "lint": "git ls-files -z -- '*.php' | xargs -0 -n1 php -l"
+    }
+}

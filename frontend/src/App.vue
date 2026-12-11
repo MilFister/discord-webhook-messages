@@ -63,7 +63,7 @@ function eviter(e, id) {
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :data-ecran="ecran">
     <template v-if="ecran === 'editeur'">
       <a class="skip cols" href="#editeur" @click="eviter($event, 'editeur')">Aller à l’éditeur</a>
       <a class="skip cols" href="#apercu" @click="eviter($event, 'apercu')">Aller à l’aperçu et à l’envoi</a>

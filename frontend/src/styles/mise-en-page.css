@@ -45,8 +45,10 @@ main.page { width: 100%; }
 /* Éditeur + aperçu, mobile : une colonne, l'onglet choisit ce qui s'affiche. */
 /* Réserve de la barre collante .bar : posée sur .app, donc APRÈS le pied de page .foot.
    --h-bar est la hauteur réelle de la barre (zone de sécurité comprise), mesurée par reserveBarre.js ;
-   190 px en repli (≈ 100 px, ≈ 165 px avec .why sur deux lignes), + 12 px de marge. */
-.app:has(.bar:not(.demo)) { padding-bottom: calc(var(--h-bar, 190px) + 12px); }
+   190 px en repli (≈ 100 px, ≈ 165 px avec .why sur deux lignes), + 12 px de marge.
+   Sur l'éditeur, la barre est dans le DOM (masquée par v-show) pendant l'envoi : la règle est donc limitée
+   à data-ecran='editeur'. À l'envoi, seule .bar-envoi réserve la place (et disparaît après un envoi réussi). */
+.app[data-ecran='editeur']:has(.bar:not(.demo)) { padding-bottom: calc(var(--h-bar, 190px) + 12px); }
 .layout > .col-ed,
 .layout > .pv { min-width: 0; }
 .layout > .rail { display: none; }
@@ -76,7 +78,7 @@ section[id], .pv { scroll-margin-top: 84px; }
 @media (min-width: 768px) {
   body { background: var(--bg); }
   .app { max-width: none; }
-  .app:has(.bar:not(.demo)) { padding-bottom: 0; }   /* .bar masquée : pas de réserve… */
+  .app[data-ecran='editeur']:has(.bar:not(.demo)) { padding-bottom: 0; }   /* .bar masquée : pas de réserve… */
   .app:has(.bar-envoi:not(.demo)) { padding-bottom: calc(var(--h-bar, 190px) + 12px); } /* …sauf à l'envoi */
   main.page { max-width: 720px; margin: 0 auto; }
 

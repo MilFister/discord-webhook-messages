@@ -5,6 +5,7 @@
  * ni le jeton dans un message d'erreur : les messages ci-dessous sont des textes fixes.
  */
 import { LIMITES, compter } from './limits.js'
+import { embedsAEnvoyer, raisonEmbeds } from './embeds.js'
 
 const HOTES = ['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com']
 const MOTIF_LIEN = /^https:\/\/([a-z.]+)\/api(?:\/v\d+)?\/webhooks\/(\d{17,20})\/([A-Za-z0-9_-]+)\/?$/i
@@ -110,10 +111,10 @@ export function secondes(n) {
 
 /**
  * Règle unique d'activation du bouton « Vérifier et envoyer » : renvoie le texte du premier
- * problème, ou null si tout est prêt. `statut` : état de la vérification du lien.
+ * problème (au moins un texte ou un embed non vide est requis ; limites des embeds comprises), ou null si tout est prêt. `statut` : état de la vérification du lien.
  * Un échec réseau n'empêche pas de tenter l'envoi.
  */
-export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '' } = {}) {
+export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [] } = {}) {
   const lien = analyserLien(webhookUrl)
   if (!lien.ok) {
     return lien.raison === 'vide'
@@ -124,7 +125,11 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (statut === 'supprime') return messageVerification('supprime').texte
   if (statut === 'limite') return 'Le lien n’a pas pu être vérifié : Discord demande d’attendre. Utilisez « Vérifier le lien » dans un instant.'
   if (statut !== 'ok' && statut !== 'reseau') return 'Le lien du webhook n’a pas encore été vérifié.'
-  if (String(content).trim() === '') return 'Écrivez un texte : Discord refuse un message vide.'
+  if (String(content).trim() === '' && embedsAEnvoyer(embeds).length === 0) {
+    return embeds.length
+      ? 'Le message est vide : écrivez un texte ou remplissez un embed (un embed sans titre, description, champ, image ni pied est ignoré).'
+      : 'Écrivez un texte ou ajoutez un embed : Discord refuse un message vide.'
+  }
   if (compter(content) > LIMITES.contenu) {
     const ecart = compter(content) - LIMITES.contenu
     return (
@@ -137,5 +142,5 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (!nom.ok) return nom.erreur
   const avatar = validerAvatar(avatar_url)
   if (!avatar.ok) return avatar.erreur
-  return null
+  return raisonEmbeds(embeds)
 }

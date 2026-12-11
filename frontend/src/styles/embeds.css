@@ -1,0 +1,57 @@
+/* Éditeur d'embeds : cartes repliables, champs, pastilles de couleur (charte §2.3, §7 ; maquette editeur-mobile). */
+details.card { margin: 12px; background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-carte); }
+details.card > summary { padding: 0 14px; }
+details.card > .body { padding: 0 14px 14px; }
+summary {
+  display: flex; align-items: center; gap: 10px; min-height: 48px;
+  font-weight: 700; cursor: pointer; list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '▸'; margin-left: auto; color: var(--mut); }
+details[open] > summary::after { content: '▾'; }
+summary .st { min-width: 0; overflow-wrap: anywhere; }
+.chip.tag.er { background: var(--bads); color: var(--badi); }
+
+/* Pastille de couleur de l'embed (couleur choisie par l'utilisateur, pas celle du site). */
+.dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--mut); }
+
+/* Sous-sections : Auteur, Champs, Image, Pied. */
+details.sub { margin-top: 10px; border-top: 1px solid var(--line); }
+details.sub > summary { padding: 0; }
+
+/* Champ d'embed repliable. */
+details.fld { margin-bottom: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-s); }
+details.fld > summary { min-height: 56px; padding: 4px 12px; }
+details.fld .t { flex: 1; min-width: 0; }
+details.fld .t b { display: block; font-size: 14px; overflow-wrap: anywhere; }
+details.fld .v { display: block; font-size: 13px; font-weight: 400; color: var(--mut); overflow-wrap: anywhere; }
+details.fld .in { padding: 0 12px 12px; }
+details.fld .acts { margin-top: 12px; }
+.body .acts { margin: 12px 0; }
+.body .note { margin: 8px 0 0; }
+.body .cnt { margin: 4px 0 0; }
+
+/* Confirmation de suppression dans la carte. */
+.conf-sup { margin: 8px 0; padding: 12px; border: 1.5px solid var(--bad); border-radius: var(--r-btn); }
+.conf-sup p { margin: 0 0 10px; }
+
+/* Couleur : sept pastilles de 44 px (vrais boutons radio) + sélecteur natif. */
+fieldset.coul { min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+fieldset.coul legend { padding: 0; }
+.pal { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.c {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 900; font-size: 18px;
+  box-shadow: inset 0 0 0 3px var(--sf), 0 0 0 1px var(--bd);
+}
+.c input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.c span { visibility: hidden; }
+.c:has(input:checked) span { visibility: visible; }
+.c:has(input:checked) { box-shadow: inset 0 0 0 3px var(--sf), 0 0 0 3px var(--ink); }
+.oth { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 4px; font-size: 14px; font-weight: 600; }
+fieldset.coul .hint { margin: 4px 0 8px; }
+
+.ajout-embed { margin: 12px; }
+.ajout-embed .btn { min-height: 48px; }
+.ajout-embed .hint { margin: 6px 0 0; }
+.col-ed h2 .cnt { float: right; }

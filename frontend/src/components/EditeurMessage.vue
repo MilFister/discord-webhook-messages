@@ -1,7 +1,7 @@
 <script setup>
 // Écran « Éditeur de message » : onglets Éditer/Aperçu (mobile), deux colonnes (≥ 768 px), sommaire (≥ 1 200 px).
 // Les deux colonnes restent dans le DOM : le CSS (mise-en-page.css) n'affiche que la bonne, donc la saisie
-// est conservée quand on change d'onglet. Les sections suivantes (embeds, fichiers, comptes…) viendront plus tard.
+// est conservée quand on change d'onglet. Les sections suivantes (fichiers, comptes…) viendront plus tard.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LIMITES, compter } from '../discord/limits.js'
 import { estVide, message, reinitialiser } from '../state/message.js'
@@ -15,6 +15,7 @@ import { demarrerSauvegarde, effacerBrouillon, restaurerBrouillon, stockageDispo
 import BarreOutils from './BarreOutils.vue'
 import ApercuDiscord from './ApercuDiscord.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import EmbedsEditeur from './EmbedsEditeur.vue'
 import { suivreHauteurBarre } from '../reserveBarre.js'
 
 const zoneTexte = ref(null)
@@ -162,6 +163,7 @@ function verifierEtEnvoyer() {
       <a href="#s1" @click="aller($event, 's1')">1. Où envoyer ?</a>
       <a href="#s2" @click="aller($event, 's2')">2. Nom et avatar</a>
       <a href="#s3" @click="aller($event, 's3')">3. Texte</a>
+      <a href="#s4" @click="aller($event, 's4')">4. Embeds</a>
       <a href="#apercu" @click="aller($event, 'apercu')">Aperçu et envoi</a>
     </nav>
 
@@ -283,6 +285,8 @@ function verifierEtEnvoyer() {
           {{ texteCompteur(nbContenu, LIMITES.contenu, contenuTrop) }}
         </p>
       </section>
+
+      <EmbedsEditeur />
     </div>
 
     <aside class="pv" id="apercu"
@@ -291,7 +295,7 @@ function verifierEtEnvoyer() {
       :aria-labelledby="large ? undefined : 'onglet-apercu'">
       <div class="pv-body" tabindex="0" role="region" aria-label="Aperçu du message, zone défilante">
         <h2>Aperçu</h2>
-        <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" />
+        <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" :embeds="message.embeds" />
       </div>
       <div class="sendbox">
         <Compteurs :limites="compteurs" variante="box" />

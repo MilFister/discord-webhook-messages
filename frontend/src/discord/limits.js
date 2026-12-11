@@ -27,6 +27,8 @@ export const LIMITES = Object.freeze({
   embedPied: 2048,
   /** Nom d'auteur d'un embed. */
   embedAuteur: 256,
+  /** Adresse (URL) dans un embed : titre, auteur, image, miniature, icônes. */
+  embedUrl: 2048,
   /** Nombre de fichiers joints par message. */
   fichiers: 10,
   /** Taille des fichiers joints : environ 10 Mo (en octets). */

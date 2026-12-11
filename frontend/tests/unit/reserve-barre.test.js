@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
-const lire = (f) => readFileSync(new URL(`../../src/styles/${f}`, import.meta.url), 'utf8')
+const lire = (f) => readFileSync(resolve(process.cwd(), 'src/styles', f), 'utf8')
 const mep = lire('mise-en-page.css')
 
 describe('réserve de la barre collante', () => {

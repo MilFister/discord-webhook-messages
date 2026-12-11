@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://discord.com https://discordapp.com https://canary.discord.com https://ptb.discord.com; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Test navigateur → Discord (webhook)</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f8; --fg:#1b1b1f; --card:#fff; --bord:#d0d0d8; --accent:#4f5bd5; --ok:#17803d; --ko:#b3261e; --warn:#8a5a00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17171b; --fg:#ececf1; --card:#222228; --bord:#3a3a44; --accent:#8b95ff; --ok:#4cc46f; --ko:#ff7b72; --warn:#e6b450; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:12px; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui, sans-serif; }
+  main { max-width: 40rem; margin: 0 auto; }
+  h1 { font-size: 1.3rem; margin: .2rem 0 .6rem; }
+  p, li { margin: .3rem 0; }
+  .carte { background:var(--card); border:1px solid var(--bord); border-radius:12px; padding:12px; margin:12px 0; }
+  label { display:block; font-weight:600; margin-top:.6rem; }
+  input { width:100%; min-height:44px; padding:8px 10px; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--bord); border-radius:8px; }
+  button { width:100%; min-height:44px; margin-top:8px; padding:8px 12px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+  @media (prefers-color-scheme: dark) { button { color:#101014; } }
+  button.discret { background:transparent; color:var(--fg); border:1px solid var(--bord); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .aide { font-size:.9rem; opacity:.8; }
+  .res { margin-top:8px; padding:8px 10px; border-left:4px solid var(--bord); border-radius:4px; background:var(--bg); white-space:pre-wrap; word-break:break-word; font-size:.95rem; }
+  .res.ok { border-color:var(--ok); } .res.ko { border-color:var(--ko); } .res.info { border-color:var(--warn); }
+  .res b.ok { color:var(--ok); } .res b.ko { color:var(--ko); } .res b.info { color:var(--warn); }
+  #masque { font-family: ui-monospace, monospace; font-size:.9rem; }
+  textarea { width:100%; min-height:9rem; font:.85rem ui-monospace, monospace; color:inherit; background:var(--bg); border:1px solid var(--bord); border-radius:8px; padding:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Test navigateur → Discord</h1>
+  <p class="aide">Vérifie que Discord accepte, depuis ce navigateur, l'envoi, la lecture et la modification d'un message de webhook. Utilisez <b>un webhook d'un serveur de test</b>. Le lien n'est ni enregistré ni affiché en entier, et rien n'est supprimé.</p>
+
+  <section class="carte">
+    <label for="lien">Lien du webhook</label>
+    <input id="lien" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
+    <p id="masque" class="aide">Aucun lien saisi.</p>
+    <label for="fil">Identifiant du fil (facultatif)</label>
+    <input id="fil" inputmode="numeric" autocomplete="off" placeholder="Laisser vide pour le salon lui-même">
+    <p class="aide">Pour un fil : envoyez l'identifiant du fil (<code>thread_id</code>). Il est ajouté à toutes les requêtes.</p>
+  </section>
+
+  <section class="carte" id="e1"><button data-etape="1">1. Envoyer un message de test</button><div class="res" hidden></div></section>
+  <section class="carte" id="e2"><button data-etape="2">2. Envoyer avec une petite image jointe</button><div class="res" hidden></div></section>
+  <section class="carte" id="e3"><button data-etape="3">3. Relire le message</button><div class="res" hidden></div><p class="aide">Relit le dernier message envoyé aux étapes 1 ou 2.</p></section>
+  <section class="carte" id="e4"><button data-etape="4">4. Modifier le message</button><div class="res" hidden></div><p class="aide">Ne change que le texte ; les pièces jointes ne sont pas touchées.</p></section>
+  <section class="carte" id="e5"><button data-etape="5">5. Relire après modification</button><div class="res" hidden></div></section>
+
+  <section class="carte">
+    <button id="copier" class="discret">Copier le compte rendu</button>
+    <textarea id="rapport" readonly aria-label="Compte rendu" placeholder="Le compte rendu apparaîtra ici (sans le jeton du webhook)."></textarea>
+    <p class="aide">À renvoyer tel quel. Il ne contient pas le jeton du webhook.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var HOTES = ['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com'];
+  var $ = function (id) { return document.getElementById(id); };
+  var etat = { messageId: null, origine: null, piecesAvant: null, avecPiece: false, resultats: {} };
+
+  // ---- Lien du webhook : lu à chaque clic dans le champ, jamais copié ailleurs ----
+  function lireLien() {
+    var brut = $('lien').value.trim();
+    var m = /^https:\/\/([a-z.]+)\/api\/(?:v\d+\/)?webhooks\/(\d{15,25})\/([\w-]{20,})\/?(?:[?#].*)?$/i.exec(brut);
+    if (!m || HOTES.indexOf(m[1].toLowerCase()) === -1) return null;
+    return { hote: m[1].toLowerCase(), id: m[2], jeton: m[3] };
+  }
+  function masquer(id) { return id.slice(0, 3) + '…' + id.slice(-3); }
+  function nettoyer(texte) {      // retire le jeton de tout texte affiché ou copié
+    var w = lireLien();
+    var s = String(texte);
+    if (w) s = s.split(w.jeton).join('••••');
+    return s.replace(/(webhooks\/\d+\/)[\w-]+/gi, '$1••••');
+  }
+  function filParam() {
+    var f = $('fil').value.trim();
+    return /^\d{5,25}$/.test(f) ? f : '';
+  }
+  function adresse(w, chemin, params) {
+    var q = [];
+    for (var k in params) if (params[k] !== '') q.push(k + '=' + encodeURIComponent(params[k]));
+    var f = filParam();
+    if (f) q.push('thread_id=' + f);
+    return 'https://' + w.hote + '/api/webhooks/' + w.id + '/' + w.jeton + chemin + (q.length ? '?' + q.join('&') : '');
+  }
+
+  $('lien').addEventListener('input', function () {
+    var w = lireLien();
+    $('masque').textContent = $('lien').value.trim() === '' ? 'Aucun lien saisi.'
+      : w ? 'Lien reconnu : ' + w.hote + ', webhook ' + masquer(w.id) + ', jeton masqué.'
+          : 'Lien non reconnu : attendu https://discord.com/api/webhooks/{id}/{jeton}.';
+  });
+
+  // ---- Affichage ----
+  function montrer(n, statut, http, texte) {   // statut : ok | ko | info
+    var zone = document.querySelector('#e' + n + ' .res');
+    var mot = statut === 'ok' ? 'OK' : statut === 'ko' ? 'Échec' : 'Attention';
+    zone.hidden = false;
+    zone.className = 'res ' + statut;
+    zone.textContent = '';
+    var b = document.createElement('b');
+    b.className = statut;
+    b.textContent = mot + (http ? ' — HTTP ' + http : '');
+    zone.appendChild(b);
+    zone.appendChild(document.createTextNode('\n' + nettoyer(texte)));
+    etat.resultats[n] = { statut: mot, http: http || '', texte: nettoyer(texte) };
+    majRapport();
+  }
+
+  function expliquerHttp(code, corps) {
+    var detail = corps && corps.message ? ' Discord dit : « ' + corps.message + ' » (code ' + (corps.code || '?') + ').' : '';
+    if (code === 401 || code === 404 && corps && corps.code === 10015) return 'Webhook inconnu ou jeton invalide : vérifiez le lien.' + detail;
+    if (code === 404 && corps && corps.code === 10008) return 'Message inconnu : supprimé, ou non envoyé par ce webhook. Si le message est dans un fil, renseignez l\'identifiant du fil.' + detail;
+    if (code === 404) return 'Introuvable (webhook, message ou fil).' + detail;
+    if (code === 400) return 'Requête refusée par Discord (contenu invalide).' + detail;
+    if (code === 413) return 'Fichier trop gros pour Discord.' + detail;
+    if (code === 429) return 'Trop de requêtes : attendez ' + (corps && corps.retry_after ? Math.ceil(corps.retry_after) + ' s' : 'un peu') + ' puis réessayez.';
+    return 'Réponse inattendue de Discord.' + detail;
+  }
+
+  var MSG_RESEAU = 'Aucune réponse de Discord (erreur réseau). C\'est le symptôme typique d\'un refus CORS : le navigateur a bloqué la requête avant de la laisser aboutir. Cela peut aussi venir d\'un bloqueur de publicités, d\'un VPN ou d\'une coupure réseau. Ouvrez la console du navigateur pour voir le motif exact, et indiquez-le dans le compte rendu.';
+
+  // Appel commun : renvoie {reseau:true} ou {http, corps, cors}
+  async function appeler(url, options) {
+    var rep;
+    try { rep = await fetch(url, options); }
+    catch (e) { return { reseau: true }; }
+    var corps = null;
+    try { corps = await rep.json(); } catch (e) { corps = null; }
+    return { http: rep.status, ok: rep.ok, corps: corps };
+  }
+
+  function resumeMessage(m) {
+    var l = [];
+    l.push('Message ' + m.id + (m.webhook_id ? ' (envoyé par un webhook)' : ''));
+    l.push('Texte : « ' + (m.content || '') + ' »');
+    var pj = m.attachments || [];
+    l.push('Pièces jointes : ' + (pj.length ? pj.map(function (a) { return a.filename + ' (id ' + a.id + ')'; }).join(', ') : 'aucune'));
+    var em = m.embeds || [];
+    l.push('Embeds : ' + em.length);
+    return l.join('\n');
+  }
+
+  function typeUrlImage(m) {
+    var e = (m.embeds || []).filter(function (x) { return x.image && x.image.url; })[0];
+    if (!e) return { type: 'absente', texte: 'Aucune image d\'embed dans la réponse.' };
+    var u = e.image.url;
+    if (/^attachment:\/\//i.test(u)) return { type: 'attachment', texte: 'Discord renvoie la référence ' + u + ' : adresse stable.' };
+    var temporaire = /[?&](ex|is|hm)=/i.test(u);
+    var hote = (/^https?:\/\/([^\/]+)/i.exec(u) || [])[1] || '?';
+    return { type: temporaire ? 'temporaire' : 'https', texte: 'Discord renvoie une adresse https (' + hote + ')' + (temporaire ? ' avec signature d\'expiration (ex/is/hm) : adresse TEMPORAIRE, à ne pas recopier.' : ' sans signature visible.') };
+  }
+
+  // ---- Étapes ----
+  var opts = { allowed_mentions: { parse: [] } };
+
+  async function etape1() {
+    var w = lireLien(); if (!w) return refuserLien(1);
+    var corps = { content: 'Test navigateur (JSON) — ' + new Date().toLocaleTimeString('fr-FR'), allowed_mentions: opts.allowed_mentions };
+    var r = await appeler(adresse(w, '', { wait: 'true' }), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+    if (r.reseau) return montrer(1, 'ko', '', MSG_RESEAU);
+    if (!r.ok) return montrer(1, 'ko', r.http, expliquerHttp(r.http, r.corps));
+    if (!r.corps || !r.corps.id) return montrer(1, 'info', r.http, 'Discord a répondu sans identifiant de message (le paramètre wait=true est-il bien pris en compte ?).');
+    etat.messageId = r.corps.id; etat.avecPiece = false; etat.piecesAvant = null;
+    montrer(1, 'ok', r.http, 'Envoi accepté depuis le navigateur.\n' + resumeMessage(r.corps));
+  }
+
+  function fabriquerPng() {
+    return new Promise(function (resolve, reject) {
+      var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      var g = c.getContext('2d');
+      var d = g.createLinearGradient(0, 0, 64, 64); d.addColorStop(0, '#4f5bd5'); d.addColorStop(1, '#e6b450');
+      g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = '#fff'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OK', 32, 34);
+      c.toBlob(function (b) { b ? resolve(b) : reject(new Error('canvas')); }, 'image/png');
+    });
+  }
+
+  async function etape2() {
+    var w = lireLien(); if (!w) return refuserLien(2);
+    var png;
+    try { png = await fabriquerPng(); } catch (e) { return montrer(2, 'ko', '', 'Impossible de générer l\'image de test dans ce navigateur (canvas).'); }
+    var payload = {
+      content: 'Test navigateur (multipart, image jointe) — ' + new Date().toLocaleTimeString('fr-FR'),
+      allowed_mentions: opts.allowed_mentions,
+      embeds: [{ title: 'Image de test', image: { url: 'attachment://test.png' } }],
+      attachments: [{ id: 0, filename: 'test.png' }]
+    };
+    var f = new FormData();
+    f.append('payload_json', JSON.stringify(payload));
+    f.append('files[0]', png, 'test.png');
+    var r = await appeler(adresse(w, '', { wait: 'true' }), { method: 'POST', body: f });
+    if (r.reseau) return montrer(2, 'ko', '', MSG_RESEAU);
+    if (!r.ok) return montrer(2, 'ko', r.http, expliquerHttp(r.http, r.corps));
+    if (!r.corps || !r.corps.id) return montrer(2, 'info', r.http, 'Discord a répondu sans identifiant de message.');
+    etat.messageId = r.corps.id; etat.avecPiece = true; etat.piecesAvant = null;
+    montrer(2, 'ok', r.http, 'Envoi multipart avec fichier accepté depuis le navigateur.\n' + resumeMessage(r.corps));
+  }
+
+  async function lire(n) {
+    var w = lireLien(); if (!w) return refuserLien(n);
+    if (!etat.messageId) return montrer(n, 'info', '', 'Aucun message à relire : faites d\'abord l\'étape 1 ou 2.');
+    var r = await appeler(adresse(w, '/messages/' + etat.messageId, {}), { method: 'GET' });
+    if (r.reseau) return montrer(n, 'ko', '', MSG_RESEAU);
+    if (!r.ok) return montrer(n, 'ko', r.http, expliquerHttp(r.http, r.corps));
+    return r;
+  }
+
+  async function etape3() {
+    var r = await lire(3); if (!r) return;
+    var m = r.corps;
+    etat.piecesAvant = (m.attachments || []).map(function (a) { return a.id; });
+    etat.contenuAvant = m.content;
+    montrer(3, 'ok', r.http, 'Lecture acceptée depuis le navigateur.\n' + resumeMessage(m));
+  }
+
+  async function etape4() {
+    var w = lireLien(); if (!w) return refuserLien(4);
+    if (!etat.messageId) return montrer(4, 'info', '', 'Aucun message à modifier : faites d\'abord l\'étape 1 ou 2.');
+    var texte = 'Message modifié à ' + new Date().toLocaleTimeString('fr-FR');
+    // Texte seulement : ni "attachments" ni "embeds" dans le corps, pour ne rien toucher d'autre.
+    var r = await appeler(adresse(w, '/messages/' + etat.messageId, {}), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: texte, allowed_mentions: opts.allowed_mentions }) });
+    if (r.reseau) return montrer(4, 'ko', '', MSG_RESEAU);
+    if (!r.ok) return montrer(4, 'ko', r.http, expliquerHttp(r.http, r.corps));
+    etat.texteModifie = texte;
+    montrer(4, 'ok', r.http, 'Modification acceptée depuis le navigateur.\n' + resumeMessage(r.corps));
+  }
+
+  async function etape5() {
+    var r = await lire(5); if (!r) return;
+    var m = r.corps, l = [];
+    var ids = (m.attachments || []).map(function (a) { return a.id; });
+    var statut = 'ok';
+    l.push('Lecture acceptée depuis le navigateur.');
+    if (etat.texteModifie) {
+      var texteOk = m.content === etat.texteModifie;
+      l.push(texteOk ? 'Texte : la modification est bien visible.' : 'Texte : la modification n\'apparaît PAS (attendu « ' + etat.texteModifie + ' »).');
+      if (!texteOk) statut = 'ko';
+    } else { l.push('Étape 4 non faite : rien à comparer pour le texte.'); statut = 'info'; }
+    if (etat.avecPiece) {
+      var avant = etat.piecesAvant;
+      if (avant === null) l.push('Pièces jointes : faites l\'étape 3 avant la 4 pour comparer avant/après. Après : ' + (ids.length ? ids.join(', ') : 'aucune') + '.');
+      else if (avant.length && ids.length === avant.length && avant.every(function (x) { return ids.indexOf(x) !== -1; })) l.push('Pièces jointes : conservées (' + ids.length + ').');
+      else { l.push('Pièces jointes : PERDUES ou changées (avant ' + avant.length + ', après ' + ids.length + ').'); statut = 'ko'; }
+      var u = typeUrlImage(m);
+      l.push('Image d\'embed (point M3) : ' + u.texte);
+      if (u.type === 'absente') statut = 'ko';
+      l.push('Embeds après modification : ' + (m.embeds || []).length + '.');
+      etat.typeImage = u.type;
+    } else {
+      l.push('Le message relu n\'a pas de pièce jointe : refaites les étapes 2, 3, 4 puis 5 pour le point M3.');
+      if (statut === 'ok') statut = 'info';
+    }
+    montrer(5, statut, r.http, l.join('\n'));
+  }
+
+  function refuserLien(n) {
+    montrer(n, 'ko', '', 'Lien de webhook absent ou non reconnu. Attendu : https://discord.com/api/webhooks/{id}/{jeton}');
+  }
+
+  // ---- Compte rendu (sans jeton) ----
+  function majRapport() {
+    var w = lireLien();
+    var l = [];
+    l.push('Compte rendu — test navigateur → Discord');
+    l.push('Date : ' + new Date().toISOString());
+    l.push('Page ouverte depuis : ' + (location.protocol === 'file:' ? 'fichier local (origine « null »)' : location.origin));
+    l.push('Navigateur : ' + navigator.userAgent);
+    l.push('Webhook : ' + (w ? w.hote + ', id ' + masquer(w.id) + ', jeton masqué' : 'non renseigné') + (filParam() ? ' ; fil ' + masquer(filParam()) : ' ; sans fil'));
+    var noms = { 1: 'Envoi JSON', 2: 'Envoi avec image jointe', 3: 'Relecture', 4: 'Modification (PATCH texte seul)', 5: 'Relecture après modification' };
+    for (var n = 1; n <= 5; n++) {
+      var r = etat.resultats[n];
+      l.push('');
+      l.push('Étape ' + n + ' — ' + noms[n] + ' : ' + (r ? r.statut + (r.http ? ' (HTTP ' + r.http + ')' : '') : 'non faite'));
+      if (r) l.push(r.texte);
+    }
+    $('rapport').value = nettoyer(l.join('\n'));
+  }
+
+  $('copier').addEventListener('click', async function () {
+    majRapport();
+    var t = $('rapport').value;
+    try { await navigator.clipboard.writeText(t); this.textContent = 'Compte rendu copié ✔'; }
+    catch (e) { $('rapport').focus(); $('rapport').select(); this.textContent = 'Sélectionné : copiez-le à la main'; }
+  });
+  $('fil').addEventListener('input', majRapport);
+
+  var actions = { 1: etape1, 2: etape2, 3: etape3, 4: etape4, 5: etape5 };
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-etape]'), function (b) {
+    b.addEventListener('click', async function () {
+      var n = b.getAttribute('data-etape');
+      b.disabled = true;
+      try { await actions[n](); }
+      catch (e) { montrer(n, 'ko', '', 'Erreur inattendue dans la page : ' + (e && e.message ? e.message : e)); }
+      finally { b.disabled = false; }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -79,9 +79,64 @@ describe('composant BarreOutils', () => {
 
   it('quatre groupes nommés, 15 actions, noms accessibles en français', () => {
     const { w } = monter()
-    expect(w.findAll('.tb > [role=group]').map((g) => g.attributes('aria-label'))).toEqual(['Style', 'Titres', 'Listes', 'Code'])
+    expect(w.findAll('.tb > [role=group]').map((g) => g.attributes('aria-label'))).toEqual(['Style', 'Titres et petit texte', 'Listes et citation', 'Code et lien'])
     expect(w.findAll('.tb button')).toHaveLength(15)
     for (const b of w.findAll('.tb button')) expect(b.attributes('aria-label')).toBeTruthy()
+    w.unmount()
+  })
+
+  it('role toolbar, noms accessibles contenant le texte visible (WCAG 2.5.3)', () => {
+    const { w } = monter()
+    const tb = w.find('.tb')
+    expect(tb.attributes('role')).toBe('toolbar')
+    expect(tb.attributes('aria-label')).toBe('Mise en forme du texte')
+    const nom = (a) => w.find(`[data-action=${a}]`).attributes('aria-label')
+    expect(nom('h1')).toBe('Titre niveau 1 (H1)')
+    expect(nom('h2')).toBe('Titre niveau 2 (H2)')
+    expect(nom('h3')).toBe('Titre niveau 3 (H3)')
+    expect(nom('numerotee')).toBe('Liste numérotée (1.)')
+    for (const a of ['gras', 'italique', 'souligne', 'barre']) expect(nom(a)).toBe({ gras: 'Gras', italique: 'Italique', souligne: 'Souligné', barre: 'Barré' }[a])
+    // Lettres seules (B, I, U, S) et pictogrammes : exclus, noms imposés par la maquette.
+    for (const b of w.findAll('.tb button').filter((x) => /[\p{L}\p{N}]{2,}/u.test(x.text()))) {
+      expect(b.attributes('aria-label').toLowerCase()).toContain(b.text().toLowerCase())
+    }
+    w.unmount()
+  })
+
+  it('navigation aux flèches : un seul tabindex 0, Début/Fin, bouclage', async () => {
+    const { w } = monter()
+    const btns = () => w.findAll('.tb button')
+    const zeros = () => btns().filter((b) => b.attributes('tabindex') === '0')
+    expect(zeros()).toHaveLength(1)
+    expect(btns()[0].attributes('tabindex')).toBe('0')
+    btns()[0].element.focus()
+    await btns()[0].trigger('keydown', { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(btns()[1].element)
+    expect(zeros()).toHaveLength(1)
+    expect(btns()[1].attributes('tabindex')).toBe('0')
+    await btns()[1].trigger('keydown', { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(btns()[0].element)
+    await btns()[0].trigger('keydown', { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(btns()[14].element)
+    await btns()[14].trigger('keydown', { key: 'Home' })
+    expect(document.activeElement).toBe(btns()[0].element)
+    await btns()[0].trigger('keydown', { key: 'End' })
+    expect(document.activeElement).toBe(btns()[14].element)
+    expect(zeros()).toHaveLength(1)
+    expect(btns()[14].attributes('tabindex')).toBe('0')
+    w.unmount()
+  })
+
+  it('après une action au clavier, le focus revient à la zone de texte', async () => {
+    const { ta, w } = monter()
+    ta.value = 'x'
+    ta.setSelectionRange(0, 1)
+    const b = w.find('[data-action=italique]')
+    b.element.focus()
+    await b.trigger('click')
+    expect(document.activeElement).toBe(ta)
+    expect(b.attributes('tabindex')).toBe('0')
+    expect(w.findAll('.tb button').filter((x) => x.attributes('tabindex') === '0')).toHaveLength(1)
     w.unmount()
   })
 

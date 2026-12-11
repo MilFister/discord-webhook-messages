@@ -17,21 +17,43 @@ const groupes = [
     { a: 'souligne', l: 'Souligné', t: 'U', cl: 'u' }, { a: 'barre', l: 'Barré', t: 'S', cl: 's' },
     { a: 'spoiler', l: 'Spoiler', t: '▮ Spoiler', large: true },
   ] },
-  { nom: 'Titres', boutons: [
-    { a: 'h1', l: 'Titre 1', t: 'H1' }, { a: 'h2', l: 'Titre 2', t: 'H2' }, { a: 'h3', l: 'Titre 3', t: 'H3' },
+  { nom: 'Titres et petit texte', boutons: [
+    { a: 'h1', l: 'Titre niveau 1 (H1)', t: 'H1' }, { a: 'h2', l: 'Titre niveau 2 (H2)', t: 'H2' }, { a: 'h3', l: 'Titre niveau 3 (H3)', t: 'H3' },
     { a: 'petit', l: 'Petit texte', t: 'Petit texte', large: true },
   ] },
-  { nom: 'Listes', boutons: [
-    { a: 'puces', l: 'Liste à puces', t: '•' }, { a: 'numerotee', l: 'Liste numérotée', t: '1.' },
+  { nom: 'Listes et citation', boutons: [
+    { a: 'puces', l: 'Liste à puces', t: '•' }, { a: 'numerotee', l: 'Liste numérotée (1.)', t: '1.' },
     { a: 'citation', l: 'Citation', t: '❝' },
   ] },
-  { nom: 'Code', boutons: [
+  { nom: 'Code et lien', boutons: [
     { a: 'code', l: 'Code en ligne', t: '</>' }, { a: 'bloc', l: 'Bloc de code', t: 'Bloc de code', large: true },
     { a: 'lien', l: 'Lien masqué', t: '🔗' },
   ] },
 ]
 
 const langage = ref('')
+
+// ── Navigation au clavier (role=toolbar) : un seul bouton dans l'ordre de tabulation ──
+const barre = ref(null)
+const actif = ref('gras')
+
+function boutons() {
+  return Array.from(barre.value?.querySelectorAll('button') ?? [])
+}
+function surTouche(e) {
+  const liste = boutons()
+  const i = liste.indexOf(e.target)
+  if (i < 0) return
+  let j
+  if (e.key === 'ArrowRight') j = (i + 1) % liste.length
+  else if (e.key === 'ArrowLeft') j = (i - 1 + liste.length) % liste.length
+  else if (e.key === 'Home') j = 0
+  else if (e.key === 'End') j = liste.length - 1
+  else return
+  e.preventDefault()
+  actif.value = liste[j].dataset.action
+  liste[j].focus()
+}
 
 function appliquer(mod) {
   const el = props.cible()
@@ -43,6 +65,7 @@ function appliquer(mod) {
 }
 
 function agir(a) {
+  actif.value = a
   const el = props.cible()
   if (!el) return
   if (a === 'lien') return ouvrirLien(el)
@@ -82,7 +105,7 @@ function validerLien() {
 </script>
 
 <template>
-  <div class="tb">
+  <div ref="barre" class="tb" role="toolbar" aria-label="Mise en forme du texte" @keydown="surTouche">
     <div v-for="g in groupes" :key="g.nom" role="group" :aria-label="g.nom">
       <button
         v-for="b in g.boutons"
@@ -92,6 +115,7 @@ function validerLien() {
         :class="{ w: b.large }"
         :aria-label="b.l"
         :aria-expanded="b.a === 'lien' ? (lienOuvert ? 'true' : 'false') : undefined"
+        :tabindex="b.a === actif ? 0 : -1"
         :data-action="b.a"
         @click="agir(b.a)"
       >

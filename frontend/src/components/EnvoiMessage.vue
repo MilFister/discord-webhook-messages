@@ -12,8 +12,11 @@ import { lienTronque } from '../discord/webhook.js'
 import Compteurs from './Compteurs.vue'
 import Pastille from './Pastille.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import { suivreHauteurBarre } from '../reserveBarre.js'
 
 const confirmation = ref(false)
+const barre = ref(null)
+suivreHauteurBarre(barre)
 const boutonNouveau = ref(null)
 const zoneResultat = ref(null)
 const bandeauResultat = ref(null)
@@ -92,7 +95,7 @@ function effacer() {
     </section>
   </div>
 
-  <div v-if="!envoye" class="bar bar-envoi">
+  <div v-if="!envoye" ref="barre" class="bar bar-envoi">
     <button
       type="button"
       class="btn pri full"

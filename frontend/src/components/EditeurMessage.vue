@@ -15,8 +15,11 @@ import { demarrerSauvegarde, effacerBrouillon, restaurerBrouillon, stockageDispo
 import BarreOutils from './BarreOutils.vue'
 import ApercuDiscord from './ApercuDiscord.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import { suivreHauteurBarre } from '../reserveBarre.js'
 
 const zoneTexte = ref(null)
+const barre = ref(null)
+suivreHauteurBarre(barre)
 const onglet = ref('edition')
 const onglets = [
   { id: 'edition', libelle: '✏️ Éditer' },
@@ -306,7 +309,7 @@ function verifierEtEnvoyer() {
     </aside>
   </div>
 
-  <div class="bar">
+  <div ref="barre" class="bar">
     <Compteurs :limites="compteurs" variante="bar" />
     <button
       type="button"

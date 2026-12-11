@@ -20,7 +20,7 @@
 set -u
 
 AVANT_INSTALLATION=0
-CURL_OPTS=(--silent --show-error --max-time 10 --output /dev/null)
+CURL_OPTS=(--silent --show-error --max-time 10)
 BASE=""
 for arg in "$@"; do
     case "$arg" in
@@ -43,8 +43,18 @@ ok()     { printf '  %sOK%s      %s\n' "$VERT" "$RAZ" "$1"; }
 echec()  { printf '  %sÉCHEC%s   %s\n' "$ROUGE" "$RAZ" "$1"; ECHECS=$((ECHECS + 1)); }
 info()   { printf '  %sinfo%s    %s\n' "$JAUNE" "$RAZ" "$1"; }
 
-code_http() { curl "${CURL_OPTS[@]}" --write-out '%{http_code}' "$1" 2>/dev/null || true; }
-entetes()   { curl "${CURL_OPTS[@]}" --dump-header - "$1" 2>/dev/null | tr -d '\r'; }
+code_http() { curl "${CURL_OPTS[@]}" --output /dev/null --write-out '%{http_code}' "$1" 2>/dev/null || true; }
+entetes()   { curl "${CURL_OPTS[@]}" --output /dev/null --dump-header - "$1" 2>/dev/null | tr -d '\r'; }
+# Télécharge le corps de $1 dans le fichier $2 et affiche le code HTTP (GET, rien d'envoyé).
+corps_http() { curl "${CURL_OPTS[@]}" --output "$2" --write-out '%{http_code}' "$1" 2>/dev/null || true; }
+
+# Corps de la page d'accueil, pour reconnaître un serveur qui renvoie l'accueil
+# pour toute adresse inconnue (php -S, réécriture vers index) : ce n'est pas une exposition.
+TMP=$(mktemp -d) || exit 2
+trap 'rm -rf "$TMP"' EXIT
+ACCUEIL="$TMP/accueil"
+CODE_ACCUEIL=$(corps_http "$BASE" "$ACCUEIL")
+[ "$CODE_ACCUEIL" = "200" ] && [ -s "$ACCUEIL" ] || ACCUEIL=""
 entete()    { printf '%s\n' "$1" | grep -i "^$2:" | head -n1 | cut -d: -f2- | sed 's/^ *//'; }
 
 echo "Vérification de l'exposition : $BASE"
@@ -79,9 +89,15 @@ CHEMINS=(
     public/.user.ini
 )
 for chemin in "${CHEMINS[@]}"; do
-    code=$(code_http "$BASE$chemin")
+    code=$(corps_http "$BASE$chemin" "$TMP/corps")
     case "$code" in
         403|404) ok "/$chemin → $code" ;;
+        200)
+            if [ -n "$ACCUEIL" ] && cmp -s "$TMP/corps" "$ACCUEIL"; then
+                info "/$chemin → 200, renvoyé vers la page d'accueil : non exposé"
+            else
+                echec "/$chemin → 200 (attendu 403 ou 404)"
+            fi ;;
         000|"") echec "/$chemin → aucune réponse (serveur injoignable ?)" ;;
         *) echec "/$chemin → $code (attendu 403 ou 404)" ;;
     esac

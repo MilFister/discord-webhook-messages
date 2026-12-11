@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { lienMasque } from '../../src/discord/format.js'
 import { adresseHttp, analyser } from '../../src/discord/markdown.js'
 
 const para = (s) => analyser(s)[0].enfants
@@ -78,6 +79,12 @@ describe('analyseur Discord', () => {
       expect(JSON.stringify(analyser(`[x](${u})`))).not.toContain('"lien"')
     expect(adresseHttp('javascript:alert(1)')).toBe(false)
     expect(adresseHttp('https://a.fr')).toBe(true)
+  })
+  it('lien masqué : crochets échappés dans le texte', () => {
+    const { insere } = lienMasque(0, 0, 'voir [doc]', 'https://ex.fr')
+    const r = para(insere)
+    expect(r).toEqual([{ type: 'lien', href: 'https://ex.fr', enfants: [t('voir [doc]')] }])
+    expect(JSON.stringify(para('[a](javascript:alert(1))'))).not.toContain('"lien"')
   })
   it('échappement par \\', () => {
     expect(para('\\*a\\*')).toEqual([t('*a*')])

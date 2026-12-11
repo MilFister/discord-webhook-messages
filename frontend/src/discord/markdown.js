@@ -21,7 +21,7 @@
  */
 
 const PONCTUATION = /[!-/:-@[-`{-~]/
-const LIEN_MASQUE = /^\[([^\]\n]+)\]\(\s*(https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\s*\)/i
+const LIEN_MASQUE = /^\[((?:\\.|[^\]\n\\])+)\]\(\s*(https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\s*\)/i
 const LIEN_BRUT = /^https?:\/\/[^\s<>]+/i
 
 /** Vrai si l'adresse est un lien http(s) sûr (seul cas où un lien est rendu). */

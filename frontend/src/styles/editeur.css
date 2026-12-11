@@ -1,0 +1,55 @@
+/* Écran « Éditeur de message » : petits compléments aux composants de la charte (aucune couleur ici). */
+main > .note { margin: 12px; }
+.col-ed .cnt { margin: 4px 0 0; }
+.col-ed .sec > .hint:empty { display: none; }
+.sendbox .hint { margin: 8px 0 0; }
+
+/* Barre d'outils : repères typographiques des boutons B, I, U, S. */
+.tb .tb-b { font-weight: 800; }
+.tb .tb-i { font-style: italic; font-family: var(--font-titre); }
+.tb .tb-u { text-decoration: underline; }
+.tb .tb-s { text-decoration: line-through; }
+.lien-assistant { display: block; margin: 0 0 8px; }
+.lien-assistant .lien-champs > .row { margin-top: 12px; }
+.lien-assistant .note { margin: 8px 0 0; }
+
+/* Thème de l'aperçu (sélecteur .seg dans un fieldset). */
+.apercu-choix { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
+.apercu-choix legend { padding: 0; margin: 0 0 4px; }
+.apercu-theme .hint { margin: 8px 0 0; }
+
+/* Écran secondaire (.top.sub) : « ‹ Retour » + titre, qui passe sous les boutons sous 420 px. */
+.top h1 { flex: 1; min-width: 0; margin: 0; font-size: 19px; line-height: 1.1; }
+.top.sub .back { padding: 0 12px; }
+@media (max-width: 419px) {
+  .top.sub h1 { order: 3; flex: 1 1 100%; font-size: 20px; }
+  .top.sub .back { margin-right: auto; }
+}
+
+/* Identité (avatar + nom) et champs du webhook. */
+.id { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.id > div:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.id .hint { margin: 0; }
+.col-ed .note { margin: 8px 0 0; }
+.col-ed .btn.full { margin-top: 8px; }
+.sec .row.acts-lien { margin-top: 8px; }
+
+/* Compteurs compacts de la barre mobile (.bar) et de l'écran d'envoi. */
+.bar .lims { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-bottom: 8px; }
+.bar .lims .lim { flex: 1 1 120px; }
+.bar .lims .lim .r { margin-top: 0; font-size: 14px; }
+.bar .lims .lim .cnt { display: inline; margin: 0; }
+.bar .why { margin: 8px 0 0; }
+.sendbox .why { margin: 8px 0 0; }
+
+/* Écran d'envoi : la barre collante reste visible aussi à partir de 768 px. */
+.page-envoi { max-width: 720px; margin: 0 auto; }
+.page-envoi .sec { margin: 12px; }
+.page-envoi .acts { margin-top: 8px; }
+@media (min-width: 768px) {
+  .bar.bar-envoi:not(.demo) { display: block; max-width: 720px; }
+}
+.page-envoi .id { margin-top: 0; }
+.page-envoi .cnts { margin: 14px 0 0; }
+.page-envoi .sec [hidden] { display: none; }
+.page-envoi .sec[hidden] { display: none; }

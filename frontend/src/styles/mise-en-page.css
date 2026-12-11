@@ -1,0 +1,132 @@
+/*
+ * Mises en page (charte §6) : mobile d'abord, deux points de rupture, 768 px et 1 200 px.
+ *
+ * ┌ Classes de mise en page ────────────────────────────────────────────────────────────────────┐
+ * │ .app            Coque de la page : barre du haut, <main>, pied de page. Colonne de 480 px au  │
+ * │                 plus, centrée, sous 768 px ; pleine largeur ensuite.                         │
+ * │ main.page       Page à une seule colonne (accueil, comptes, installation…) : 720 px au plus.  │
+ * │ .layout         Éditeur + aperçu. À poser sur un <div> dans <main>. Enfants possibles :       │
+ * │   .tabs.mode      onglets « Éditer / Aperçu » (mobile seulement, masqués dès 768 px) ;        │
+ * │   nav.rail        sommaire de l'éditeur (visible dès 1 200 px, avec .layout.has-rail) ;       │
+ * │   .col-ed         colonne d'édition : les cartes .sec, details.card… de l'éditeur ;           │
+ * │   aside.pv        colonne d'aperçu : .pv-body (défile) puis .sendbox (compteurs + bouton) ;   │
+ * │   .span           tout enfant qui doit prendre toute la largeur (deux colonnes ou trois).     │
+ * │ .layout[data-onglet]  Mobile seulement : « edition » (défaut) ou « apercu » choisit la        │
+ * │                 colonne visible. Dès 768 px les deux colonnes sont côte à côte, l'attribut   │
+ * │                 est ignoré.                                                                   │
+ * │ .bar            Barre d'action collante du mobile (hors de .layout, en fin de .app). Remplacée │
+ * │                 dès 768 px par .sendbox, dans aside.pv : les deux peuvent exister dans le DOM,│
+ * │                 le CSS n'affiche que la bonne ; le bouton principal reste unique à l'écran.   │
+ * │ a.skip.cols     Lien d'évitement des écrans à deux colonnes : absent sous 768 px.              │
+ * │ .mainnav        Navigation principale de la barre du haut (dès 768 px) ; icônes seules de      │
+ * │                 768 à 1 199 px, avec libellé (.lab) dès 1 200 px.                             │
+ * └─────────────────────────────────────────────────────────────────────────────────────────────┘
+ *
+ * Modes :
+ *   < 768 px         une colonne de 480 px au plus ; onglets Éditer / Aperçu ; barre .bar collée en bas.
+ *   768 à 1 199 px   .layout en deux colonnes 1fr 1fr (16 px d'écart et de marge) ; aside.pv collé sous la
+ *                    barre du haut ; .sendbox toujours visible ; la barre .bar disparaît.
+ *   ≥ 1 200 px       .layout de 1 480 px au plus (24 px de marge, 20 px d'écart), barre du haut complète,
+ *                    sommaire nav.rail de 200 px à gauche avec .layout.has-rail.
+ * Aucun défilement horizontal de la page de 320 à 1 440 px : les enfants de grille ont min-width: 0 et
+ * les rangées passent à la ligne.
+ */
+
+/* ───────── Coque (mobile : une colonne) ───────── */
+
+.app {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 480px; min-height: 100vh; margin: 0 auto;
+  background: var(--bg);
+}
+main { flex: 1 1 auto; min-width: 0; }
+main.page { width: 100%; }
+
+/* Éditeur + aperçu, mobile : une colonne, l'onglet choisit ce qui s'affiche. */
+/* Réserve de la barre collante .bar : posée sur .app, donc APRÈS le pied de page .foot.
+   --h-bar est la hauteur réelle de la barre (zone de sécurité comprise), mesurée par reserveBarre.js ;
+   190 px en repli (≈ 100 px, ≈ 165 px avec .why sur deux lignes), + 12 px de marge.
+   Sur l'éditeur, la barre est dans le DOM (masquée par v-show) pendant l'envoi : la règle est donc limitée
+   à data-ecran='editeur'. À l'envoi, seule .bar-envoi réserve la place, à toutes les largeurs, et elle
+   disparaît après un envoi réussi (alors plus de réserve). */
+.app[data-ecran='editeur']:has(.bar:not(.demo)) { padding-bottom: calc(var(--h-bar, 190px) + 12px); }
+.app:has(.bar-envoi:not(.demo)) { padding-bottom: calc(var(--h-bar, 190px) + 12px); }
+.layout > .col-ed,
+.layout > .pv { min-width: 0; }
+.layout > .rail { display: none; }
+.layout > .span { min-width: 0; }
+
+@media (max-width: 767px) {
+  .layout[data-onglet='apercu'] > .col-ed { display: none; }
+  .layout:not([data-onglet='apercu']) > .pv { display: none; }
+  .pv .sendbox { display: none; }               /* la barre .bar fait le travail */
+  .pv-body { padding: 0 12px; }
+  a.skip.cols { display: none; }
+}
+
+/* Sommaire (ses styles ne servent qu'à partir de 1 200 px) */
+.rail h2 { display: block; margin: 0 0 6px; font-size: 15px; color: var(--mut); }
+.rail a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px;
+  border-radius: var(--r-champ); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none;
+}
+.rail a:hover { background: var(--accs); color: var(--acci); }
+
+/* Cibles d'ancres : ne pas passer sous la barre du haut collante. */
+section[id], .pv { scroll-margin-top: 84px; }
+
+/* ───────── Tablette : 768 à 1 199 px ───────── */
+
+@media (min-width: 768px) {
+  body { background: var(--bg); }
+  .app { max-width: none; }
+  .app[data-ecran='editeur']:has(.bar:not(.demo)) { padding-bottom: 0; }   /* .bar masquée : pas de réserve */
+  main.page { max-width: 720px; margin: 0 auto; }
+
+  .top { padding: 8px 16px; }
+  .mainnav { display: flex; margin-left: 8px; }
+  .top:has(.mainnav) .brand { flex: none; }
+
+  .tabs.mode { display: none; }                 /* plus d'onglets Éditer / Aperçu */
+  .bar:not(.demo) { display: none; }            /* remplacée par .sendbox */
+
+  .layout {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start;
+    width: 100%; max-width: 1480px; margin: 0 auto; padding: 0 16px 12px;
+  }
+  .layout > .span { grid-column: 1 / -1; }
+  .layout .sec,
+  .layout details.card { margin-left: 0; margin-right: 0; }
+
+  /* Colonne d'aperçu collante : le corps défile à l'intérieur, l'envoi reste toujours visible. */
+  .pv {
+    position: sticky; top: var(--haut-barre); margin-top: 12px;
+    display: flex; flex-direction: column;
+    max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px);
+    overflow: hidden;
+    background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-carte);
+  }
+  .pv-body { flex: 1 1 auto; min-height: 0; padding: 14px; overflow: auto; }
+  .pv-body:focus-visible { outline-offset: -3px; }
+  .pv-body .dc { margin: 10px 0; }
+  .pv-body .note { margin: 10px 0 0; }
+  .pv-body h2 { margin: 0 0 8px; }
+  .pv .sendbox { display: block; }
+}
+
+/* ───────── Ordinateur : 1 200 px et plus ───────── */
+
+@media (min-width: 1200px) {
+  .top { padding: 8px 24px; gap: 6px; }
+  .brand { font-size: 18px; }
+  .mainnav { gap: 4px; margin-left: 6px; }
+  .mainnav a { font-size: 15px; }
+  .mainnav .lab { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+
+  .layout { gap: 0 20px; padding: 0 24px 12px; }
+  .layout.has-rail { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); }
+  .layout.has-rail > .rail {
+    display: block; position: sticky; top: var(--haut-barre); margin-top: 12px;
+    max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px); overflow-y: auto;
+  }
+}

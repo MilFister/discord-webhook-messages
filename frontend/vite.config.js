@@ -16,5 +16,6 @@ export default defineConfig({
     assetsDir: 'assets',
     sourcemap: false,
   },
+  test: { environment: 'happy-dom', include: ['tests/unit/**/*.test.js'], globals: false },
   server: { proxy: { '/api': 'http://127.0.0.1:8000' } }, // dev : php -S sur le port 8000
 })

@@ -1,113 +1,88 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BarreHaute from './components/BarreHaute.vue'
+import EditeurMessage from './components/EditeurMessage.vue'
+import EnvoiMessage from './components/EnvoiMessage.vue'
+import { remplacer, route } from './state/route.js'
+import { demarrerVerification, raison } from './state/webhook.js'
 
 const version = __APP_VERSION__
 const API_ETAT = 'api/index.php?route=etat'
 
-const choix = ref(window.dwmTheme ? window.dwmTheme.get() : 'auto')
-const themes = [
-  { id: 'auto', symbole: '◐', nom: 'Automatique' },
-  { id: 'light', symbole: '☀', nom: 'Clair' },
-  { id: 'dark', symbole: '☾', nom: 'Sombre' },
-]
-function choisir(id) {
-  choix.value = id
-  if (window.dwmTheme) window.dwmTheme.set(id)
+// Bandeau d'installation (hérité de la v0.1) : seulement si l'API dit « non installé ».
+// Une erreur de l'API ne bloque jamais l'éditeur : on n'affiche rien.
+const nonInstalle = ref(false)
+
+// Écran affiché : #/envoi seulement si le message est prêt (sinon retour à l'éditeur).
+const ecran = computed(() => (route.value === 'envoi' && !raison.value ? 'envoi' : 'editeur'))
+watch(
+  [route, raison],
+  () => {
+    if (route.value === 'envoi' && raison.value) remplacer('editeur')
+  },
+  { immediate: true },
+)
+watch(ecran, (e, avant) => {
+  if (e === 'envoi') {
+    window.scrollTo?.(0, 0)
+    nextTick(() => donnerFocus(document.querySelector('header h1')))
+  } else if (avant === 'envoi') {
+    // Retour à l'éditeur : le focus ne doit pas retomber sur <body>.
+    window.scrollTo?.(0, 0)
+    nextTick(() => donnerFocus(document.querySelector('main h1.vh')))
+  }
+})
+
+function donnerFocus(el) {
+  if (!el) return
+  el.setAttribute('tabindex', '-1')
+  el.focus()
 }
 
-// Chargement : 'attente' | 'ok' | 'erreur'
-const statut = ref('attente')
-const etat = ref(null)
-async function charger() {
-  statut.value = 'attente'
+let arreterVerification = null
+onMounted(async () => {
+  arreterVerification = demarrerVerification()
   try {
     const rep = await fetch(API_ETAT, { headers: { Accept: 'application/json' } })
     const json = await rep.json()
-    if (!rep.ok || !json || !json.ok || !json.data) throw new Error('réponse inattendue')
-    etat.value = json.data
-    statut.value = 'ok'
+    nonInstalle.value = !!(rep.ok && json && json.ok && json.data && json.data.installed === false)
   } catch (e) {
-    etat.value = null
-    statut.value = 'erreur'
+    nonInstalle.value = false
   }
-}
-onMounted(charger)
+})
 
-const libelleBase = {
-  ok: ['Joignable', true],
-  unreachable: ['Injoignable', false],
-  not_configured: ['Non configurée', false],
+onBeforeUnmount(() => arreterVerification && arreterVerification())
+
+function eviter(e, id) {
+  e.preventDefault()
+  const cible = document.getElementById(id)
+  if (!cible) return
+  cible.setAttribute('tabindex', '-1')
+  cible.focus()
 }
 </script>
 
 <template>
-  <div class="app">
-    <header class="top">
-      <div class="brand">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-          <rect class="logo-bg" width="34" height="34" rx="11" />
-          <path class="logo-fg" d="M8 17 27 8l-5 19-5.5-6.7z" />
-          <path class="logo-ln" d="M16.5 20.3 27 8" />
-        </svg>
-        <span>Discord Webhook <i>Messages</i></span>
+  <div class="app" :data-ecran="ecran">
+    <template v-if="ecran === 'editeur'">
+      <a class="skip cols" href="#editeur" @click="eviter($event, 'editeur')">Aller à l’éditeur</a>
+      <a class="skip cols" href="#apercu" @click="eviter($event, 'apercu')">Aller à l’aperçu et à l’envoi</a>
+    </template>
+    <BarreHaute :sous-titre="ecran === 'envoi' ? 'Envoyer le message' : ''" />
+    <main v-show="ecran === 'editeur'">
+      <h1 class="vh">Éditeur de message</h1>
+      <div v-if="nonInstalle" class="note in" role="note">
+        <span aria-hidden="true">ℹ</span>
+        <span>
+          Le site n’est pas encore installé.
+          <a class="link" href="install.php">Lancer l’installation</a>
+        </span>
       </div>
-      <fieldset class="theme">
-        <legend class="vh">Thème du site</legend>
-        <label v-for="t in themes" :key="t.id">
-          <input type="radio" name="theme" :value="t.id" :checked="choix === t.id" @change="choisir(t.id)" />
-          <span aria-hidden="true">{{ t.symbole }}</span>
-          <span class="vh">Thème {{ t.nom.toLowerCase() }}</span>
-        </label>
-      </fieldset>
-    </header>
-
-    <main>
-      <section class="sec">
-        <h1>Bienvenue</h1>
-        <p>Composez des messages Discord et envoyez-les par webhook, directement depuis votre navigateur.</p>
-        <div class="note in" role="note">
-          <span aria-hidden="true">ℹ</span>
-          <span><b>Version de test v{{ version }}.</b> Cette page prouve seulement que l’installation fonctionne. L’éditeur de messages arrive dans les prochaines versions.</span>
-        </div>
-      </section>
-
-      <section class="sec" aria-labelledby="titre-etat">
-        <h2 id="titre-etat">État du site</h2>
-        <div aria-live="polite">
-          <p v-if="statut === 'attente'" class="hint">Vérification en cours…</p>
-
-          <template v-else-if="statut === 'ok'">
-            <ul class="etat">
-              <li><span class="k">Version</span><span>{{ etat.version }}</span></li>
-              <li>
-                <span class="k">Installation</span>
-                <span v-if="etat.installed" class="good">✔ Faite</span>
-                <span v-else>
-                  <span class="badv">✖ Pas encore faite</span>
-                  — <a class="link" href="install.php">Lancer l’installation</a>
-                </span>
-              </li>
-              <li>
-                <span class="k">Base de données</span>
-                <span :class="(libelleBase[etat.database] || [])[1] ? 'good' : 'badv'">
-                  {{ (libelleBase[etat.database] || [])[1] ? '✔' : '✖' }}
-                  {{ (libelleBase[etat.database] || ['État inconnu'])[0] }}
-                </span>
-              </li>
-            </ul>
-          </template>
-
-          <div v-else class="note er" role="alert">
-            <span aria-hidden="true">✖</span>
-            <span>
-              Impossible de joindre le serveur du site (erreur réseau ou réponse invalide).
-              <button type="button" class="btn" @click="charger">Réessayer</button>
-            </span>
-          </div>
-        </div>
-      </section>
+      <EditeurMessage />
     </main>
-
+    <main v-if="ecran === 'envoi'">
+      <EnvoiMessage />
+    </main>
     <footer class="foot">
       Service non affilié à Discord · Réservé aux 15 ans et plus<br />
       <span class="ver">Version {{ version }}</span>

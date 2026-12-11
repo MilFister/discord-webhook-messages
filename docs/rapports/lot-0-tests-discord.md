@@ -10,6 +10,12 @@ Justification : Discord répond aux requêtes préliminaires (OPTIONS) et aux re
 
 Décision provisoire : si le test avec un vrai webhook échoue, le plan B s'active pour l'envoi, la lecture et la modification ensemble (la page de test est décrite plus bas).
 
+## Mise à jour du 11 décembre 2026 : envoi confirmé
+
+MilFister a répondu « Maquettes OK et envoi OK » : l'**envoi réel vers un vrai webhook Discord fonctionne** depuis le navigateur. **Le plan B (envoi par le serveur PHP) n'est pas nécessaire.** La « décision provisoire » ci-dessus ne s'applique plus pour l'envoi.
+
+Les autres opérations (lecture, modification, fil, fichier, image d'une pièce jointe) n'ont pas été citées dans sa réponse : elles restent « À confirmer » dans le tableau ci-dessous, à vérifier avec un vrai webhook aux lots 4 (fichiers) et 6 (lecture et modification).
+
 ## Ce qui a été vérifié
 
 `tests/navigateur/verifier-cors.sh`, lancé depuis l'atelier (réseau disponible), origine simulée `https://exemple.fr`, webhook **factice** (identifiant et jeton bidons). Les codes 404 sont normaux : le webhook n'existe pas.
@@ -40,7 +46,7 @@ La page de test fonctionne donc à l'identique ouverte d'un double-clic depuis u
 
 | Opération | Statut | Détail |
 |---|---|---|
-| **Envoi** (POST `?wait=true`, JSON) | **À confirmer** | CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook (identifiant du message). |
+| **Envoi** (POST `?wait=true`, JSON) | **Confirmé** (11 décembre 2026, par MilFister) | CORS autorisé par Discord ; envoi réel réussi vers un vrai webhook. Plan B inutile. |
 | **Envoi avec fichier** (multipart) | **À confirmer** | Un multipart avec `payload_json` et `files[0]` n'exige pas d'en-tête de plus que `Content-Type`, mais seul un vrai envoi le prouve. |
 | **Lecture** (GET `/messages/{id}`) | **À confirmer** | CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook. |
 | **Modification** (PATCH `/messages/{id}`) | **À confirmer** | CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook. Ne conserve les pièces jointes que si on ne les mentionne pas : à vérifier à l'étape 5. |

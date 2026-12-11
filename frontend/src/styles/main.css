@@ -1,88 +1,11 @@
-/* Identité des maquettes : deux thèmes par variables CSS, polices système (aucune ressource tierce). */
-:root {
-  --bg: #f7f3ec; --sf: #ffffff; --sf2: #efe9dd; --ink: #211d2b; --mut: #5e586b;
-  --line: #ddd5c7; --bd: #8a8294; --acc: #c8421c; --onacc: #ffffff; --accs: #fce6dd; --acci: #8e2a0b;
-  --ok: #17653a; --oks: #dff3e5; --oki: #0e4a28; --bad: #b3261e; --bads: #fce7e4; --badi: #7a1710;
-  --foc: #1d5fd1;
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  --bg: #16131d; --sf: #201c2a; --sf2: #120f18; --ink: #f3eff8; --mut: #b5aec4;
-  --line: #3a3449; --bd: #7d7690; --acc: #ff8a5c; --onacc: #1b1010; --accs: #3b2420; --acci: #ffb594;
-  --ok: #5fd08a; --oks: #17301f; --oki: #a8ebc1; --bad: #ff8a80; --bads: #3a1b1b; --badi: #ffc2bc;
-  --foc: #7db0ff;
-  color-scheme: dark;
-}
-/* Sans JavaScript : le système décide. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --bg: #16131d; --sf: #201c2a; --sf2: #120f18; --ink: #f3eff8; --mut: #b5aec4;
-    --line: #3a3449; --bd: #7d7690; --acc: #ff8a5c; --onacc: #1b1010; --accs: #3b2420; --acci: #ffb594;
-    --ok: #5fd08a; --oks: #17301f; --oki: #a8ebc1; --bad: #ff8a80; --bads: #3a1b1b; --badi: #ffc2bc;
-    --foc: #7db0ff;
-    color-scheme: dark;
-  }
-}
-
-* { box-sizing: border-box; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
-h1, h2, .brand { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; }
-:focus-visible, label:has(input:focus-visible) { outline: 3px solid var(--foc); outline-offset: 2px; }
-.vh {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
-}
-
-.app { min-height: 100vh; display: flex; flex-direction: column; max-width: 760px; margin: 0 auto; }
-.top {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px;
-  background: var(--sf); border-bottom: 1px solid var(--line);
-}
-.brand {
-  flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px;
-  font-weight: 800; font-size: 20px; line-height: 1.1; color: var(--ink);
-}
-.brand i { color: var(--acc); }
-.brand svg { flex: none; }
-.brand .logo-bg { fill: var(--acc); }
-.brand .logo-fg { fill: var(--onacc); }
-.brand .logo-ln { stroke: var(--acc); stroke-width: 1.8; fill: none; }
-
-.theme { display: flex; background: var(--sf2); border-radius: 14px; padding: 2px; border: 0; margin: 0; min-width: 0; }
-.theme label {
-  position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-  border-radius: 12px; font-size: 19px; color: var(--mut); cursor: pointer;
-}
-.theme label:has(input:checked) { background: var(--sf); color: var(--ink); box-shadow: inset 0 0 0 2px var(--acc); }
-.theme input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-
-main { flex: 1; padding: 8px; }
-.sec { margin: 12px 4px; background: var(--sf); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
-h1 { font-size: 24px; line-height: 1.2; margin: 0 0 8px; }
-h2 { font-size: 18px; line-height: 1.2; margin: 0 0 10px; }
-p { margin: 0 0 8px; }
-.hint { font-size: 14px; color: var(--mut); }
-
-.note { border-radius: 14px; padding: 10px 12px; font-size: 15px; display: flex; gap: 10px; margin: 10px 0 0; }
-.in { background: var(--accs); color: var(--acci); }
-.ok { background: var(--oks); color: var(--oki); }
-.er { background: var(--bads); color: var(--badi); }
-
-.etat { list-style: none; margin: 0; padding: 0; }
-.etat li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-.etat li:first-child { border-top: 0; }
-.etat .k { font-weight: 600; min-width: 11em; }
-.etat .good { color: var(--ok); font-weight: 700; }
-.etat .badv { color: var(--bad); font-weight: 700; }
-.btn {
-  min-height: 44px; min-width: 44px; padding: 0 14px; border: 1.5px solid var(--bd); border-radius: 14px;
-  background: var(--sf); color: var(--ink); font: inherit; font-weight: 700;
-  display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer;
-}
-.link { color: var(--acci); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
-
-.foot { padding: 14px 12px 20px; text-align: center; font-size: 14px; color: var(--mut); }
-.ver { font-size: 12px; }
+/*
+ * Feuille de style de l'application : la charte de docs/maquettes/charte.md, en CSS natif (aucune dépendance).
+ * Ordre : variables et thèmes → base → composants → mise en page → aperçu Discord.
+ * Page de démonstration (développement seulement) : frontend/demo-styles.html.
+ */
+@import './variables.css';
+@import './base.css';
+@import './composants.css';
+@import './mise-en-page.css';
+@import './apercu-discord.css';
+@import './editeur.css';

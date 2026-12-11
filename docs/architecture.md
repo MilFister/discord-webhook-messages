@@ -247,7 +247,7 @@ Comme `emptyOutDir` est à `false`, les anciens fichiers à empreinte s'accumule
 
 `scripts/clean-public.mjs` supprime **exactement** `../public/index.html` et `../public/assets/`, et rien d'autre. Les fichiers de `frontend/static/` (aujourd'hui `theme-init.js` seul) ne sont pas supprimés par ce nettoyage : Vite les recopie, en écrasant l'ancienne version, à chaque build (`frontend/static/theme-init.js` → `public/theme-init.js`).
 
-Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest et happy-dom au moment de l'installation, figées par `package-lock.json`. Node 20 ou plus sur le poste de build. Licences MIT uniquement à ce stade.
+Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest et happy-dom au moment de l'installation, figées par `package-lock.json`. Node 20 ou plus sur le poste de build. Licences permissives uniquement : MIT pour les dépendances livrées (vue) ; pour les outils de développement et de test, qui ne partent pas chez l'hébergeur, MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0 (lightningcss, outil de build de Vite, sans modification) et BlueOak-1.0.0 (glob, minimatch, forcés par overrides pour corriger des vulnérabilités).
 
 ### 5.4 Thème sans flash, compatible CSP
 
@@ -615,12 +615,21 @@ worker-src 'self'
 - **Ce qui part chez l'hébergeur** : `public/`, `src/`, `config/config.example.php`, `database/`, `vendor/` (installé par `composer install --no-dev --optimize-autoloader`), `storage/.gitkeep`, `VERSION`, `composer.json`, `composer.lock`, `.htaccess`.
 - **Ce qui ne part jamais** : `docs/`, `tests/`, `frontend/`, `node_modules/`, fichiers cachés du dépôt (`.git`, `.editorconfig`…). `.gitattributes` les marque `export-ignore` pour `git archive`.
 - **Jamais touchés par une livraison** : `storage/` (verrou, journaux), `public/uploads/`, `config/config.local.php`. Une livraison ajoute et remplace des fichiers ; elle n'efface pas ces emplacements.
-- **Archives pour MilFister** (à partir de v0.2) : `discord-webhook-messages-vX.Y.Z.zip` pour une première installation ; `…-vX.Y.Z-maj.zip` pour une mise à jour, **sans `public/install.php`** (N3). Le schéma se met à jour tout seul (§7.3). Le mode d'emploi conseille un export phpMyAdmin avant chaque mise à jour.
+- **Archives pour MilFister** (à partir de v0.2) : `discord-webhook-messages-vX.Y.Z.zip` pour une première installation ; `…-vX.Y.Z-mise-a-jour.zip` pour une mise à jour, **sans `public/install.php`** (N3). Le schéma se met à jour tout seul (§7.3). Le mode d'emploi conseille un export phpMyAdmin avant chaque mise à jour.
+- **Ordre de livraison d'un lot** (à suivre tel quel, sans le modifier ; les empreintes changent à chaque construction, donc tout ce qui cite des chiffres vient **après** les archives) :
+  1. **Dernières corrections de code** (et leurs tests), enregistrées dans git.
+  2. **Compilation de l'interface** (`cd frontend && npm ci && npm run build`), `public/` enregistré dans git.
+  3. **Tous les tests** : `php tests/run.php` et `cd frontend && npm test`. On note les chiffres réels.
+  4. **Archives ZIP et empreintes** : `bash scripts/construire-archive.sh` (c'est la dernière étape qui touche au code ou aux archives).
+  5. **Point d'avancement et guide de test** : `docs/avancement/lot-N.md` et `docs/livraisons/vX.Y-guide-de-test.md`, avec les chiffres des étapes 3 et 4.
+  6. **Contrôle final** : `bash scripts/controle-livraison.sh docs/avancement/lot-N.md`. Il compare le document aux archives réelles : empreintes, fichiers compilés présents dans les deux ZIP, nombre de tests, dépôt propre. S'il échoue, on corrige le document (ou on reprend à l'étape 1 si le code a bougé), on enregistre, et on **relance le contrôle**. Un lot n'est livré que si ce contrôle réussit.
 - **Fichiers des visiteurs** : aucun en V1 (ils partent directement vers Discord). Si un lot en a un jour besoin : `storage/` (hors web), ou `public/uploads/` avec un `.htaccess` qui désactive PHP (`RemoveHandler .php .phtml` + `php_flag engine off`).
 
 ---
 
 ## 12. Plan B : relais PHP vers Discord (emplacement seulement)
+
+**Décision du 11 décembre 2026 : le plan B est inutile.** MilFister a confirmé l'envoi réel vers un vrai webhook Discord ; l'envoi reste direct du navigateur vers Discord (voir `docs/maquettes/validation.md`). Ce qui suit reste une description de l'emplacement prévu, au cas où Discord changerait ses règles.
 
 **Rien n'est implémenté au lot 0.** Le plan B n'est activé que si la page de test du lot 0 (§13) montre que Discord refuse l'envoi, la lecture ou la modification depuis un navigateur. Envoi, lecture et modification basculent alors **ensemble** (faisabilité, M1).
 

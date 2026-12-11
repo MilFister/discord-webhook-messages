@@ -8,7 +8,7 @@
  * Marquage minimal :
  *   .dc > .msg > .av + .mb > (.who > b + .bdg + .ts) + .tx (corps) [+ .em embeds, .fi fichier]
  * Police : celle du site (jamais celle de Discord), aucun logo de Discord.
- * Les styles du texte mis en forme (.tx) acceptent les éléments HTML (b, i, u, s, h1…h3, ul, ol,
+ * Les styles du texte mis en forme (.tx) acceptent les éléments HTML (b, i, u, s, ul, ol,
  * blockquote, code, pre, a) comme les classes des maquettes (.h1, .sm, .spo, .lk, .mn, .dt).
  */
 
@@ -59,12 +59,12 @@
 .dc .tx u { text-decoration: underline; }
 .dc .tx s, .dc .tx del { text-decoration: line-through; }
 
-.dc .tx h1, .dc .tx h2, .dc .tx h3, .dc .tx .h1 {
+.dc .tx .h1, .dc .tx .h2, .dc .tx .h3 {
   margin: 4px 0; font-family: inherit; font-weight: 700; line-height: 1.25; color: var(--d-nm);
 }
-.dc .tx h1, .dc .tx .h1 { font-size: 20px; }
-.dc .tx h2 { font-size: 18px; }
-.dc .tx h3 { font-size: 16px; }
+.dc .tx .h1 { font-size: 20px; }
+.dc .tx .h2 { font-size: 18px; }
+.dc .tx .h3 { font-size: 16px; }
 
 /* Petit texte (-#). */
 .dc .tx .sm, .dc .tx small { display: block; margin: 4px 0; font-size: 13px; color: var(--d-mu); }

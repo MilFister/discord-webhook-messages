@@ -64,7 +64,7 @@ export function rendreBlocs(blocs) {
   return blocs.map((b) => {
     switch (b.type) {
       case 'titre':
-        return h('h' + b.niveau, rendreLigne(b.enfants))
+        return h('div', { class: 'h' + b.niveau }, rendreLigne(b.enfants))
       case 'petit':
         return h('small', { class: 'sm' }, rendreLigne(b.enfants))
       case 'liste':

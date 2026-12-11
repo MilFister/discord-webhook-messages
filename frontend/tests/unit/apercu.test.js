@@ -30,7 +30,10 @@ describe('aperçu Discord', () => {
   it('se met à jour à chaque frappe et garde la mention indicative', async () => {
     const w = mount(ApercuDiscord, { props: { texte: 'a' } })
     await w.setProps({ texte: '# titre' })
-    expect(w.find('.tx h1').text()).toBe('titre')
+    expect(w.find('.tx .h1').text()).toBe('titre')
+    await w.setProps({ texte: '# a\n## b\n### c' })
+    expect(w.findAll('.h1, .h2, .h3')).toHaveLength(3)
+    expect(w.element.querySelectorAll('.dc h1, .dc h2, .dc h3, h1, h2, h3')).toHaveLength(0)
     expect(w.text()).toContain('Aperçu indicatif : le rendu réel sur Discord peut légèrement varier')
   })
 

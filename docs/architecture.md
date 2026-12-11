@@ -247,7 +247,7 @@ Comme `emptyOutDir` est à `false`, les anciens fichiers à empreinte s'accumule
 
 `scripts/clean-public.mjs` supprime **exactement** `../public/index.html` et `../public/assets/`, et rien d'autre. Les fichiers de `frontend/static/` (aujourd'hui `theme-init.js` seul) ne sont pas supprimés par ce nettoyage : Vite les recopie, en écrasant l'ancienne version, à chaque build (`frontend/static/theme-init.js` → `public/theme-init.js`).
 
-Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest et happy-dom au moment de l'installation, figées par `package-lock.json`. Node 20 ou plus sur le poste de build. Licences MIT uniquement à ce stade.
+Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest et happy-dom au moment de l'installation, figées par `package-lock.json`. Node 20 ou plus sur le poste de build. Licences permissives uniquement : MIT pour les dépendances livrées (vue) ; pour les outils de développement et de test, qui ne partent pas chez l'hébergeur, MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0 (lightningcss, outil de build de Vite, sans modification) et BlueOak-1.0.0 (glob, minimatch, forcés par overrides pour corriger des vulnérabilités).
 
 ### 5.4 Thème sans flash, compatible CSP
 

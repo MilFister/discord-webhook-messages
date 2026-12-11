@@ -19,7 +19,7 @@
 ### Tests automatiques (résultats réels)
 
 - **Site (PHP 8.5.4)** : 31 réussis, 0 échec, 2 ignorés. Les deux ignorés rejouent le schéma sur une vraie base : l'atelier n'a pas de base de données.
-- **Interface (tests automatiques)** : 153 réussis, 0 échec, 0 ignoré (9 fichiers de tests).
+- **Interface (tests automatiques)** : 163 réussis, 0 échec, 0 ignoré (10 fichiers de tests).
 
 ### Contrôles avant livraison
 
@@ -31,14 +31,14 @@
 
 ### Pied de page et barre collante
 
-La réserve de place de la barre `.bar` est sur `.app` (après `.foot`), 190 px + `env(safe-area-inset-bottom)`. Contrôle manuel : à 320 px et 767 px, faire défiler jusqu'en bas de l'éditeur et de `#/envoi` (avec l'explication `.why` sur deux lignes) : « Service non affilié… » et « Version » restent lisibles au-dessus de la barre ; à partir de 768 px sur l'éditeur, aucune marge en trop ; aucun défilement horizontal de 320 à 1 440 px.
+Sur téléphone, le bas de page (mention « Service non affilié… » et numéro de version) reste lisible au-dessus de la barre d'envoi, sur l'éditeur comme sur l'écran d'envoi. Sur tablette et ordinateur, l'éditeur n'a pas de marge en trop en bas. Cette place réservée est prévue dans la feuille de style et couverte par un test automatique. Le contrôle visuel dans un vrai navigateur (de 320 à 1 440 px de large, sans défilement horizontal) n'a pas pu être fait dans l'atelier : il figure plus bas dans « Pas pu être vérifié ».
 
 ### Pas pu être vérifié
 
 - **L'envoi réel vers Discord** : pas de webhook de test dans l'atelier. Les envois sont testés avec un Discord simulé.
 - **L'installation et la mise à jour sur un vrai compte o2switch.**
 - **Les deux tests sur vraie base de données** (voir plus haut).
-- **Le rendu sur un vrai téléphone.**
+- **Le rendu sur un vrai téléphone**, et le contrôle visuel du bas de page au-dessus de la barre d'envoi (de 320 à 1 440 px de large) : aucun navigateur n'a été utilisé pour le voir.
 
 ## Ce qui reste
 
@@ -65,9 +65,9 @@ MilForge t'envoie ces fichiers :
 
 - Installation complète : `discord-webhook-messages-v0.2.0.zip`
   - empreinte : `discord-webhook-messages-v0.2.0.zip.sha256`
-  - `7664829c49164aa55ac0ade364524b0c645a5a9225a4ff8a3e62003bd390ac9e`
+  - `4cc2eac8197d19973208bba05f5456d834b1c53092b3546a7baf899ec7bb72fc`
 - Mise à jour depuis la v0.1 : `discord-webhook-messages-v0.2.0-mise-a-jour.zip`
   - empreinte : `discord-webhook-messages-v0.2.0-mise-a-jour.zip.sha256`
-  - `f10e0984d2aff105a02b030cd45ea35bb33c2a1acda848734fb4446b54d85377`
+  - `89530fb001a1b09794ec773d266a55a01c57f89df9c78af87c114baf6dc64f12`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.1 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

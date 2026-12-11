@@ -1,9 +1,9 @@
-# Installer Discord Webhook Messages (v0.3)
+# Installer Discord Webhook Messages (v0.2)
 
 Durée : **moins de 15 minutes**, si ton sous-domaine existe déjà et que son HTTPS est actif.
 Tu n'as rien à installer sur ton ordinateur ni sur ton téléphone : tout se fait dans cPanel et dans le navigateur.
 
-**Ce qu'il te faut** : l'accès à cPanel (o2switch), le fichier `discord-webhook-messages-v0.3.0.zip`.
+**Ce qu'il te faut** : l'accès à cPanel (o2switch), le fichier `discord-webhook-messages-v0.2.0.zip`.
 
 ---
 
@@ -33,7 +33,7 @@ Dans cPanel, **« Gestionnaire de fichiers »** :
 1. Va dans le dossier voulu :
    - montage recommandé : à côté de `public_html`, crée le dossier **`webhook`** et ouvre-le ;
    - montage de repli : ouvre le dossier racine du sous-domaine (ex. `public_html/test`).
-2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v0.3.0.zip`.
+2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v0.2.0.zip`.
 3. Reviens au gestionnaire, clique-droit sur le ZIP > **Extraire** (« Extract »), puis valide.
 4. Vérifie que tu vois bien `public`, `src`, `config`, `database`, `storage`, `vendor`.
 5. Supprime le fichier ZIP (il n'est plus utile).
@@ -54,7 +54,7 @@ Dans cPanel, **« Statut du certificat SSL/TLS »** : choisis ton sous-domaine, 
    4. **Clé de chiffrement et configuration** : générées et écrites pour toi (`config/config.local.php`). Un auto-test vérifie que ce fichier n'est pas lisible depuis Internet.
    5. **Pages légales** : ton nom ou pseudonyme d'éditeur et une adresse de contact.
    6. **Verrouillage** : l'installeur se bloque tout seul.
-3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 0.3.0 »** en bas de page. La page d'accueil n'affiche plus l'état de la base ; pour la vérifier, ouvre `api/index.php?route=etat` à la suite de l'adresse du site.
+3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 0.2.0 »** en bas de page. La page d'accueil n'affiche plus l'état de la base ; pour la vérifier, ouvre `api/index.php?route=etat` à la suite de l'adresse du site.
 
 ## 6. Supprimer install.php
 
@@ -62,14 +62,14 @@ Dans le gestionnaire de fichiers, ouvre `public/` (montage de repli : `public/` 
 
 ---
 
-## Mettre à jour depuis la v0.1 ou la v0.2
+## Mettre à jour depuis la v0.1
 
-Tu as déjà installé la v0.1 ou la v0.2 ? Pas besoin de tout refaire : la v0.3 ajoute les embeds et l'aperçu fidèle, sans toucher à la base de données.
+Tu as déjà installé la v0.1 ? Pas besoin de tout refaire.
 
-1. Téléverse `discord-webhook-messages-v0.3.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
+1. Téléverse `discord-webhook-messages-v0.2.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
 2. **Ne relance pas `install.php`** : cette archive ne le contient pas.
 3. Ta configuration et tes données sont conservées.
-4. Recharge la page d'accueil (si l'ancien écran reste affiché, actualise sans le cache : le navigateur peut garder l'ancienne version un moment). Tu dois voir **Version 0.3.0** en bas de page et, dans l'éditeur, une section **« 4. Embeds »**.
+4. Recharge la page d'accueil : tu dois voir **Version 0.2.0** en bas de page.
 
 ## Mettre à jour plus tard
 

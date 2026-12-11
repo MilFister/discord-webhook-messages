@@ -12,6 +12,7 @@
 - **L'envoi par lien collé** : le navigateur parle directement à Discord. `@everyone` et les autres mentions ne notifient personne.
 - **Le brouillon** : gardé sur l'appareil. Le lien du webhook, lui, n'est volontairement pas gardé.
 - **« Nouveau message »** avec confirmation, et deux colonnes sur tablette et ordinateur.
+- **Les noms accessibles de la barre d'outils** : les boutons H1, H2, H3 et 1. portent maintenant un nom qui commence par leur texte visible (par exemple « H1, titre niveau 1 »), ce qui aide les lecteurs d'écran et la commande vocale. Un test automatique le vérifie.
 - **Version 0.2.0** affichée en bas de page.
 - **Les deux archives v0.2.0**, construites et contrôlées : ni `docs/`, ni `tests/`, ni `frontend/`, ni configuration locale ; pas de `install.php` dans l'archive de mise à jour.
 - **Les documents** : `INSTALLATION.md` (avec « Mettre à jour depuis la v0.1 ») et `docs/livraisons/v0.2-guide-de-test.md`.
@@ -19,7 +20,7 @@
 ### Tests automatiques (résultats réels)
 
 - **Site (PHP 8.5.4)** : 31 réussis, 0 échec, 2 ignorés. Les deux ignorés rejouent le schéma sur une vraie base : l'atelier n'a pas de base de données.
-- **Interface (tests automatiques)** : 184 réussis, 0 échec, 0 ignoré (11 fichiers de tests).
+- **Interface (tests automatiques)** : 185 réussis, 0 échec, 0 ignoré (11 fichiers de tests).
 
 ### Contrôles avant livraison
 
@@ -35,7 +36,7 @@ Sur téléphone, le bas de page (mention « Service non affilié… » et numér
 
 ### Pas pu être vérifié
 
-- **L'envoi réel vers Discord** : pas de webhook de test dans l'atelier. Les envois sont testés avec un Discord simulé.
+- **L'envoi réel vers Discord** : pas de webhook de test dans l'atelier, les envois y sont testés avec un Discord simulé. MilFister a confirmé l'envoi réel le 11 décembre 2026.
 - **L'installation et la mise à jour sur un vrai compte o2switch.**
 - **Les deux tests sur vraie base de données** (voir plus haut).
 - **Le rendu sur un vrai téléphone**, et le contrôle visuel du bas de page au-dessus de la barre d'envoi (de 320 à 1 440 px de large) : aucun navigateur n'a été utilisé pour le voir.
@@ -51,14 +52,11 @@ Sur téléphone, le bas de page (mention « Service non affilié… » et numér
 
 ## Blocages éventuels
 
-- **Maquettes : la grille `docs/maquettes/validation.md` n'est toujours pas remplie.** Elle est attendue. Merci de la remplir et de la renvoyer.
-- Aucun autre blocage.
+- Aucun blocage. Les maquettes ont été validées par MilFister le 11 décembre 2026 (voir `docs/maquettes/validation.md`).
 
 ## Ce que l'on attend de toi
 
 1. **Installer la v0.2 sur le site de test et suivre le guide** `docs/livraisons/v0.2-guide-de-test.md` — *non bloquant.*
-2. **Rappel : tester avec un vrai webhook** — *non bloquant.* Rien dans `docs/` ne montre que ce test a été fait. Le guide v0.2 (lignes 12 à 18) le fait pour toi, dans un salon de test. Dis-nous si l'envoi marche. Sinon, nous ferons passer les envois par notre serveur.
-3. **Remplir la grille des maquettes** (`docs/maquettes/validation.md`).
 
 ## Comment tester la v0.2
 

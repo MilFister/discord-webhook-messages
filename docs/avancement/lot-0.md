@@ -18,12 +18,12 @@ Pas encore vérifié : l'installation sur un vrai compte o2switch.
 
 Testé sans vrai webhook (avec un faux lien). Discord autorise bien les appels depuis un navigateur.
 
-- **Envoi** : accepté côté navigateur ; à confirmer avec un vrai webhook.
-- **Lecture** : accepté côté navigateur ; à confirmer avec un vrai webhook.
-- **Modification** : accepté côté navigateur ; à confirmer avec un vrai webhook.
-- Envoi avec fichier, fil, image jointe dans un embed : à confirmer avec un vrai webhook.
+- **Envoi** : À confirmer. CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook.
+- **Lecture** : À confirmer. CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook.
+- **Modification** : À confirmer. CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook.
+- Envoi avec fichier, fil, image jointe dans un embed : À confirmer (vrai webhook nécessaire).
 
-**Décision** : l'envoi direct par le navigateur est conservé. **Le plan B (relais PHP) n'est pas activé** pour l'instant. Décision provisoire : si ton test avec un vrai webhook échoue, le plan B s'active pour l'envoi, la lecture et la modification ensemble.
+**Décision** : l'envoi direct par le navigateur est conservé. **Le plan B (relais PHP) n'est pas activé** pour l'instant. Décision provisoire : si le test avec un vrai webhook échoue, le plan B s'active pour l'envoi, la lecture et la modification ensemble.
 
 Détails : `docs/rapports/lot-0-tests-discord.md`.
 

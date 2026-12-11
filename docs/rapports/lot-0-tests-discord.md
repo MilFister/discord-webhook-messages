@@ -4,11 +4,11 @@
 
 ## Décision
 
-**Envoi direct par le navigateur conservé. Plan B (relais PHP) non activé pour l'instant.**
+**Décision** : l'envoi direct par le navigateur est conservé. **Le plan B (relais PHP) n'est pas activé** pour l'instant.
 
 Justification : Discord répond aux requêtes préliminaires (OPTIONS) et aux requêtes réelles avec `Access-Control-Allow-Origin` égal à l'origine demandée, et annonce `POST, GET, PUT, PATCH, DELETE` comme méthodes et `Content-Type` comme en-tête autorisé. Il n'y a **aucun refus net** : le plan B n'est donc pas justifié.
 
-Cette décision reste **provisoire** tant que MilFister n'a pas exécuté la page de test avec un vrai webhook (voir plus bas). Si une étape y échoue sans réponse, le plan B s'active pour les trois opérations ensemble.
+Décision provisoire : si le test avec un vrai webhook échoue, le plan B s'active pour l'envoi, la lecture et la modification ensemble (la page de test est décrite plus bas).
 
 ## Ce qui a été vérifié
 
@@ -40,12 +40,12 @@ La page de test fonctionne donc à l'identique ouverte d'un double-clic depuis u
 
 | Opération | Statut | Détail |
 |---|---|---|
-| **Envoi** (POST `?wait=true`, JSON) | **Accepté** côté CORS ; **à confirmer avec un vrai webhook** | Préliminaire et requête réelle autorisés. Reste à voir une réponse 200 avec l'identifiant du message. |
-| **Envoi avec fichier** (multipart) | **À confirmer avec un vrai webhook** | Un multipart avec `payload_json` et `files[0]` n'exige pas d'en-tête de plus que `Content-Type`, mais seul un vrai envoi le prouve. |
-| **Lecture** (GET `/messages/{id}`) | **Accepté** côté CORS ; **à confirmer avec un vrai webhook** | Même remarque. |
-| **Modification** (PATCH `/messages/{id}`) | **Accepté** côté CORS ; **à confirmer avec un vrai webhook** | Ne conserve les pièces jointes que si on ne les mentionne pas : à vérifier à l'étape 5. |
-| **Fil** (`?thread_id=`) | **À confirmer avec un vrai webhook** | Préliminaire accepté ; le comportement réel dépend du fil. |
-| **Image d'embed issue d'une pièce jointe (M3)** | **À confirmer avec un vrai webhook** | On ignore encore si Discord renvoie `attachment://` ou une adresse temporaire. L'étape 5 le dit. |
+| **Envoi** (POST `?wait=true`, JSON) | **À confirmer** | CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook (identifiant du message). |
+| **Envoi avec fichier** (multipart) | **À confirmer** | Un multipart avec `payload_json` et `files[0]` n'exige pas d'en-tête de plus que `Content-Type`, mais seul un vrai envoi le prouve. |
+| **Lecture** (GET `/messages/{id}`) | **À confirmer** | CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook. |
+| **Modification** (PATCH `/messages/{id}`) | **À confirmer** | CORS autorisé par Discord pour le préliminaire et la requête réelle ; reste à voir une réponse 200 avec un vrai webhook. Ne conserve les pièces jointes que si on ne les mentionne pas : à vérifier à l'étape 5. |
+| **Fil** (`?thread_id=`) | **À confirmer** | Préliminaire accepté ; le comportement réel dépend du fil. |
+| **Image d'embed issue d'une pièce jointe (M3)** | **À confirmer** | On ignore encore si Discord renvoie `attachment://` ou une adresse temporaire. L'étape 5 le dit. |
 
 ## Si le plan B devait s'activer (rien n'est implémenté ici)
 

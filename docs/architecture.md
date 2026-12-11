@@ -616,6 +616,13 @@ worker-src 'self'
 - **Ce qui ne part jamais** : `docs/`, `tests/`, `frontend/`, `node_modules/`, fichiers cachés du dépôt (`.git`, `.editorconfig`…). `.gitattributes` les marque `export-ignore` pour `git archive`.
 - **Jamais touchés par une livraison** : `storage/` (verrou, journaux), `public/uploads/`, `config/config.local.php`. Une livraison ajoute et remplace des fichiers ; elle n'efface pas ces emplacements.
 - **Archives pour MilFister** (à partir de v0.2) : `discord-webhook-messages-vX.Y.Z.zip` pour une première installation ; `…-vX.Y.Z-maj.zip` pour une mise à jour, **sans `public/install.php`** (N3). Le schéma se met à jour tout seul (§7.3). Le mode d'emploi conseille un export phpMyAdmin avant chaque mise à jour.
+- **Ordre de livraison d'un lot** (à suivre tel quel, sans le modifier ; les empreintes changent à chaque construction, donc tout ce qui cite des chiffres vient **après** les archives) :
+  1. **Dernières corrections de code** (et leurs tests), enregistrées dans git.
+  2. **Compilation de l'interface** (`cd frontend && npm ci && npm run build`), `public/` enregistré dans git.
+  3. **Tous les tests** : `php tests/run.php` et `cd frontend && npm test`. On note les chiffres réels.
+  4. **Archives ZIP et empreintes** : `bash scripts/construire-archive.sh` (c'est la dernière étape qui touche au code ou aux archives).
+  5. **Point d'avancement et guide de test** : `docs/avancement/lot-N.md` et `docs/livraisons/vX.Y-guide-de-test.md`, avec les chiffres des étapes 3 et 4.
+  6. **Contrôle final** : `bash scripts/controle-livraison.sh docs/avancement/lot-N.md`. Il compare le document aux archives réelles : empreintes, fichiers compilés présents dans les deux ZIP, nombre de tests, dépôt propre. S'il échoue, on corrige le document (ou on reprend à l'étape 1 si le code a bougé), on enregistre, et on **relance le contrôle**. Un lot n'est livré que si ce contrôle réussit.
 - **Fichiers des visiteurs** : aucun en V1 (ils partent directement vers Discord). Si un lot en a un jour besoin : `storage/` (hors web), ou `public/uploads/` avec un `.htaccess` qui désactive PHP (`RemoveHandler .php .phtml` + `php_flag engine off`).
 
 ---

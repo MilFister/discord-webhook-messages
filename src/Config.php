@@ -8,8 +8,9 @@ namespace App;
  * Configuration de l'application (docs/architecture.md, § 3).
  *
  * Bloc « db » : si DB_NAME est définie et non vide dans l'environnement, tout le bloc
- * vient de l'environnement ; sinon, de config/config.local.php ; sinon la base est
- * « non configurée ». On ne mélange jamais les deux sources.
+ * vient de l'environnement (« non configurée » si DB_USER manque, sans jamais lire le
+ * fichier) ; sinon, de config/config.local.php ; sinon la base est « non configurée ».
+ * On ne mélange jamais les deux sources.
  */
 final class Config
 {
@@ -28,10 +29,11 @@ final class Config
     {
         $local = self::readLocalFile($root);
 
-        $db = self::dbFromEnvironment();
-        if ($db === null) {
-            $db = self::dbFromArray($local['db'] ?? null);
-        }
+        // DB_NAME non vide : l'environnement fait seul foi, même incomplet (pas de repli sur le fichier).
+        $envName = getenv('DB_NAME');
+        $db = is_string($envName) && $envName !== ''
+            ? self::dbFromEnvironment()
+            : self::dbFromArray($local['db'] ?? null);
 
         $env = getenv('MILFORGE_BASE_PATH');
         $rawBase = is_string($env) && $env !== ''

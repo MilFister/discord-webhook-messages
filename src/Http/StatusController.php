@@ -52,7 +52,6 @@ final class StatusController
             // Équivalents français (cahier des tâches du socle).
             'installe' => $installed,
             'base' => $labels[$state],
-            'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
         ]);
     }
 }

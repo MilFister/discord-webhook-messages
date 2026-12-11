@@ -33,6 +33,12 @@ return [
         setEnv(['DB_NAME' => 'x']);
         assertTrue(!Config::load(makeTempRoot())->isDatabaseConfigured());
     },
+    'DB_NAME sans DB_USER avec un config.local.php : non configurée, le fichier est ignoré' => function (): void {
+        setEnv(['DB_NAME' => 'x']);
+        $c = Config::load(makeTempRoot(LOCAL_CONFIG));
+        assertTrue(!$c->isDatabaseConfigured());
+        assertSame(null, $c->database());
+    },
     'MILFORGE_BASE_PATH l\'emporte et est normalisé' => function (): void {
         setEnv(['MILFORGE_BASE_PATH' => 'projet']);
         assertSame('/projet/', Config::load(makeTempRoot(LOCAL_CONFIG))->basePath());

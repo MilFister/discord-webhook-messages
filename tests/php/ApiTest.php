@@ -15,7 +15,7 @@ return [
         assertSame('non configurée', $data['data']['base']);
         assertSame('not_configured', $data['data']['database']);
         assertSame(false, $data['data']['installe']);
-        assertSame(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, $data['data']['php']);
+        assertTrue(!array_key_exists('php', $data['data']), 'la version de PHP ne doit pas être exposée');
     },
     'etat : installé si storage/install.lock existe' => function (): void {
         $root = makeTempRoot();

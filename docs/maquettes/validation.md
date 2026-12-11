@@ -2,7 +2,7 @@
 
 *Discord Webhook Messages — lot 1*
 
-Cette grille est à remplir par toi, puis à renvoyer à MilForge. Tu peux la remplir sur ton téléphone : il suffit de remplacer `[ ]` par `[x]` pour cocher une case.
+Cette grille est à remplir par toi, puis à renvoyer à MilForge. Tu peux la remplir sur ton téléphone : mets une croix dans la case, ou réponds simplement en recopiant le nom de l’écran et OK / à revoir.
 
 **Important : sans ta validation, le développement de l'interface ne commence pas.**
 

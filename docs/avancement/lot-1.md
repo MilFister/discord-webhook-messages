@@ -28,7 +28,7 @@
 ## Blocages éventuels
 
 - **Maquettes pas encore validées : bloquant.** Tant que tu ne les as pas validées, le développement de l'interface (lot 2 et suivants) ne commence pas.
-- **Test Discord avec un vrai webhook : toujours en attente depuis le lot 0.** Il ne bloque pas ce lot. Pour l'instant, Discord accepte bien les appels depuis un navigateur, mais l'envoi, la lecture et la modification restent « à confirmer ». L'envoi direct est conservé et le plan B n'est pas activé. S'il échoue avec un vrai webhook, il s'activera.
+- **Test Discord avec un vrai webhook : toujours en attente depuis le lot 0.** Il ne bloque pas ce lot. Pour l'instant, le site peut parler directement à Discord, mais l'envoi, la lecture et la modification restent « à confirmer ». Si ce n'est pas le cas avec ton vrai webhook, nous ferons passer les envois par notre serveur.
 
 ## Ce que l'on attend de toi
 

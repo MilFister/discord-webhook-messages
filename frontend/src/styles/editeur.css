@@ -6,7 +6,7 @@ main > .note { margin: 12px; }
 
 /* Barre d'outils : repères typographiques des boutons B, I, U, S. */
 .tb .tb-b { font-weight: 800; }
-.tb .tb-i { font-style: italic; font-family: var(--font-serif, serif); }
+.tb .tb-i { font-style: italic; font-family: var(--font-titre); }
 .tb .tb-u { text-decoration: underline; }
 .tb .tb-s { text-decoration: line-through; }
 .lien-assistant { display: block; margin: 0 0 8px; }

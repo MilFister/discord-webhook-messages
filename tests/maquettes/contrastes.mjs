@@ -71,6 +71,7 @@ const SITE = [
   ['Contour du bouton principal', 'pb', 'bg', 3, 'Bordure 2 px .pri'],
   ['Remplissage du bouton principal', 'acc', 'bg', 3, 'Fond .pri face à la page'],
   ['Barre de limite', 'ok', 'sf2', 3, 'Remplissage de la jauge .lim .t'],
+  ['Barre de limite dépassée', 'bad', 'sf2', 3, 'Remplissage de la jauge .lim.over .t (tablette et ordinateur)'],
   ['Contour d\'avertissement', 'wbd', 'bg', 3, 'Bordure du bloc .warn (compte, installation)'],
   ['Séparateur décoratif', 'line', 'bg', 0, 'Filets et cartes : décoratif, non soumis au seuil'],
   ['Séparateur décoratif', 'line', 'sf', 0, 'Filets dans une carte : décoratif, non soumis au seuil'],
@@ -133,9 +134,10 @@ propose('Lien Discord clair (appliqué dans apercu-mobile)', '#005FD0', [['--d-b
 propose('Fin du dégradé de l\'avatar (appliquée)', '#B0581A', [['blanc', '#FFFFFF']], 4.5);
 
 // --- Cohérence des variables entre les maquettes ---
-console.log('\n### Cohérence des variables entre les neuf maquettes\n');
+const maquettes = readdirSync(dossier).filter((n) => n.endsWith('.html')).sort();
+console.log(`\n### Cohérence des variables entre les ${maquettes.length} maquettes\n`);
 let ecarts = 0;
-for (const f of readdirSync(dossier).filter((n) => n.endsWith('.html')).sort()) {
+for (const f of maquettes) {
   const h = lire(f);
   const c = bloc(h, ':root');
   const s = bloc(h, ':root:has(#th-dark:checked)');

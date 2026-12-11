@@ -1,0 +1,5 @@
+/* Écran « Éditeur de message » : petits compléments aux composants de la charte (aucune couleur ici). */
+main > .note { margin: 12px; }
+.col-ed .cnt { margin: 4px 0 0; }
+.col-ed .sec > .hint:empty { display: none; }
+.sendbox .hint { margin: 8px 0 0; }

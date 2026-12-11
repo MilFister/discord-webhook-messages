@@ -1,0 +1,38 @@
+<script setup>
+// Barre du haut : logotype + sélecteur de thème, qui s'appuie sur window.dwmTheme (public/theme-init.js).
+// theme-init.js applique le thème avant le CSS et suit le système en direct en mode Automatique.
+import { ref } from 'vue'
+
+const themes = [
+  { id: 'auto', symbole: '◐', nom: 'Automatique' },
+  { id: 'light', symbole: '☀', nom: 'Clair' },
+  { id: 'dark', symbole: '☾', nom: 'Sombre' },
+]
+const choix = ref(window.dwmTheme ? window.dwmTheme.get() : 'auto')
+
+function choisir(id) {
+  choix.value = id
+  if (window.dwmTheme) window.dwmTheme.set(id)
+}
+</script>
+
+<template>
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <rect class="logo-bg" width="34" height="34" rx="11" />
+        <path class="logo-fg" d="M8 17 27 8l-5 19-5.5-6.7z" />
+        <path class="logo-ln" d="M16.5 20.3 27 8" />
+      </svg>
+      <span>Discord Webhook <i>Messages</i></span>
+    </div>
+    <fieldset class="theme">
+      <legend class="vh">Thème du site</legend>
+      <label v-for="t in themes" :key="t.id">
+        <input type="radio" name="theme" :value="t.id" :checked="choix === t.id" @change="choisir(t.id)" />
+        <span aria-hidden="true">{{ t.symbole }}</span>
+        <span class="vh">{{ t.nom }}</span>
+      </label>
+    </fieldset>
+  </header>
+</template>

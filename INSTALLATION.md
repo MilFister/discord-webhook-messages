@@ -1,9 +1,9 @@
-# Installer Discord Webhook Messages (v0.1)
+# Installer Discord Webhook Messages (v0.2)
 
 Durée : **moins de 15 minutes**, si ton sous-domaine existe déjà et que son HTTPS est actif.
 Tu n'as rien à installer sur ton ordinateur ni sur ton téléphone : tout se fait dans cPanel et dans le navigateur.
 
-**Ce qu'il te faut** : l'accès à cPanel (o2switch), le fichier `discord-webhook-messages-v0.1.0.zip`.
+**Ce qu'il te faut** : l'accès à cPanel (o2switch), le fichier `discord-webhook-messages-v0.2.0.zip`.
 
 ---
 
@@ -33,7 +33,7 @@ Dans cPanel, **« Gestionnaire de fichiers »** :
 1. Va dans le dossier voulu :
    - montage recommandé : à côté de `public_html`, crée le dossier **`webhook`** et ouvre-le ;
    - montage de repli : ouvre le dossier racine du sous-domaine (ex. `public_html/test`).
-2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v0.1.0.zip`.
+2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v0.2.0.zip`.
 3. Reviens au gestionnaire, clique-droit sur le ZIP > **Extraire** (« Extract »), puis valide.
 4. Vérifie que tu vois bien `public`, `src`, `config`, `database`, `storage`, `vendor`.
 5. Supprime le fichier ZIP (il n'est plus utile).
@@ -54,13 +54,22 @@ Dans cPanel, **« Statut du certificat SSL/TLS »** : choisis ton sous-domaine, 
    4. **Clé de chiffrement et configuration** : générées et écrites pour toi (`config/config.local.php`). Un auto-test vérifie que ce fichier n'est pas lisible depuis Internet.
    5. **Pages légales** : ton nom ou pseudonyme d'éditeur et une adresse de contact.
    6. **Verrouillage** : l'installeur se bloque tout seul.
-3. À la fin, ouvre la page d'accueil : tu dois voir la version **0.1.0** en bas de page et **« base joignable »**.
+3. À la fin, ouvre la page d'accueil : tu dois voir la version **0.2.0** en bas de page et **« base joignable »**.
 
 ## 6. Supprimer install.php
 
 Dans le gestionnaire de fichiers, ouvre `public/` (montage de repli : `public/` dans le dossier du sous-domaine) et **supprime `install.php`**. Il refuse déjà de se relancer, mais il ne sert plus à rien.
 
 ---
+
+## Mettre à jour depuis la v0.1
+
+Tu as déjà installé la v0.1 ? Pas besoin de tout refaire.
+
+1. Téléverse `discord-webhook-messages-v0.2.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
+2. **Ne relance pas `install.php`** : cette archive ne le contient pas.
+3. Ta configuration et tes données sont conservées.
+4. Recharge la page d'accueil : tu dois voir **Version 0.2.0** en bas de page.
 
 ## Mettre à jour plus tard
 

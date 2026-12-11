@@ -41,8 +41,8 @@ Quand ce document s'écarte de `docs/cadrage/technique.md` (par exemple `backend
 | Base | MariaDB, `utf8mb4`. Schéma unique et rejouable : `database/schema.sql`. Lot 0 : table `settings` seule. |
 | Configuration | `getenv('DB_*')` d'abord, puis `config/config.local.php` (écrit par `install.php`, ignoré par git). Modèle : `config/config.example.php`. |
 | Interface | Vue 3 + Vite, JavaScript, sources dans `frontend/`, compilée dans `public/index.html` + `public/assets/`. **Le résultat compilé est suivi dans git.** |
-| Chemins | **Tout est relatif** : base Vite `./`, appels `api/?route=…`, routage Vue par hash (`#/…`). `MILFORGE_BASE_PATH` seulement pour un chemin absolu indispensable. |
-| API | Point d'entrée unique `public/api/index.php`, route passée en paramètre : `api/?route=etat`. Aucune réécriture d'URL nécessaire. |
+| Chemins | **Tout est relatif** : base Vite `./`, appels `api/index.php?route=…`, routage Vue par hash (`#/…`). `MILFORGE_BASE_PATH` seulement pour un chemin absolu indispensable. |
+| API | Point d'entrée unique `public/api/index.php`, route passée en paramètre : `api/index.php?route=etat`. Aucune réécriture d'URL nécessaire. |
 | Version | Fichier `VERSION` à la racine (`0.1.0`), lu par PHP, injecté dans l'interface au build. |
 | Installeur | `public/install.php`, 6 étapes de la maquette. Verrou : `storage/install.lock` **et** `installed_at` dans `settings`. |
 | Hébergement | Montage (a) recommandé : la racine du (sous-)domaine pointe sur `public/`. Montage (b) de repli : `.htaccess` racine qui renvoie vers `public/` et refuse le reste. |
@@ -64,7 +64,8 @@ Légende : **[suivi]** versionné dans git · **[généré]** produit par `npm r
 │
 ├── public/                         ★ SEULE RACINE WEB
 │   ├── index.html                  [généré] Page de l'application Vue
-│   ├── assets/                     [généré] JS/CSS à empreinte, polices, theme-init.js, favicon
+│   ├── assets/                     [généré] JS/CSS à empreinte, polices, favicon
+│   ├── theme-init.js               [généré] Script anti-flash, copié depuis frontend/static/ (§5.4)
 │   ├── api/
 │   │   └── index.php               [suivi] Point d'entrée unique de l'API (≈ 10 lignes, délègue à src/)
 │   ├── install.php                 [suivi] Installeur (≈ 10 lignes, délègue à src/Install/)
@@ -74,14 +75,13 @@ Légende : **[suivi]** versionné dans git · **[généré]** produit par `npm r
 │
 ├── src/                            Code PHP, espace de noms App\ (PSR-4)
 │   ├── bootstrap.php               Amorçage : APP_ROOT, erreurs, fuseau UTC, autoload (§6.1)
-│   ├── Version.php                 App\Version : lit VERSION
-│   ├── Config.php                  App\Config : ordre de résolution (§3)
+│   ├── Config.php                  App\Config : ordre de résolution (§3), version() lit VERSION
 │   ├── Database.php                App\Database : connexion PDO
 │   ├── SchemaMigrator.php          App\SchemaMigrator : rejoue schema.sql, ensureUpToDate()
 │   ├── Installation.php            App\Installation : état d'installation, table settings
-│   ├── Http/                       Router, JsonResponse, SecurityHeaders
-│   │   └── Controller/             Un contrôleur par domaine : StatusController (route « etat »)…
-│   ├── Install/                    Installer, Requirements, ConfigWriter, ExposureCheck, InstallState
+│   ├── Http/                       Api (routeur, table des routes), JsonResponse, Request,
+│   │                               SecurityHeaders, StatusController (route « etat »)
+│   ├── Install/                    Installer, Checks, ConfigWriter, ExposureCheck
 │   │   └── views/                  Gabarits HTML de install.php (PHP natif, échappés)
 │   └── Discord/                    (Plan B seulement, §12 — rien au lot 0)
 │
@@ -106,10 +106,10 @@ Légende : **[suivi]** versionné dans git · **[généré]** produit par `npm r
 │   ├── vite.config.js              [suivi] base './', outDir '../public' (§5)
 │   ├── index.html                  [suivi] Gabarit HTML d'entrée de Vite
 │   ├── scripts/clean-public.mjs    [suivi] Vide public/index.html et public/assets/ avant le build
-│   ├── static/assets/theme-init.js [suivi] Script anti-flash, copié tel quel (§5.4)
+│   ├── static/theme-init.js        [suivi] Script anti-flash, copié tel quel dans public/theme-init.js (§5.4)
 │   ├── src/
 │   │   ├── main.js  App.vue  router.js
-│   │   ├── api/client.js           Appels relatifs « api/?route=… »
+│   │   ├── api/client.js           Appels relatifs « api/index.php?route=… »
 │   │   ├── components/  views/     Composants (PascalCase.vue), écrans
 │   │   ├── discord/                limits.js (fichier unique des limites Discord), transport.js…
 │   │   ├── styles/                 CSS maison, thèmes par variables
@@ -130,7 +130,7 @@ Légende : **[suivi]** versionné dans git · **[généré]** produit par `npm r
 
 ## 3. Configuration : ordre de résolution
 
-La configuration est lue **une seule fois par requête** par `App\Config::load()`. Aucun autre code ne lit `getenv()` ni `config.local.php` directement.
+La configuration est lue **une seule fois par requête** par `App\Config::load()`. Aucun autre code ne lit `config.local.php` directement, et `getenv()` n'est lu ailleurs que par l'installeur, pour trois besoins limités : `Installer::dbFromEnv()` teste si `DB_NAME` est défini (les accès eux-mêmes viennent ensuite de `Config::load()->database()`), `Installer::readDbForm()` lit `DB_HOST` pour l'ajouter aux hôtes de base autorisés, et `src/Install/views/layout.php` pré-remplit le formulaire de l'étape 2 avec `DB_HOST`, `DB_NAME` et `DB_USER` (jamais `DB_PASSWORD`).
 
 ### 3.1 Les sources, dans l'ordre
 
@@ -168,7 +168,7 @@ La clé n'est **jamais** dans l'environnement ni dans git : elle est générée 
 
 - Même forme que `config/config.example.php` : garde `if (!defined('APP_ROOT')) { http_response_code(404); exit; }` puis `return [...]`.
 - Écrit **uniquement** par `App\Install\ConfigWriter`, avec `var_export()` du tableau : une valeur saisie ne peut **jamais devenir du code** (N2).
-- Écriture **atomique** : fichier temporaire dans `config/`, puis `rename()`. Droits `0640`.
+- Écriture **atomique** : fichier temporaire dans `config/`, puis `rename()`. Droits `0600`.
 - Le mot de passe de la base n'est **jamais affiché** ni journalisé.
 
 ---
@@ -183,7 +183,7 @@ Le même build doit marcher à `https://exemple.fr/` comme à `https://apercu.ex
 |---|---|
 | Ressources de l'interface | Vite `base: './'` → `./assets/index-AbC123.js` |
 | Polices et images dans le CSS | Importées depuis `src/` : Vite écrit des URL relatives à la feuille de style |
-| Appels d'API | `fetch('api/?route=etat')`, relatif au document |
+| Appels d'API | `fetch('api/index.php?route=etat')`, relatif au document |
 | Navigation de l'interface | **Routage par hash** (`createWebHashHistory()`) : l'URL du document reste toujours `…/` ou `…/index.html`, donc les chemins relatifs ne cassent jamais |
 | Liens vers l'installeur | `install.php` (relatif) |
 | Formulaires d'`install.php` | `action=""` ou `action="install.php?etape=3"` (relatif) |
@@ -245,14 +245,14 @@ Comme `emptyOutDir` est à `false`, les anciens fichiers à empreinte s'accumule
 }
 ```
 
-`scripts/clean-public.mjs` supprime **exactement** `../public/index.html` et `../public/assets/`, et rien d'autre. Tout fichier copié depuis `frontend/static/` doit donc vivre sous `static/assets/` (ou être `index.html`) pour être nettoyé et recopié à chaque build.
+`scripts/clean-public.mjs` supprime **exactement** `../public/index.html` et `../public/assets/`, et rien d'autre. Les fichiers de `frontend/static/` (aujourd'hui `theme-init.js` seul) ne sont pas supprimés par ce nettoyage : Vite les recopie, en écrasant l'ancienne version, à chaque build (`frontend/static/theme-init.js` → `public/theme-init.js`).
 
 Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest et happy-dom au moment de l'installation, figées par `package-lock.json`. Node 20 ou plus sur le poste de build. Licences MIT uniquement à ce stade.
 
 ### 5.4 Thème sans flash, compatible CSP
 
-- `frontend/static/assets/theme-init.js` : petit script **classique** (pas un module), chargé **bloquant** dans le `<head>` de `frontend/index.html` **avant** la feuille de style :
-  `<script src="./assets/theme-init.js"></script>`
+- `frontend/static/theme-init.js`, copié dans `public/theme-init.js` : petit script **classique** (pas un module), chargé **bloquant** dans le `<head>` de `frontend/index.html` **avant** la feuille de style :
+  `<script src="./theme-init.js"></script>`
 - Il lit `localStorage['dwm.theme']` (`auto` | `light` | `dark`, `auto` par défaut), résout `auto` avec `matchMedia('(prefers-color-scheme: dark)')`, puis pose `data-theme="light|dark"` et `data-theme-choice="…"` sur `<html>`. Il est entouré d'un `try/catch` (navigation privée).
 - `<meta name="color-scheme" content="light dark">` dans le gabarit.
 - **Aucun script en ligne, aucun attribut `style=""` dans le HTML** : la CSP les refuse (§10).
@@ -263,7 +263,7 @@ Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest
 
 ### 5.6 Contenu de la v0.1
 
-Une page d'accueil quasi vide, aux couleurs de la maquette : nom du site, sélecteur de thème Automatique / Clair / Sombre, pied de page avec la version, et un encadré d'état alimenté par `api/?route=etat` (« Installé », « Base de données joignable »), avec un lien vers `install.php` si le site n'est pas installé.
+Une page d'accueil quasi vide, aux couleurs de la maquette : nom du site, sélecteur de thème Automatique / Clair / Sombre, pied de page avec la version, et un encadré d'état alimenté par `api/index.php?route=etat` (« Installé », « Base de données joignable »), avec un lien vers `install.php` si le site n'est pas installé.
 
 ---
 
@@ -284,11 +284,14 @@ Seul fichier de `src/` qui a des effets ; tous les autres ne font que **déclare
 <?php
 declare(strict_types=1);
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
-App\Http\Kernel::handleApi();   // en-têtes, gestion d'erreurs, routage, réponse JSON
+
+// En-têtes de sécurité et « Cache-Control: no-store » posés par PHP lui-même (serveur sans .htaccess compris).
+App\Http\SecurityHeaders::sendForApi();
+App\Http\Api::run();          // routage, gestion d'erreurs, réponse JSON
 ```
 
-- **Routage par paramètre** : `api/?route=<nom>`. Fonctionne partout sans réécriture d'URL (le serveur sert `api/index.php` comme index du dossier, y compris `php -S`).
-- Table de routes déclarée **en un seul endroit** (`App\Http\Routes`) : `'GET etat' => [StatusController::class, 'show']`.
+- **Routage par paramètre** : `api/index.php?route=<nom>` (`api/?route=<nom>` marche aussi ; à défaut de `route`, `Api::run()` lit `PATH_INFO`). Fonctionne partout sans réécriture d'URL (le serveur sert `api/index.php` comme index du dossier, y compris `php -S`).
+- Table des routes déclarée **en un seul endroit**, `App\Http\Api::routes()` (route → méthode → gestionnaire) : `'etat' => ['GET' => static fn (Config $c): JsonResponse => (new StatusController($c))->show()]`.
 - Nom de route : `^[a-z0-9-]{1,40}$`, en français (c'est ce que MilFister voit dans une URL de test). Exemples à venir : `compte-connexion`, `webhooks`, `messages`, `suivis`.
 - Route inconnue → `404` ; méthode non prévue → `405` avec en-tête `Allow`.
 - Corps des requêtes `POST`/`PATCH` : **JSON uniquement**, `Content-Type: application/json` exigé, 128 Ko au plus. Jamais de secret (lien de webhook) dans l'URL : il finirait dans les journaux du serveur.
@@ -306,7 +309,7 @@ Toujours `Content-Type: application/json; charset=utf-8` et `Cache-Control: no-s
 - **Jamais d'erreur brute** : toute exception non prévue est journalisée dans `storage/logs/`, et le client reçoit `500` avec `internal_error` / « Une erreur interne est survenue. Réessayez dans un instant. »
 - Clés JSON en `snake_case`, comme la base et l'API Discord.
 
-### 6.4 Route du lot 0 : `GET api/?route=etat`
+### 6.4 Route du lot 0 : `GET api/index.php?route=etat`
 
 ```json
 {
@@ -326,7 +329,7 @@ Toujours `Content-Type: application/json; charset=utf-8` et `Cache-Control: no-s
 
 ### 6.5 Connexion à la base
 
-`App\Database\Connection` :
+`App\Database` (`src/Database.php`) :
 - DSN `mysql:host=…;port=…;dbname=…;charset=utf8mb4` ;
 - `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION`, `PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC`, `PDO::ATTR_EMULATE_PREPARES => false`, `PDO::ATTR_TIMEOUT => 5` ;
 - puis `SET time_zone = '+00:00'`.
@@ -420,7 +423,7 @@ Client HTTP : cURL s'il est présent, sinon `file_get_contents` avec un contexte
 - Le site est **installé** si `storage/install.lock` existe **OU** si `settings.installed_at` existe. Une seule des deux preuves suffit pour refuser : si quelqu'un efface la base, le fichier protège ; si une livraison perdait `storage/`, la base protège.
 - `storage/install.lock` contient du JSON lisible : `{"installed_at": "…", "version": "0.1.0"}`.
 - **Réinstaller volontairement** (site de test) : supprimer `storage/install.lock` **et** vider la table `settings` dans phpMyAdmin, puis renvoyer `install.php`. Ces deux gestes exigent l'accès à cPanel : c'est la preuve qu'on est le propriétaire. Le mode d'emploi l'explique.
-- `App\Install\InstallState::isInstalled(?PDO $pdo): bool` est la **seule** fonction qui décide ; l'API (`etat`) et l'installeur l'utilisent tous les deux.
+- `App\Installation::isInstalled(?PDO $pdo = null): bool` est la **seule** fonction qui décide ; l'API (`etat`) et l'installeur l'utilisent tous les deux.
 
 ### 8.5 Protections contre un installeur détourné (N2)
 
@@ -428,7 +431,7 @@ Base locale uniquement ; valeurs écrites par `var_export()` ; jeton CSRF ; auto
 
 ### 8.6 Première version (v0.1) : écarts avec ce chapitre
 
-- Code : `public/install.php` (amorçage) → `App\Install\Installer` ; contrôles dans `Checks`, écriture de la configuration dans `ConfigWriter`, gabarit et CSS dans `src/Install/views/`. Le verrou et les réglages réutilisent `App\Installation` (pas de classe `InstallState` séparée).
+- Code : `public/install.php` (amorçage) → `App\Install\Installer` ; contrôles dans `Checks`, écriture de la configuration dans `ConfigWriter`, gabarit et CSS dans `src/Install/views/`. Le verrou et les réglages réutilisent `App\Installation`.
 - Étape 1 : vérifie aussi `json` et `mbstring`. HTTPS absent : toujours orange (adresse locale 127.0.0.1 ou non), jamais bloquant.
 - Étape 2 : base **locale uniquement** (N1) : `localhost`, `127.0.0.1`, `::1`, ou l'hôte donné par `DB_HOST`. Si `DB_NAME` est défini, les accès de l'environnement sont utilisés et **jamais recopiés** dans `config.local.php`. Le mot de passe saisi n'est jamais réaffiché (champ vide = « inchangé »). Le bouton « Continuer » reste désactivé tant qu'un test de connexion n'a pas réussi.
 - Étape 4 : `config.local.php` en `0600`. L'auto-test d'exposition (§8.3) et les `.htaccess` sont en place : détails dans `docs/securite.md` §3 et §5 (sondes, anti-SSRF, configuration jamais écrasée par une autre session).
@@ -552,7 +555,7 @@ La CSP des fichiers statiques n'est posée que sur `*.html` (`<FilesMatch>`), po
 | `Strict-Transport-Security` | `max-age=31536000` (sans `includeSubDomains`), **seulement en HTTPS** |
 | `X-Robots-Tag` | `noindex, nofollow` tant que la version est 0.x (retiré au lot 7, avec `robots.txt`) |
 
-Cache : `index.html` et `assets/theme-init.js` → `Cache-Control: no-cache` ; fichiers à empreinte de `assets/` → `public, max-age=31536000, immutable` ; API → `no-store`.
+Cache : `index.html` et `theme-init.js` → `Cache-Control: no-cache` ; fichiers à empreinte de `assets/` → `public, max-age=31536000, immutable` ; API → `no-store`.
 
 Bloc à placer dans `public/.htaccess` (PHP envoie les mêmes en-têtes communs ; `set` remplace, il n'y a pas de doublon) :
 
@@ -628,7 +631,7 @@ S'il est activé, il se branche ici et nulle part ailleurs :
 | Validation d'un lien de webhook (hôtes `discord.com`, `discordapp.com`, `canary.discord.com`, `ptb.discord.com` ; chemin `/api/[v10/]webhooks/{id}/{jeton}`) | `src/Discord/WebhookUrl.php` |
 | Client Discord (cURL) : `execute` (POST `?wait=true`), `getMessage` (GET), `editMessage` (PATCH). **Aucune méthode de suppression, jamais.** | `src/Discord/WebhookClient.php` |
 | Limites d'envoi par IP et par compte | `src/Security/RateLimiter.php` + table `relay_attempts` dans `schema.sql` |
-| Routes d'API (lien de webhook dans le **corps JSON**, jamais dans l'URL) | `POST api/?route=relais-envoi`, `POST api/?route=relais-lecture`, `POST api/?route=relais-modification` → `src/Http/Controller/RelayController.php` |
+| Points d'entrée de l'API (lien de webhook dans le **corps JSON**, jamais dans l'URL) | `POST api/index.php?route=relais-envoi`, `POST api/index.php?route=relais-lecture`, `POST api/index.php?route=relais-modification` → `src/Http/RelayController.php`, déclarés dans `Api::routes()` |
 | Bascule côté interface | `frontend/src/discord/transport.js` expose `send`, `fetchMessage`, `editMessage` ; la constante `DISCORD_TRANSPORT` (`'direct'` ou `'relais'`) de `frontend/src/discord/config.js` choisit l'implémentation. Le reste de l'interface ne parle **qu'à `transport.js`**. |
 
 Dès le lot 1, même sans plan B, l'interface passe par `transport.js` : la bascule ne coûte alors que l'écriture du relais.
@@ -699,7 +702,7 @@ mariadb -u dwm -p dwm < database/schema.sql
 export DB_HOST=127.0.0.1 DB_NAME=dwm DB_USER=dwm DB_PASSWORD='…'   # dans le terminal, jamais dans un fichier suivi
 php -S 127.0.0.1:8000 -t public
 #   → http://127.0.0.1:8000/                  page d'accueil
-#   → http://127.0.0.1:8000/api/?route=etat   état en JSON
+#   → http://127.0.0.1:8000/api/index.php?route=etat   état en JSON
 #   → http://127.0.0.1:8000/install.php       installeur
 
 # Simuler un sous-dossier /projet/ (comme l'aperçu MilForge)

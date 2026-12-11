@@ -69,6 +69,8 @@ Dans le gestionnaire de fichiers, ouvre `public/` (montage de repli : `public/` 
 3. Cette archive ne contient **ni `install.php`, ni configuration, ni dossier `storage/`** : ta configuration et tes données ne sont pas touchées. Si la base doit évoluer, elle est mise à jour automatiquement.
 4. Supprime le ZIP. Recharge la page d'accueil : la nouvelle version s'affiche en bas.
 
+> **Attention aux `.htaccess`** : l'archive de mise à jour remplace les fichiers `.htaccess` (à la racine et dans `public/`). Si tu avais activé à la main la redirection HTTPS dans `public/.htaccess` (lignes à décommenter, voir `docs/securite.md` §3.1), réactive-la après la mise à jour. Mieux : utilise plutôt l'option « Forcer la redirection HTTPS » de cPanel, qui n'est pas touchée par les mises à jour.
+
 ## Réinstaller un site de test
 
 À utiliser seulement sur un **site de test** : tu perds les réglages enregistrés. Une fois installé, `install.php` se verrouille ; pour le rouvrir volontairement :

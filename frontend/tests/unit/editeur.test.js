@@ -1,0 +1,38 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import EditeurMessage from '../../src/components/EditeurMessage.vue'
+import { message, reinitialiser } from '../../src/state/message.js'
+import { CLE_BROUILLON } from '../../src/state/brouillon.js'
+
+beforeEach(() => {
+  localStorage.clear()
+  reinitialiser()
+})
+
+describe('Nouveau message', () => {
+  it('sans brouillon : pas de confirmation', async () => {
+    const w = mount(EditeurMessage, { attachTo: document.body })
+    await w.find('button.btn:not(.pri)').trigger('click')
+    expect(w.find('[role=alertdialog]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('avec brouillon : confirmation, Échap annule, confirmer efface tout', async () => {
+    localStorage.setItem(CLE_BROUILLON, JSON.stringify({ v: 1, content: 'abc', username: '', avatar_url: '' }))
+    const w = mount(EditeurMessage, { attachTo: document.body })
+    expect(message.content).toBe('abc')
+    const bouton = w.findAll('button').find((b) => b.text().includes('Nouveau message'))
+    await bouton.trigger('click')
+    expect(w.find('[role=alertdialog]').exists()).toBe(true)
+    await w.find('.dlg').trigger('keydown', { key: 'Escape' })
+    expect(w.find('[role=alertdialog]').exists()).toBe(false)
+    expect(document.activeElement).toBe(bouton.element)
+    expect(message.content).toBe('abc')
+
+    await bouton.trigger('click')
+    await w.find('.btn.dng').trigger('click')
+    expect(message.content).toBe('')
+    expect(localStorage.getItem(CLE_BROUILLON)).toBeNull()
+    w.unmount()
+  })
+})

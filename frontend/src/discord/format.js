@@ -5,7 +5,21 @@
  */
 import { adresseHttp } from './markdown.js'
 
-export const LANGAGES = Object.freeze(['', 'txt', 'js', 'py', 'php', 'json', 'html', 'css', 'sql', 'sh'])
+/** Langages proposés pour un bloc de code : `code` est la valeur insérée, `libelle` ce qu'on affiche. */
+export const LANGAGES = Object.freeze(
+  [
+    ['', 'Aucun'],
+    ['txt', 'Texte brut (txt)'],
+    ['js', 'JavaScript (js)'],
+    ['py', 'Python (py)'],
+    ['php', 'PHP (php)'],
+    ['json', 'JSON (json)'],
+    ['html', 'HTML (html)'],
+    ['css', 'CSS (css)'],
+    ['sql', 'SQL (sql)'],
+    ['sh', 'Shell (sh)'],
+  ].map(([code, libelle]) => Object.freeze({ code, libelle })),
+)
 
 /** Encadre la sélection par `ouvre` et `ferme`, ou enlève ces symboles s'ils l'encadrent déjà. */
 export function encadrer(value, s, e, ouvre, ferme = ouvre) {

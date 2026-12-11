@@ -107,6 +107,24 @@ describe('composant BarreOutils', () => {
     w.unmount()
   })
 
+  it('liste des langages : libellés de la maquette, valeur = code', () => {
+    const { w } = monter()
+    const options = w.findAll('select option')
+    expect(options.map((o) => o.text())).toEqual([
+      'Aucun', 'Texte brut (txt)', 'JavaScript (js)', 'Python (py)', 'PHP (php)',
+      'JSON (json)', 'HTML (html)', 'CSS (css)', 'SQL (sql)', 'Shell (sh)',
+    ])
+    expect(options.map((o) => o.element.value)).toEqual(['', 'txt', 'js', 'py', 'php', 'json', 'html', 'css', 'sql', 'sh'])
+    w.unmount()
+  })
+
+  it('lien masqué : aucun second bouton principal dans l’assistant', async () => {
+    const { w } = monter()
+    await w.find('[data-action=lien]').trigger('click')
+    expect(w.find('.lien-assistant .pri').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('lien masqué : refuse une adresse non http(s), puis insère', async () => {
     const { ta, w } = monter()
     ta.value = 'clic'

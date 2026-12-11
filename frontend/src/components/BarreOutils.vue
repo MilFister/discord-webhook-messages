@@ -103,7 +103,7 @@ function validerLien() {
   <div class="lang">
     <label :for="id + '-langage'">Langage du bloc de code</label>
     <select :id="id + '-langage'" v-model="langage">
-      <option v-for="l in LANGAGES" :key="l" :value="l">{{ l === '' ? 'Aucun' : l }}</option>
+      <option v-for="l in LANGAGES" :key="l.code" :value="l.code">{{ l.libelle }}</option>
     </select>
   </div>
   <form
@@ -135,7 +135,7 @@ function validerLien() {
         <span aria-hidden="true">✖</span><span>{{ erreur }}</span>
       </p>
       <div class="row">
-        <button type="submit" class="btn pri">Insérer le lien</button>
+        <button type="submit" class="btn">Insérer le lien</button>
         <button type="button" class="btn" @click="fermerLien()">Annuler</button>
       </div>
     </div>

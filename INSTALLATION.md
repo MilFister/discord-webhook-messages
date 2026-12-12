@@ -66,7 +66,7 @@ Si tu as choisi le montage recommandé et que le dossier `webhook/public` n'exis
    2. **Base de données** : serveur `localhost`, puis nom de la base, utilisateur et mot de passe notés à l'étape 1.
    3. **Création des tables.**
    4. **Clé de chiffrement et configuration** : générées et écrites pour toi (`config/config.local.php`). Un auto-test vérifie que ce fichier n'est pas lisible depuis Internet.
-   5. **Informations légales** : ton nom (ou pseudonyme) d'éditeur et une adresse de contact. Ils s'afficheront dans les mentions légales, la politique de confidentialité et les CGU. Vérifie-les bien : ce sont tes coordonnées publiques.
+   5. **Informations légales** : ton nom (ou pseudonyme) d'éditeur et une adresse de contact. Ils s'afficheront dans les mentions légales, la politique de confidentialité et la page Contact. Vérifie-les bien : ce sont tes coordonnées publiques.
    6. **Verrouillage** : l'installeur se bloque tout seul.
 3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 1.0.0 »** en bas de page, avec les liens Mentions légales, Confidentialité, CGU et Contact.
 

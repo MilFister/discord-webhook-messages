@@ -11,7 +11,9 @@ const props = defineProps({
 
 const fmt = (n) => n.toLocaleString('fr-FR')
 const lignes = computed(() =>
-  props.limites.map((l) => {
+  props.limites
+    .filter((l) => !(props.variante === 'bar' && l.cacherSiVide && !l.valeur))
+    .map((l) => {
     const trop = l.valeur > l.max
     return {
       id: l.id,

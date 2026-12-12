@@ -212,7 +212,12 @@ describe('compteurs', () => {
     await monter()
     for (const zone of ['.bar', '.sendbox']) {
       const libelles = w.findAll(`${zone} .lim .r > span:first-child`).map((e) => e.text())
-      expect(libelles).toEqual(['Texte', 'Nom', 'Embeds', 'Total embeds', 'Fichiers', 'Taille des fichiers'])
+      // La barre mobile cache les compteurs de fichiers tant qu'aucun fichier n'est joint.
+      expect(libelles).toEqual(
+        zone === '.bar'
+          ? ['Texte', 'Nom', 'Embeds', 'Total embeds']
+          : ['Texte', 'Nom', 'Embeds', 'Total embeds', 'Fichiers', 'Taille des fichiers'],
+      )
     }
     expect(sansInsecable(w.find('.bar .lim .cnt').text())).toBe('0 / 2 000')
     await w.find('#texte').setValue('a'.repeat(2001))

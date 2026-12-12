@@ -12,6 +12,7 @@ import { lienTronque } from '../discord/webhook.js'
 import Compteurs from './Compteurs.vue'
 import Pastille from './Pastille.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import { contientMentionGenerale } from '../discord/assistants.js'
 import { suivreHauteurBarre } from '../reserveBarre.js'
 
 const confirmation = ref(false)
@@ -21,6 +22,7 @@ const boutonNouveau = ref(null)
 const zoneResultat = ref(null)
 const bandeauResultat = ref(null)
 const tronque = computed(() => lienTronque(message.webhookUrl))
+const avertirTous = computed(() => contientMentionGenerale(message.content))
 const enCours = computed(() => envoi.etat === 'envoi')
 const envoye = computed(() => envoi.etat === 'ok')
 
@@ -67,9 +69,13 @@ function effacer() {
         <span aria-hidden="true">✔</span>
         <span>Tout est dans les limites de Discord. Le format du lien est valide.</span>
       </p>
-      <p class="note in">
+      <p v-if="message.proteger" class="note in">
         <span aria-hidden="true">ℹ</span>
-        <span>Protection des notifications : @everyone, @here et les mentions ne préviendront personne.</span>
+        <span>Protection des notifications activée : @everyone, @here et les mentions ne préviendront personne.</span>
+      </p>
+      <p v-else class="note wa">
+        <span aria-hidden="true">⚠</span>
+        <span>Protection des notifications désactivée : les mentions préviendront les personnes concernées{{ avertirTous ? ', et @everyone ou @here préviendra tout le salon' : '' }}.</span>
       </p>
       <a class="btn full" href="#/editeur">‹ Modifier le message</a>
     </section>

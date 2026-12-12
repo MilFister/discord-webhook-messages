@@ -58,9 +58,9 @@ function supprimer(i) {
 </script>
 
 <template>
-  <section id="s4" aria-labelledby="t-s4">
+  <section id="s5" aria-labelledby="t-s5">
     <div class="sec">
-      <h2 id="t-s4">4. Embeds <span class="cnt">{{ nb }} / {{ LIMITES.embeds }} · {{ fmt(total) }} / {{ fmt(LIMITES.embedsTotal) }}</span></h2>
+      <h2 id="t-s5">5. Embeds <span class="cnt">{{ nb }} / {{ LIMITES.embeds }} · {{ fmt(total) }} / {{ fmt(LIMITES.embedsTotal) }}</span></h2>
       <p class="hint">Un embed est une carte colorée sous le texte. Touchez une carte pour l’ouvrir ou la replier.</p>
       <p v-for="p in problemesTotaux" :key="p.cible" class="note er"><span aria-hidden="true">✖</span><span>{{ p.texte }}</span></p>
     </div>

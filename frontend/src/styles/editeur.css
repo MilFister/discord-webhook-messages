@@ -53,3 +53,12 @@ main > .note { margin: 12px; }
 .page-envoi .cnts { margin: 14px 0 0; }
 .page-envoi .sec [hidden] { display: none; }
 .page-envoi .sec[hidden] { display: none; }
+
+/* ───────── Section « 4. Assistants » : mentions et dates ───────── */
+.assist { padding-bottom: 4px; }
+.assist > .btn, .assist > .why { margin-top: 8px; }
+.assist select, .assist input { max-width: 100%; }
+details.aide-id { border-top: 0; margin-top: 4px; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 4px 0; }
+.how > div { padding: 10px; background: var(--sf2); border-radius: var(--r-xs); color: var(--ink); }
+.how b { display: block; margin-bottom: 4px; }

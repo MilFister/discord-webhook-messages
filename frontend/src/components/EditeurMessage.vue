@@ -15,6 +15,7 @@ import { demarrerSauvegarde, effacerBrouillon, restaurerBrouillon, stockageDispo
 import BarreOutils from './BarreOutils.vue'
 import ApercuDiscord from './ApercuDiscord.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import AssistantsEditeur from './AssistantsEditeur.vue'
 import EmbedsEditeur from './EmbedsEditeur.vue'
 import { suivreHauteurBarre } from '../reserveBarre.js'
 
@@ -163,7 +164,8 @@ function verifierEtEnvoyer() {
       <a href="#s1" @click="aller($event, 's1')">1. Où envoyer ?</a>
       <a href="#s2" @click="aller($event, 's2')">2. Nom et avatar</a>
       <a href="#s3" @click="aller($event, 's3')">3. Texte</a>
-      <a href="#s4" @click="aller($event, 's4')">4. Embeds</a>
+      <a href="#s4" @click="aller($event, 's4')">4. Assistants</a>
+      <a href="#s5" @click="aller($event, 's5')">5. Embeds</a>
       <a href="#apercu" @click="aller($event, 'apercu')">Aperçu et envoi</a>
     </nav>
 
@@ -285,6 +287,8 @@ function verifierEtEnvoyer() {
           {{ texteCompteur(nbContenu, LIMITES.contenu, contenuTrop) }}
         </p>
       </section>
+
+      <AssistantsEditeur :cible="() => zoneTexte" />
 
       <EmbedsEditeur />
     </div>

@@ -49,8 +49,8 @@ export async function verifierWebhook(lien, { signal, fetch: f = globalThis.fetc
   }
 }
 
-/** Corps JSON envoyé : nom et avatar seulement s'ils sont personnalisés, embeds au format Discord ; mentions jamais notifiées. */
-export function construireCorps({ content = '', username = '', avatar_url = '', embeds = [] } = {}) {
+/** Corps JSON envoyé : nom et avatar seulement s'ils sont personnalisés, embeds au format Discord ; mentions notifiantes seulement si `proteger` est faux. */
+export function construireCorps({ content = '', username = '', avatar_url = '', embeds = [], proteger = true } = {}) {
   const corps = { content }
   const nom = validerNom(username)
   if (nom.perso && nom.ok) corps.username = nom.nom
@@ -58,7 +58,7 @@ export function construireCorps({ content = '', username = '', avatar_url = '', 
   if (avatar.perso && avatar.ok) corps.avatar_url = avatar.url
   const liste = construireEmbeds(embeds)
   if (liste.length) corps.embeds = liste
-  corps.allowed_mentions = { parse: [] }
+  corps.allowed_mentions = proteger === false ? { parse: ['users', 'roles', 'everyone'] } : { parse: [] }
   return corps
 }
 

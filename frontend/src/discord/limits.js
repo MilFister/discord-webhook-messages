@@ -34,6 +34,9 @@ export const LIMITES = Object.freeze({
    * rien de ce que la personne avait écrit) ; l'envoi reste bloqué tant que la limite exacte est dépassée.
    */
   margeBrouillon: 2,
+  /** Identifiant Discord (« snowflake ») d'un rôle, d'un membre ou d'un salon : de 17 à 20 chiffres. */
+  identifiantMin: 17,
+  identifiantMax: 20,
   /** Nombre de fichiers joints par message. */
   fichiers: 10,
   /** Taille des fichiers joints : environ 10 Mo (en octets). */

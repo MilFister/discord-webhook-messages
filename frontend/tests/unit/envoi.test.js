@@ -243,7 +243,7 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     expect(w.find('header.top.sub h1').text()).toBe('Envoyer le message')
     expect(w.find('header.top.sub .back').attributes('href')).toBe('#/editeur')
     expect(w.text()).toContain('Tout est dans les limites de Discord. Le format du lien est valide.')
-    expect(w.text()).toContain('Protection des notifications : @everyone, @here et les mentions ne préviendront personne.')
+    expect(w.text()).toContain('Protection des notifications activée : @everyone, @here et les mentions ne préviendront personne.')
     expect(w.text()).toContain('‹ Modifier le message')
     expect(w.text()).toContain('…' + JETON.slice(-4))
   })

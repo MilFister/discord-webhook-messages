@@ -9,10 +9,10 @@ import { reactive } from 'vue'
 import { embedSansSaisie, embedsEnregistrables, nettoyerEmbeds } from '../discord/embeds.js'
 
 /** Les seuls champs qui peuvent quitter la mémoire (brouillon sur l'appareil). Jamais webhookUrl. */
-export const CHAMPS_BROUILLON = Object.freeze(['content', 'username', 'avatar_url', 'embeds'])
+export const CHAMPS_BROUILLON = Object.freeze(['content', 'username', 'avatar_url', 'embeds', 'proteger'])
 
 function vide() {
-  return { content: '', username: '', avatar_url: '', embeds: [], webhookUrl: '' }
+  return { content: '', username: '', avatar_url: '', embeds: [], proteger: true, webhookUrl: '' }
 }
 
 export const message = reactive(vide())
@@ -31,17 +31,18 @@ export function donneesBrouillon(etat = message) {
  */
 export function estVide(etat = message) {
   return (
-    CHAMPS_BROUILLON.filter((k) => k !== 'embeds').every((k) => String(etat[k] ?? '').trim() === '') &&
+    CHAMPS_BROUILLON.filter((k) => k !== 'embeds' && k !== 'proteger').every((k) => String(etat[k] ?? '').trim() === '') &&
     (etat.embeds ?? []).every(embedSansSaisie)
   )
 }
 
-/** Remplit le message depuis un brouillon (champs connus et textuels seulement). */
+/** Remplit le message depuis un brouillon (champs connus ; `proteger` vaut vrai sauf si le brouillon dit explicitement faux). */
 export function appliquer(donnees, etat = message) {
   for (const k of CHAMPS_BROUILLON) {
     if (k !== 'embeds' && typeof donnees[k] === 'string') etat[k] = donnees[k]
   }
   etat.embeds = nettoyerEmbeds(donnees.embeds)
+  etat.proteger = donnees.proteger !== false // absente (brouillon v1 ou v2) → protection activée
 }
 
 /** Repart d'un message vide, lien du webhook compris. */

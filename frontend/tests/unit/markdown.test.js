@@ -90,8 +90,8 @@ describe('analyseur Discord', () => {
     expect(para('\\*a\\*')).toEqual([t('*a*')])
     expect(para('\\**a**')).toEqual([t('**a**')])
   })
-  it('mentions et dates restent du texte brut', () => {
-    expect(para('<@123> <#4> <t:1700000000:R>')).toEqual([t('<@123> <#4> <t:1700000000:R>')])
+  it('une balise mal formée (identifiant trop court, date illisible) reste du texte brut', () => {
+    expect(para('<@123> <#4> <t:abc> <t:1:x>')).toEqual([t('<@123> <#4> <t:abc> <t:1:x>')])
   })
   it('<script> est du texte', () => expect(para('<script>alert(1)</script>')).toEqual([t('<script>alert(1)</script>')]))
   it('retours à la ligne', () => expect(para('a\nb')).toEqual([t('a'), { type: 'saut' }, t('b')]))

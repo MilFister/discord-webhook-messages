@@ -22,7 +22,7 @@ describe('brouillon sur l’appareil', () => {
   it('sauvegarde puis restaure texte, nom et avatar', () => {
     Object.assign(message, { content: 'Salut 😀', username: 'Bot', avatar_url: 'https://exemple.fr/a.png' })
     expect(ecrireBrouillon()).toBe(true)
-    expect(JSON.parse(localStorage.getItem(CLE_BROUILLON)).v).toBe(2)
+    expect(JSON.parse(localStorage.getItem(CLE_BROUILLON)).v).toBe(3)
     reinitialiser()
     expect(restaurerBrouillon()).toBe(true)
     expect(message.content).toBe('Salut 😀')
@@ -52,7 +52,7 @@ describe('brouillon sur l’appareil', () => {
     e.fields[0].inline = true
     ecrireBrouillon()
     const brut = JSON.parse(localStorage.getItem(CLE_BROUILLON))
-    expect(brut.v).toBe(2)
+    expect(brut.v).toBe(3)
     expect(brut.embeds[0]).not.toHaveProperty('id')
     expect(brut.embeds[0].fields[0]).toEqual({ name: 'n', value: 'v', inline: true })
     reinitialiser()
@@ -69,7 +69,7 @@ describe('brouillon sur l’appareil', () => {
     expect(message).toMatchObject({ content: 'Salut 😀', username: 'Bot', avatar_url: 'https://a.fr/a.png', embeds: [] })
     ecrireBrouillon()
     expect(JSON.parse(localStorage.getItem(CLE_BROUILLON))).toEqual({
-      v: 2, content: 'Salut 😀', username: 'Bot', avatar_url: 'https://a.fr/a.png', embeds: [],
+      v: 3, content: 'Salut 😀', username: 'Bot', avatar_url: 'https://a.fr/a.png', embeds: [], proteger: true,
     })
   })
 

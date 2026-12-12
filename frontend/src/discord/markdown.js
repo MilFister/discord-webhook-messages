@@ -17,8 +17,18 @@
  *   { type: 'code', texte }           (code en ligne)
  *   { type: 'lien', href, enfants: [en ligne…] }   href commence TOUJOURS par http:// ou https://
  *
- * Les mentions <@…>, <#…> et les dates <t:…> restent du texte brut (lot 4).
+ *   { type: 'mention', genre: 'membre'|'role'|'salon'|'tous', id, texte }  (<@id>, <@!id>, <@&id>, <#id>, @everyone, @here ;
+ *                                                       `id` absent pour 'tous', `texte` = @everyone ou @here)
+ *   { type: 'date', secondes, style }  (<t:N> ou <t:N:S>, S ∈ t T d D f F R ; le rendu en français est dans assistants.js)
+ * Mentions et dates ne sont reconnues que dans les zones « complètes » (texte, description, valeur de champ) ;
+ * une balise mal formée reste du texte. Jamais dans le code (en ligne ou bloc).
  */
+import { MOTIF_IDENTIFIANT } from './assistants.js'
+
+const RE_MENTION = new RegExp(`^<(@&|@!|@|#)(${MOTIF_IDENTIFIANT})>`)
+const RE_DATE = /^<t:(-?\d{1,13})(?::([tTdDfFR]))?>/
+const RE_GENERALE = /^@(everyone|here)(?!\w)/
+const GENRES = { '@&': 'role', '@!': 'membre', '@': 'membre', '#': 'salon' }
 
 const PONCTUATION = /[!-/:-@[-`{-~]/
 const LIEN_MASQUE = /^\[((?:\\.|[^\]\n\\])+)\]\(\s*(https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\s*\)/i
@@ -97,9 +107,9 @@ function fermeture(s, debut, m, l) {
 
 const TYPES = { '**': 'gras', '*': 'italique', __: 'souligne', _: 'italique', '~~': 'barre', '||': 'spoiler' }
 
-const OPTIONS_COMPLET = Object.freeze({ liens: true, spoiler: true })
+const OPTIONS_COMPLET = Object.freeze({ liens: true, spoiler: true, mentions: true })
 /** Titre d'embed et nom de champ : ni lien (masqué ou brut) ni spoiler ; gras, italique, souligné, barré et code seulement. */
-const OPTIONS_LIGNE = Object.freeze({ liens: false, spoiler: false })
+const OPTIONS_LIGNE = Object.freeze({ liens: false, spoiler: false, mentions: false })
 
 /** Analyse du texte en ligne. `o.liens` : faux dans un lien (pas de lien dans un lien) ou dans une zone sans lien. */
 function enLigne(s, o = OPTIONS_COMPLET) {
@@ -127,6 +137,30 @@ function enLigne(s, o = OPTIONS_COMPLET) {
         ajouterTexte(sortie, s.slice(i, i + n)); i += n
       }
       continue
+    }
+
+    if (c === '<' && o.mentions) {
+      const m = RE_MENTION.exec(s.slice(i, i + 30))
+      if (m) {
+        sortie.push({ type: 'mention', genre: GENRES[m[1]], id: m[2] })
+        i += m[0].length
+        continue
+      }
+      const t = RE_DATE.exec(s.slice(i, i + 30))
+      if (t && !Number.isNaN(new Date(Number(t[1]) * 1000).getTime())) {
+        sortie.push({ type: 'date', secondes: Number(t[1]), style: t[2] || 'f' })
+        i += t[0].length
+        continue
+      }
+    }
+
+    if (c === '@' && o.mentions && !estMot(s[i - 1]) && s[i - 1] !== '@') {
+      const m = RE_GENERALE.exec(s.slice(i, i + 10))
+      if (m) {
+        sortie.push({ type: 'mention', genre: 'tous', texte: m[0] })
+        i += m[0].length
+        continue
+      }
     }
 
     if (c === '[' && !dansLien) {
@@ -184,7 +218,7 @@ function enLigne(s, o = OPTIONS_COMPLET) {
 
     // Texte ordinaire jusqu'au prochain caractère spécial.
     let j = i + 1
-    while (j < s.length && !'\n\\`[*_~|hH'.includes(s[j])) j++
+    while (j < s.length && !'\n\\`[*_~|hH<@'.includes(s[j])) j++
     ajouterTexte(sortie, s.slice(i, j))
     i = j
   }

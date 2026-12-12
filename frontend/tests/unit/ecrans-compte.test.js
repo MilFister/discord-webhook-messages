@@ -257,6 +257,7 @@ describe('barre haute', () => {
     await w.vm.$nextTick()
     expect(w.find('a.compte-pastille').text()).toContain('M')
     expect(w.find('a.compte-pastille .vh').text()).toContain('milfister')
+    expect(w.find('a.compte-pastille .vh').text()).toBe('Ma bibliothèque (milfister)')
     compte.statut = 'indisponible'
     await w.vm.$nextTick()
     expect(w.find('.compte-lien, .compte-pastille').exists()).toBe(false)

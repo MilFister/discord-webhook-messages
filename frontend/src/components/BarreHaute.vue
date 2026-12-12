@@ -33,6 +33,8 @@ onBeforeUnmount(() => window.removeEventListener('dwm-theme', relire))
 const entree = computed(() => compte.statut === 'anonyme' || compte.statut === 'connecte')
 const initiale = computed(() => (compte.utilisateur ? compte.utilisateur.username.slice(0, 1).toUpperCase() : ''))
 const lienCompte = BIBLIOTHEQUE_PRETE ? '#/bibliotheque' : '#/compte'
+// Le nom accessible annonce la vraie destination de la pastille.
+const nomCompte = BIBLIOTHEQUE_PRETE ? 'Ma bibliothèque' : 'Mon compte'
 </script>
 
 <template>
@@ -51,7 +53,7 @@ const lienCompte = BIBLIOTHEQUE_PRETE ? '#/bibliotheque' : '#/compte'
       <a v-if="compte.statut === 'anonyme'" class="btn compte-lien" href="#/connexion">Se connecter</a>
       <a v-else class="av2 compte-pastille" :href="lienCompte">
         <span aria-hidden="true">{{ initiale }}</span>
-        <span class="vh">Mon compte ({{ compte.utilisateur.username }})</span>
+        <span class="vh">{{ nomCompte }} ({{ compte.utilisateur.username }})</span>
       </a>
     </template>
     <fieldset class="theme">

@@ -92,7 +92,8 @@ describe('lien du webhook', () => {
     expect(b.attributes('disabled')).toBeUndefined()
     const why = w.find('#' + b.attributes('aria-describedby'))
     expect(why.attributes('role')).toBe('status')
-    expect(why.classes()).toContain('why')
+    expect(why.attributes('aria-live')).toBe('polite')
+    expect(why.find('.why').exists()).toBe(true)
     expect(why.text()).toMatch(/bon format/)
   })
 

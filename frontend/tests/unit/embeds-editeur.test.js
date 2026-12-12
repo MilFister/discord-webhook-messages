@@ -398,7 +398,7 @@ describe('validation visible', () => {
     expect(w.find('.body > .note.er').text()).toContain('Cet embed est vide')
     expect(w.find('summary .chip.er').text()).toBe('à corriger')
     expect(raison.value).toContain('Embed 1 : Cet embed est vide')
-    expect(w.find('#why-envoi').text()).toContain('Embed 1 : Cet embed est vide')
+    expect(w.find('#why-envoi .why').text()).toContain('Embed 1 : Cet embed est vide')
     expect(w.find('.sendbox button').attributes('aria-disabled')).toBe('true')
     fin()
   })

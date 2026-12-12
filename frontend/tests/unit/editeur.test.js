@@ -3,10 +3,12 @@ import { mount } from '@vue/test-utils'
 import EditeurMessage from '../../src/components/EditeurMessage.vue'
 import { message, reinitialiser } from '../../src/state/message.js'
 import { CLE_BROUILLON } from '../../src/state/brouillon.js'
+import { webhook } from '../../src/state/webhook.js'
 
 beforeEach(() => {
   localStorage.clear()
   reinitialiser()
+  webhook.statut = 'aucun'
 })
 
 describe('Nouveau message', () => {
@@ -63,15 +65,32 @@ describe('Aperçu défilant', () => {
 describe('raison d’envoi grisé : annonce polie', () => {
   it('role="status" (jamais alert), relié au bouton par aria-describedby', async () => {
     const w = mount(EditeurMessage, { attachTo: document.body })
-    message.webhookUrl = 'pas un lien'
+    message.webhookUrl = 'https://discord.com/api/webhooks/123456789012345678/abcdef'
+    webhook.statut = 'ok'
     message.content = 'Bonjour'
     await w.vm.$nextTick()
-    for (const [bouton, id] of [['.sendbox button.pri', 'why-envoi'], ['.bar button.pri', 'why-envoi-bar']]) {
-      const b = w.find(bouton)
-      expect(b.attributes('aria-describedby')).toBe(id)
-      const why = w.find('#' + id)
-      expect(why.attributes('role')).toBe('status')
+    const zones = [['.sendbox button.pri', 'why-envoi'], ['.bar button.pri', 'why-envoi-bar']]
+    // Zones live présentes en permanence, vides tant qu'il n'y a pas de raison.
+    for (const [bouton, id] of zones) {
+      const zone = w.find('#' + id)
+      expect(zone.exists()).toBe(true)
+      expect(zone.find('.why').exists()).toBe(false)
+      expect(zone.text()).toBe('')
+      expect(w.find(bouton).attributes('aria-describedby')).toBeUndefined()
     }
+    const zonesAvant = zones.map(([, id]) => w.find('#' + id).element)
+    webhook.statut = 'aucun'
+    message.webhookUrl = 'pas un lien'
+    await w.vm.$nextTick()
+    zones.forEach(([bouton, id], i) => {
+      expect(w.find(bouton).attributes('aria-describedby')).toBe(id)
+      const zone = w.find('#' + id)
+      expect(zone.element).toBe(zonesAvant[i]) // même nœud : jamais recréé
+      expect(zone.attributes('role')).toBe('status')
+      expect(zone.attributes('aria-live')).toBe('polite')
+      expect(zone.attributes('aria-atomic')).toBe('true')
+      expect(zone.find('.why').text().length).toBeGreaterThan(0)
+    })
     expect(w.find('.why[role=alert]').exists()).toBe(false)
     w.unmount()
   })

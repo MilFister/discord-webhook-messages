@@ -206,6 +206,23 @@ describe('messages suivis dans l’application', () => {
     w.unmount()
   })
 
+  it('garde déclenchée par une adresse tapée, Annuler, puis « ‹ Retour » et « Oui, quitter » : on arrive sur la liste, pas sur l\'adresse tapée', async () => {
+    const w = await ouvrirSuivi()
+    await w.find('#suivi-texte').setValue('Texte changé')
+    await retour('#/compte')
+    expect(w.find('[role="alertdialog"]').text()).toContain('Quitter sans enregistrer ?')
+    await w.find('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Annuler').trigger('click')
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false)
+    await w.find('header a.back').trigger('click')
+    await flushPromises()
+    await w.find('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Oui, quitter').trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => expect(route.value).toBe('bibliotheque-suivis'))
+    expect(location.hash).toBe('#/bibliotheque/suivis')
+    expect(location.hash).not.toBe('#/compte')
+    w.unmount()
+  })
+
   it('Retour puis « Oui, quitter » : on revient dans l\'historique, un nouveau Retour mène à l\'écran d\'avant la liste', async () => {
     const attendreHash = () => new Promise((r) => window.addEventListener('hashchange', r, { once: true }))
     const reculer = async () => {

@@ -15,6 +15,7 @@ node_modules/
 # Sorties de compilation intermédiaires (le résultat final, lui, va dans public/ et EST suivi)
 dist/
 /frontend/.vite/
+/.vite/
 /build/
 
 # Divers

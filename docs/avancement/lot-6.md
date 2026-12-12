@@ -33,9 +33,9 @@
 ### Empreintes des archives (SHA-256)
 
 - Installation complète : `discord-webhook-messages-v0.6.0.zip` (232043 octets)
-  - `a728ca726d408d8f59e36d4c91d5d847cd713c4a2160d0447844c63c111b74f9`
+  - `e3b1e943abb930b44585323905717f6f8094923b06de7a404295a14847db4890`
 - Mise à jour : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (231161 octets)
-  - `0eef899354f0fbea8f36c3f84a44f0181f000a326b46ab354f5c436ca4227507`
+  - `975c03df927bb9f6fa36ffaba9f0a3d6f6e2cacd32f83669e8fd224ca2baf56a`
 
 Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 <!-- CHIFFRES:FIN -->
@@ -72,9 +72,9 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur**. Donc :
 
 <!-- EMPREINTES:DEBUT -->
 - Installation complète : `discord-webhook-messages-v0.6.0.zip` (empreinte : `…zip.sha256`)
-  - `a728ca726d408d8f59e36d4c91d5d847cd713c4a2160d0447844c63c111b74f9`
+  - `e3b1e943abb930b44585323905717f6f8094923b06de7a404295a14847db4890`
 - Mise à jour : `discord-webhook-messages-v0.6.0-mise-a-jour.zip`
-  - `0eef899354f0fbea8f36c3f84a44f0181f000a326b46ab354f5c436ca4227507`
+  - `975c03df927bb9f6fa36ffaba9f0a3d6f6e2cacd32f83669e8fd224ca2baf56a`
 <!-- EMPREINTES:FIN -->
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.5 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

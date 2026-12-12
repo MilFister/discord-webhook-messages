@@ -145,3 +145,47 @@ export function raisonSuivi(etat, { nbPiecesJointes = 0 } = {}) {
   }
   return null
 }
+
+/* ───────────────────────── « Ce qui change » (§18.7.3) ───────────────────────── */
+
+const MAX_LIGNES = 6
+const guill = (t) => `« ${t} »`
+const memeJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+/**
+ * Lignes de la confirmation : ce qui diffère entre deux corps { content, embeds } (le contenu à l'ouverture
+ * et celui qui partira). Chaque ligne : { texte, libelle?, avant?, apres? } — `avant` et `apres` ne sont donnés
+ * que pour un titre d'embed. Au plus 6 lignes, puis « et N autre(s) changement(s) ». Textes à rendre par interpolation.
+ */
+export function resumerChangements(avant, apres) {
+  const a = objet(avant)
+  const b = objet(apres)
+  const lignes = []
+  const ligne = (texteLigne, extra = {}) => lignes.push({ texte: texteLigne, ...extra })
+  if (texte(a.content) !== texte(b.content)) ligne('Texte du message modifié')
+  const ea = Array.isArray(a.embeds) ? a.embeds : []
+  const eb = Array.isArray(b.embeds) ? b.embeds : []
+  const commun = Math.min(ea.length, eb.length)
+  for (let i = 0; i < commun; i++) {
+    const x = objet(ea[i])
+    const y = objet(eb[i])
+    if (memeJson(x, y)) continue
+    const n = i + 1
+    let precis = false
+    if (texte(x.title) !== texte(y.title)) {
+      const libelle = `Titre de l’embed ${n}`
+      ligne(`${libelle} : ${guill(texte(x.title))} → ${guill(texte(y.title))}`, { libelle, avant: guill(texte(x.title)), apres: guill(texte(y.title)) })
+      precis = true
+    }
+    if (texte(x.description) !== texte(y.description)) { ligne(`Description de l’embed ${n} modifiée`); precis = true }
+    if (!memeJson(x.fields, y.fields)) { ligne(`Champs de l’embed ${n} modifiés`); precis = true }
+    if (x.color !== y.color) { ligne(`Couleur de l’embed ${n} modifiée`); precis = true }
+    const reste = (o) => { const { title, description, fields, color, ...r } = o; return r }
+    if (!memeJson(reste(x), reste(y)) || !precis) ligne(`Embed ${n} modifié (auteur, images, pied de page ou date)`)
+  }
+  for (let i = commun; i < eb.length; i++) ligne(`Embed ${i + 1} ajouté`)
+  for (let i = commun; i < ea.length; i++) ligne(`Embed ${i + 1} retiré`)
+  if (lignes.length <= MAX_LIGNES) return lignes
+  const autres = lignes.length - MAX_LIGNES
+  return [...lignes.slice(0, MAX_LIGNES), { texte: `et ${autres} autre${autres > 1 ? 's' : ''} changement${autres > 1 ? 's' : ''}` }]
+}

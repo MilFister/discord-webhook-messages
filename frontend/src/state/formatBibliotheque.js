@@ -49,3 +49,29 @@ export function nomPropose(donnees, maintenant = new Date()) {
   return `Message du ${maintenant.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
 }
 const LIMITES_NOM = 80
+
+const deuxChiffres = (n) => String(n).padStart(2, '0')
+const heureCourte = (d) => `${deuxChiffres(d.getHours())}:${deuxChiffres(d.getMinutes())}`
+const dateComplete = (d) => `${deuxChiffres(d.getDate())}/${deuxChiffres(d.getMonth() + 1)}/${d.getFullYear()}`
+
+/**
+ * Dernière vérification d'un message suivi (heure locale) : « aujourd’hui à 09:12 », « hier à 18:40 »,
+ * « le 03/12/2026 à 19:05 », et « Jamais vérifié » quand il n'y en a pas (architecture §18.8.1).
+ */
+export function dateVerification(iso, maintenant = Date.now()) {
+  if (iso === null || iso === undefined || iso === '') return 'Jamais vérifié'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return 'Jamais vérifié'
+  const ref = new Date(maintenant)
+  if (ref.toDateString() === d.toDateString()) return `aujourd’hui à ${heureCourte(d)}`
+  const hier = new Date(maintenant)
+  hier.setDate(hier.getDate() - 1)
+  if (hier.toDateString() === d.toDateString()) return `hier à ${heureCourte(d)}`
+  return `le ${dateComplete(d)} à ${heureCourte(d)}`
+}
+
+/** « 03/12/2026 à 19:05 » : date d'un message Discord pour l'en-tête de l'aperçu ('' si illisible). */
+export function dateMessageDiscord(iso) {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : `${dateComplete(d)} à ${heureCourte(d)}`
+}

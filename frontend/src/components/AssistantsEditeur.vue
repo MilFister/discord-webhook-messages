@@ -9,9 +9,17 @@ import {
 } from '../discord/assistants.js'
 import { LIMITES } from '../discord/limits.js'
 
-const props = defineProps({ cible: { type: Function, required: true } })
+// `etat` : l'objet édité ({ content, … }) ; `suivi` : message suivi, donc ni protection des notifications (une modification
+// ne notifie jamais, allowed_mentions est toujours vide) ni « 4. » devant le titre ; `prefixe` distingue les identifiants.
+const props = defineProps({
+  cible: { type: Function, required: true },
+  etat: { type: Object, default: () => message },
+  suivi: { type: Boolean, default: false },
+  prefixe: { type: String, default: '' },
+})
+const idl = (n) => (props.prefixe ? `${props.prefixe}-${n}` : n)
 
-const avertir = computed(() => !message.proteger && contientMentionGenerale(message.content))
+const avertir = computed(() => !props.suivi && !message.proteger && contientMentionGenerale(props.etat.content))
 
 function placer(texte) {
   const el = props.cible()
@@ -59,17 +67,17 @@ function insererDate() {
 </script>
 
 <template>
-  <section id="s4" class="sec" aria-labelledby="t-s4">
-    <h2 id="t-s4">4. Assistants</h2>
+  <section :id="idl('s4')" class="sec" :aria-labelledby="idl('t-s4')">
+    <h2 :id="idl('t-s4')">{{ suivi ? '' : '4. ' }}Assistants</h2>
 
-    <label class="chk">
+    <label v-if="!suivi" class="chk">
       <input id="proteger" v-model="message.proteger" type="checkbox" aria-describedby="aide-proteger" />
       <span>
         <b>Empêcher @everyone, @here et les mentions de notifier</b>
         <small id="aide-proteger">Coché par défaut : personne n’est prévenu par erreur. Décochez pour que les mentions envoient une notification.</small>
       </span>
     </label>
-    <div id="alerte-tous" aria-live="polite" aria-atomic="true">
+    <div v-if="!suivi" id="alerte-tous" aria-live="polite" aria-atomic="true">
       <p v-if="avertir" class="note wa">
         <span aria-hidden="true">⚠</span>
         <span><b>Attention.</b> Le texte contient @everyone ou @here, et la protection est désactivée : tout le salon sera prévenu à l’envoi.</span>
@@ -80,13 +88,13 @@ function insererDate() {
       <summary>@ Mention d’un rôle, d’un membre ou d’un salon</summary>
       <div class="assist">
         <div class="row">
-          <label class="vh" for="mention-type">Type de mention</label>
-          <select id="mention-type" v-model="type">
+          <label class="vh" :for="idl('mention-type')">Type de mention</label>
+          <select :id="idl('mention-type')" v-model="type">
             <option v-for="t in TYPES_MENTION" :key="t.code" :value="t.code">{{ t.libelle }}</option>
           </select>
-          <label class="vh" for="mention-id">Identifiant ({{ LIMITES.identifiantMin }} à {{ LIMITES.identifiantMax }} chiffres)</label>
+          <label class="vh" :for="idl('mention-id')">Identifiant ({{ LIMITES.identifiantMin }} à {{ LIMITES.identifiantMax }} chiffres)</label>
           <input
-            id="mention-id"
+            :id="idl('mention-id')"
             ref="champId"
             v-model="identifiant"
             type="text"
@@ -94,11 +102,11 @@ function insererDate() {
             autocomplete="off"
             placeholder="Identifiant (chiffres)"
             :aria-invalid="erreurId ? 'true' : 'false'"
-            :aria-describedby="erreurId ? 'mention-err' : undefined"
+            :aria-describedby="erreurId ? idl('mention-err') : undefined"
             @blur="verifie = identifiant !== ''"
           />
         </div>
-        <p v-if="erreurId" id="mention-err" class="note er" role="alert">
+        <p v-if="erreurId" :id="idl('mention-err')" class="note er" role="alert">
           <span aria-hidden="true">✖</span><span>{{ erreurId }}</span>
         </p>
         <details class="sub aide-id">
@@ -116,10 +124,10 @@ function insererDate() {
     <details class="sub" open>
       <summary>🕒 Date dynamique</summary>
       <div class="assist">
-        <label class="l" for="date-valeur">Date et heure</label>
-        <input id="date-valeur" v-model="valeurDate" type="datetime-local" />
-        <label class="l" for="date-style">Comment l’afficher</label>
-        <select id="date-style" v-model="style">
+        <label class="l" :for="idl('date-valeur')">Date et heure</label>
+        <input :id="idl('date-valeur')" v-model="valeurDate" type="datetime-local" />
+        <label class="l" :for="idl('date-style')">Comment l’afficher</label>
+        <select :id="idl('date-style')" v-model="style">
           <option v-for="s in STYLES_DATE" :key="s.code" :value="s.code">{{ libelleStyle(s) }}</option>
         </select>
         <p class="hint">Chacun voit la date à son heure, dans sa langue. Si vous choisissez « dans combien de temps », le message se met à jour tout seul.</p>
@@ -127,12 +135,12 @@ function insererDate() {
           type="button"
           class="btn full"
           :aria-disabled="dateChoisie ? 'false' : 'true'"
-          :aria-describedby="dateChoisie ? undefined : 'date-pourquoi'"
+          :aria-describedby="dateChoisie ? undefined : idl('date-pourquoi')"
           @click="dateChoisie && insererDate()"
         >
           Insérer la date
         </button>
-        <p v-if="!dateChoisie" id="date-pourquoi" class="why">Choisissez d’abord une date et une heure.</p>
+        <p v-if="!dateChoisie" :id="idl('date-pourquoi')" class="why">Choisissez d’abord une date et une heure.</p>
       </div>
     </details>
   </section>

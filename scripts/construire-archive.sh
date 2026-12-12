@@ -49,7 +49,7 @@ git ls-files -z --cached --others --exclude-standard \
 
 # Exclusions : ce qui ne part jamais chez l'hébergeur.
 cd "$STAGE"
-rm -rf .git docs tests frontend node_modules scripts dist
+rm -rf .git .githooks docs tests frontend node_modules scripts dist
 rm -f .editorconfig .gitattributes .gitignore config/config.local.php .env .env.*
 # storage/ : seulement .gitkeep et les fichiers de protection
 if [ -d storage ]; then
@@ -83,7 +83,7 @@ php scripts/creer-zip.php "$MAJ" "$MAJ_ZIP"
 verifier() { # $1 = zip, $2 = "maj" ou "complet"
     local zip="$1" type="$2" liste interdits
     liste="$(unzip -Z1 "$zip")"
-    interdits="$(grep -E '(^|/)(\.git|\.env[^/]*|node_modules|docs|tests|frontend|scripts)(/|$)|^config/config\.local\.php$|^storage/install\.lock$' <<<"$liste" || true)"
+    interdits="$(grep -E '(^|/)(\.git|\.githooks|\.env[^/]*|node_modules|docs|tests|frontend|scripts)(/|$)|^config/config\.local\.php$|^storage/install\.lock$' <<<"$liste" || true)"
     if [ "$type" = maj ]; then
         interdits+="$(grep -E '^public/install\.php$|^storage(/|$)|^config/config\.local\.php$' <<<"$liste" || true)"
     else

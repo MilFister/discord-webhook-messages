@@ -23,14 +23,14 @@
 ### Tests automatiques (résultats réels, après la dernière construction)
 
 - **Site (PHP 8.5.4)** : 143 réussis, 0 échec, 56 ignorés. Les 56 ignorés sont les scénarios qui demandent une vraie base MariaDB (comptes, webhooks, messages, messages suivis, schéma) : l'atelier n'en a pas.
-- **Interface (tests automatiques)** : 826 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
+- **Interface (tests automatiques)** : 829 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
 
 ### Empreintes des archives (SHA-256)
 
-- Installation complète : `discord-webhook-messages-v0.6.0.zip` (230073 octets)
-  - `60bbd3fe332e7e8f395d0a58ae72e8ba25848912fe81d3cc837f8311685e8a84`
-- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (229191 octets)
-  - `35e75f590c234caf2cb58eddffe9833143a9bca34f7285f62d537e739cf678bd`
+- Installation complète : `discord-webhook-messages-v0.6.0.zip` (230257 octets)
+  - `0d53b81be6725ab83173bd99c7f17e8c482a3fc10d20b6ccb8a45751ccb24e6c`
+- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (229375 octets)
+  - `93931b9aab9d2d78654d430cc4839d1d114636defb360b915e9196bbe0198e6e`
 
 Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 
@@ -65,8 +65,8 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur**. Donc :
 ## Comment tester la v0.6
 
 - Installation complète : `discord-webhook-messages-v0.6.0.zip` (empreinte : `…zip.sha256`)
-  - `60bbd3fe332e7e8f395d0a58ae72e8ba25848912fe81d3cc837f8311685e8a84`
+  - `0d53b81be6725ab83173bd99c7f17e8c482a3fc10d20b6ccb8a45751ccb24e6c`
 - Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip`
-  - `35e75f590c234caf2cb58eddffe9833143a9bca34f7285f62d537e739cf678bd`
+  - `93931b9aab9d2d78654d430cc4839d1d114636defb360b915e9196bbe0198e6e`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.5 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

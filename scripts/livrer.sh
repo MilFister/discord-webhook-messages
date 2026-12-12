@@ -9,7 +9,8 @@
 #      puis enregistrement de ces seuls fichiers de documentation dans git
 #   6. contrôle final (scripts/controle-livraison.sh)
 # S'arrête à la première erreur. Ne touche jamais au code après les tests : si la revue demande un
-# correctif, on le corrige, on l'enregistre, et on relance CE script en entier.
+# correctif du code ou d'un fichier livré, on le laisse non enregistré et on lance
+# bash scripts/livrer.sh --corriger docs/avancement/lot-N.md "fix: …" (le hook refuse tout autre commit qui les touche).
 # Usage : bash scripts/livrer.sh docs/avancement/lot-N.md
 #
 # Mode correctif : bash scripts/livrer.sh --corriger docs/avancement/lot-N.md "fix: message du commit"

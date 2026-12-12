@@ -1,0 +1,1 @@
+import{Zt as e,qt as t}from"./index-B1UPjMsj.js";function n(n,r,i){let a=e(``);return t(n,e=>{a.value=e?r:i}),a}export{n as t};

@@ -101,23 +101,86 @@
 .dc .mn { color: var(--d-ln); font-weight: 600; }
 .dc .dt { color: var(--d-tx); }
 
-/* ── Embed et fichier joint (v0.3, déjà dans les maquettes) ── */
+/* ── Embed (règles de rendu : docs/apercu-fidelite.md) et fichier joint ──
+ * Marquage (classes des maquettes) :
+ *   .em[--ec] > .ea (auteur) + .top3 (.th miniature, .et titre, .ed description, .fl champs) + .im (grande image) + .ft (pied)
+ * La barre de gauche prend --ec (couleur de l'embed, posée par element.style.setProperty('--ec', '#rrggbb')
+ * ou par data-couleur, voir embeds.css) ; sans couleur : --d-fi, le gris de Discord. */
 .dc .em {
-  max-width: 432px; margin-top: 8px; padding: 8px 12px 12px;
-  background: var(--d-em); border-left: 4px solid var(--ec, var(--d-mu)); border-radius: var(--r-xs);
+  width: fit-content; min-width: 0; max-width: min(100%, 520px);
+  margin-top: 8px; padding: 8px 16px 16px 12px;
+  background: var(--d-em); border-left: 4px solid var(--ec, var(--d-fi)); border-radius: var(--r-xs);
+  overflow-wrap: anywhere;
 }
-.dc .ea { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; font-weight: 700; color: var(--d-nm); }
-.dc .ea i { display: block; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ec, var(--d-mu)); }
-.dc .top3 { display: flow-root; }
-.dc .th { float: right; margin: 0 0 6px 12px; border-radius: var(--r-s); }
-.dc .et { margin-bottom: 4px; font-size: 16px; font-weight: 700; color: var(--d-ln); }
-.dc .ed { font-size: 14px; }
+
+/* Auteur : icône de 24 px (image .ic, ou pastille .i de la maquette) + nom en texte brut ; le nom peut être un lien. */
+.dc .ea { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; line-height: 18px; font-weight: 700; color: var(--d-nm); }
+.dc .ea i, .dc .ea .ic { display: block; flex: none; width: 24px; height: 24px; border-radius: 50%; }
+.dc .ea i { background: var(--ec, var(--d-fi)); }
+.dc .ea .ic { object-fit: cover; }
+.dc .ea > span, .dc .ea > a { min-width: 0; }
+.dc .ea a { color: var(--d-nm); text-decoration: none; }
+.dc .ea a:hover, .dc .et a:hover { text-decoration: underline; }
+
+/* Haut de carte : auteur, titre, description et champs dans la colonne de gauche ; la miniature (.th) à droite,
+ * sur toute la hauteur de ces blocs (la dernière rangée « 1fr » absorbe la hauteur de la miniature : pas de trous). */
+.dc .top3 { display: grid; grid-template-columns: minmax(0, 1fr); }
+.dc .top3:has(> .th) {
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: repeat(4, auto) 1fr; column-gap: 16px;
+}
+.dc .top3 > * { grid-column: 1; min-width: 0; }
+/* Miniature : 80 × 80 px au plus, proportions gardées, coins arrondis. */
+.dc .th {
+  grid-column: 2; grid-row: 1 / -1; align-self: start; justify-self: end;
+  display: block; width: auto; height: auto; max-width: 80px; max-height: 80px; margin-top: 8px;
+  border-radius: var(--r-xs); object-fit: contain;
+}
+
+/* Titre : 16 px gras. Lien : couleur de lien ; sans lien (.nl) : couleur des noms. */
+.dc .et { margin-top: 8px; font-size: 16px; line-height: 22px; font-weight: 700; color: var(--d-ln); }
+.dc .et.nl { color: var(--d-nm); }
+.dc .et a { color: inherit; text-decoration: none; }
+
+/* Description : 14 px, mise en forme complète (.tx). */
+.dc .ed { margin-top: 8px; font-size: 14px; line-height: 18px; }
+.dc .ed .tx > :first-child { margin-top: 0; }
+.dc .ed .tx > :last-child { margin-bottom: 0; }
 .dc .ed ul { margin: 4px 0 0; padding-left: 20px; }
-.dc .fl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 14px; }
-.dc .fl b { display: block; color: var(--d-nm); }
-.dc .fl .f { grid-column: 1 / -1; }
-.dc .im { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: var(--r-s); }
-.dc .ft { margin-top: 10px; font-size: 12px; color: var(--d-mu); }
+
+/*
+ * Champs : grille de 12 colonnes, comme Discord. Le composant calcule les rangées et pose sur chaque champ :
+ *   .sp4  un champ en ligne dans une rangée de 3 ;   .sp6  dans une rangée de 2 ;
+ *   .f ou .sp12  un champ qui prend toute la rangée (non en ligne, ou seul dans sa rangée).
+ * Sans classe : 2 colonnes (comme la maquette apercu-mobile). Nom en gras, valeur dessous.
+ */
+.dc .fl {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px;
+  margin-top: 8px; font-size: 14px; line-height: 18px;
+}
+.dc .fl > * { grid-column: span 6; min-width: 0; overflow-wrap: anywhere; }
+.dc .fl > .sp4 { grid-column: span 4; }
+.dc .fl > .sp6 { grid-column: span 6; }
+.dc .fl > .f, .dc .fl > .sp12 { grid-column: 1 / -1; }
+.dc .fl b { display: block; margin-bottom: 2px; color: var(--d-nm); }
+.dc .fl .tx > :first-child { margin-top: 0; }
+.dc .fl .tx > :last-child { margin-bottom: 0; }
+
+/* Grande image : 400 × 300 px au plus, proportions gardées (width et height « auto » + deux maximums). */
+.dc .im {
+  display: block; width: auto; height: auto; max-width: min(100%, 400px); max-height: 300px;
+  margin-top: 16px; border-radius: var(--r-xs); object-fit: contain;
+}
+
+/* Pied : 12 px, texte brut. Marquage : [img.ic facultative] + .ftx (texte, puis « • » dans .sep, puis la date). */
+.dc .ft {
+  display: flex; align-items: center; margin-top: 8px;
+  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--d-mu);
+}
+.dc .ft .ftx { min-width: 0; }
+.dc .ft .ic { flex: none; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; object-fit: cover; }
+.dc .ft .sep { margin: 0 4px; font-weight: 700; }
+
+/* Fichier joint (v0.4, déjà dans les maquettes). */
 .dc .fi {
   display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px;
   border-radius: var(--r-s); background: var(--d-fi); font-size: 14px;

@@ -293,26 +293,36 @@ describe('composant partagé', () => {
     e.unmount()
     v.unmount()
   })
-  it('écran d’envoi : décocher la protection annonce l’avertissement @everyone dans des zones aria-live', async () => {
+  it('écran d’envoi : décocher la protection annonce l’avertissement @everyone une seule fois', async () => {
     message.content = 'Bonjour @everyone'
     const v = mount(EnvoiMessage, { attachTo: document.body })
     await flushPromises()
     const zoneNote = v.find('#envoi-note-protection')
     const zoneOpt = v.find('#envoi-alerte-tous')
-    for (const z of [zoneNote, zoneOpt]) {
-      expect(z.attributes('aria-live')).toBe('polite')
-      expect(z.attributes('aria-atomic')).toBe('true')
-    }
+    expect(zoneNote.attributes('aria-live')).toBeUndefined()
+    expect(zoneOpt.attributes('aria-live')).toBe('polite')
+    expect(zoneOpt.attributes('aria-atomic')).toBe('true')
     expect(zoneNote.text()).toContain('Protection des notifications activée')
     expect(zoneOpt.text()).toBe('')
     await v.findAll('.options-envoi input[type=checkbox]')[0].setValue(false)
     expect(v.find('#envoi-note-protection').element).toBe(zoneNote.element)
     expect(zoneNote.text()).toContain('Protection des notifications désactivée')
-    expect(zoneNote.text()).toContain('@everyone ou @here préviendra tout le salon')
+    expect(zoneNote.text()).not.toContain('@everyone')
     expect(zoneOpt.text()).toContain('tout le salon sera prévenu')
     message.content = 'Bonjour'
     await flushPromises()
     expect(zoneOpt.text()).toBe('')
+    v.unmount()
+  })
+  it('écran d’envoi : avec @everyone et la protection décochée, un seul élément contient « @everyone ou @here »', async () => {
+    message.content = 'Bonjour @everyone'
+    const v = mount(EnvoiMessage, { attachTo: document.body })
+    await flushPromises()
+    await v.findAll('.options-envoi input[type=checkbox]')[0].setValue(false)
+    const contient = (n) => n.text().includes('@everyone ou @here')
+    const feuilles = v.findAll('*').filter((n) => contient(n) && ![...n.element.children].some((c) => c.textContent.includes('@everyone ou @here')))
+    expect(feuilles).toHaveLength(1)
+    expect(v.find('#envoi-alerte-tous').element.contains(feuilles[0].element)).toBe(true)
     v.unmount()
   })
   it('fil et forum s’excluent, champs avec aria-invalid et erreur reliée', async () => {

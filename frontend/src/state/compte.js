@@ -58,6 +58,7 @@ export function appliquerThemeDuCompte(theme) {
   window.dispatchEvent(new CustomEvent('dwm-theme'))
 }
 
+/** Renvoie 'meme' | 'autre' (un autre compte que celui connu) | 'anonyme' : le client API s'en sert pour ne pas rejouer. */
 function adopter(d) {
   if (!d || d.accounts_available === false) {
     oublierCompte()
@@ -67,10 +68,16 @@ function adopter(d) {
   }
   compte.raison = ''
   if (!d.authenticated || !d.user) {
-    oublierCompte({ sessionFinie: compte.statut === 'connecte' })
+    const etaitConnecte = compte.statut === 'connecte'
+    oublierCompte({ sessionFinie: etaitConnecte })
     compte.statut = 'anonyme'
-    return
+    if (etaitConnecte) compte.avis = MESSAGE_SESSION_FINIE
+    return 'anonyme'
   }
+  // Un autre compte s'est connecté dans un autre onglet : rien de l'ancien ne doit rester (listes, message ouvert,
+  // lien de webhook). Traité comme une session finie : les modifications non enregistrées restent dans l'éditeur.
+  const autre = compte.statut === 'connecte' && !!compte.utilisateur && compte.utilisateur.username !== d.user.username
+  if (autre) oublierCompte({ sessionFinie: true })
   utiliserJeton(d.csrf_token)
   compte.utilisateur = d.user
   compte.quotas = d.quotas || null
@@ -80,6 +87,7 @@ function adopter(d) {
   compte.supprime = false
   compte.avis = ''
   appliquerThemeDuCompte(d.user.theme)
+  return autre ? 'autre' : 'meme'
 }
 
 surNonAuthentifie(() => {

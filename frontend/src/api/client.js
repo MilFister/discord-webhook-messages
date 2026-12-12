@@ -7,6 +7,8 @@
  */
 
 export const MESSAGE_RESEAU = 'Le site ne répond pas. Vérifiez votre connexion, puis réessayez.'
+export const MESSAGE_AUTRE_COMPTE = 'Un autre compte s’est connecté sur ce navigateur. Votre action n’a pas été faite.'
+export const MESSAGE_SESSION_PERDUE = 'Votre session a pris fin. Reconnectez-vous.'
 export const MESSAGE_GENERIQUE = 'Une erreur est survenue. Réessayez dans un instant.'
 
 const BASE = 'api/index.php'
@@ -95,7 +97,13 @@ export async function appelApi(route, { methode = 'GET', corps, params, brut = f
     const moi = await envoyer('moi', { methode: 'GET' })
     if (moi.ok && moi.donnees) {
       jeton = moi.donnees.csrf_token || null
-      if (surJeton) surJeton(moi.donnees)
+      const verdict = surJeton ? surJeton(moi.donnees) : 'meme'
+      if (verdict === 'autre') {
+        return { ok: false, statut: 409, code: 'account_changed', message: MESSAGE_AUTRE_COMPTE, details: {} }
+      }
+      if (verdict === 'anonyme') {
+        return { ok: false, statut: 401, code: 'not_authenticated', message: MESSAGE_SESSION_PERDUE, details: {} }
+      }
       if (jeton) res = await envoyer(route, { methode, corps, params, brut })
     }
   }

@@ -1,0 +1,1 @@
+import{rt as e,tt as t}from"./index-i-kLjI9J.js";function n(n,r,i){let a=e(``);return t(n,e=>{a.value=e?r:i}),a}export{n as t};

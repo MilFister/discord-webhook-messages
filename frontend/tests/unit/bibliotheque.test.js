@@ -826,3 +826,89 @@ describe('webhooks enregistrés indisponibles (clé absente ou changée, archite
     w.unmount()
   })
 })
+
+describe('changement de compte dans un autre onglet (403 puis « moi »)', () => {
+  const moiAutre = (username) => ({
+    accounts_available: true,
+    authenticated: true,
+    user: { username, theme: 'auto', created_at: '2026-11-03T10:00:00Z' },
+    csrf_token: 'jeton-b',
+    quotas: { webhooks: { used: 0, max: 50 }, messages: { used: 0, max: 200 } },
+    max_message_bytes: 65536,
+    webhooks_available: true,
+  })
+
+  async function ouvrirConnecte() {
+    connecter()
+    bibliotheque.messages = [MSG(3, 'Règlement')]
+    bibliotheque.webhooks = [WH(1, 'Annonces', 'a1b2')]
+    installerApi({
+      'webhook-lien': ok({ url: LIEN }),
+      message: ok({ message: MSG(3, 'Règlement', { content: { v: 3, content: 'texte du compte' } }) }),
+    })
+    await choisirEnregistre(bibliotheque.webhooks[0])
+    await ouvrirMessage(3)
+    expect(lienEnvoi.value).toBe(LIEN)
+  }
+
+  it('autre compte : la requête n’est pas rejouée, l’état de A est vidé', async () => {
+    await ouvrirConnecte()
+    message.content = 'nouveau texte'
+    installerApi({
+      'message-creation': ko(403, 'csrf_failed', 'La page a expiré.'),
+      moi: ok(moiAutre('autre-compte')),
+    })
+    const r = await enregistrerSous('Copie')
+    expect(r.ok).toBe(false)
+    expect(r.message).toContain('Un autre compte s’est connecté')
+    expect(appelsVers('message-creation')).toHaveLength(1) // jamais rejouée : aucune écriture dans le compte de B
+    expect(appelsVers('moi')).toHaveLength(1)
+    expect(compte.utilisateur.username).toBe('autre-compte')
+    expect(compte.statut).toBe('connecte')
+    expect(bibliotheque.messages).toEqual([])
+    expect(bibliotheque.webhooks).toEqual([])
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+    expect(destination.mode).toBe('manuel')
+    expect(lienEnvoi.value).toBe('')
+  })
+
+  it('autre compte avec des modifications non enregistrées : l’éditeur les garde', async () => {
+    await ouvrirConnecte()
+    message.content = 'modifié sur cet appareil'
+    installerApi({ 'message-modification': ko(403, 'csrf_failed', 'Expiré.'), moi: ok(moiAutre('autre-compte')) })
+    const r = await enregistrer()
+    expect(r.ok).toBe(false)
+    expect(appelsVers('message-modification')).toHaveLength(1)
+    expect(message.content).toBe('modifié sur cet appareil')
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(bibliotheque.noteSession).toBe(true)
+  })
+
+  it('même compte : la requête est rejouée une fois', async () => {
+    await ouvrirConnecte()
+    installerApi({
+      'message-creation': vi
+        .fn()
+        .mockResolvedValueOnce(ko(403, 'csrf_failed', 'Expiré.'))
+        .mockResolvedValueOnce(ok({ message: MSG(9, 'Copie'), quota: { used: 4, max: 200 } })),
+      moi: ok(moiAutre('milfister')),
+    })
+    const r = await enregistrerSous('Copie')
+    expect(r.ok).toBe(true)
+    expect(appelsVers('message-creation')).toHaveLength(2)
+    expect(bibliotheque.webhooks).toHaveLength(1)
+  })
+
+  it('« moi » anonyme : avis de session finie, erreur not_authenticated, pas de rejeu', async () => {
+    await ouvrirConnecte()
+    installerApi({ 'message-creation': ko(403, 'csrf_failed', 'La page a expiré.'), moi: ok({ authenticated: false }) })
+    const r = await enregistrerSous('Copie')
+    expect(r.ok).toBe(false)
+    expect(appelsVers('message-creation')).toHaveLength(1)
+    expect(compte.statut).toBe('anonyme')
+    expect(compte.avis).toBe('Votre session a pris fin. Reconnectez-vous.')
+    expect(lienEnvoi.value).toBe('')
+    expect(bibliotheque.webhooks).toEqual([])
+  })
+})

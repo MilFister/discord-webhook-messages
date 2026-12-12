@@ -178,7 +178,7 @@ describe('écran Pages légales', () => {
     expect(w.find('header h1').text()).toBe('Pages légales')
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
     expect(document.activeElement.id).toBe('cgu')
-    expect(w.find('nav.toc a[aria-current="true"]').text()).toBe('CGU')
+    expect(w.find('nav.toc a[aria-current="location"]').text()).toBe('CGU')
     w.unmount()
   })
 

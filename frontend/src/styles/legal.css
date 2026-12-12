@@ -9,9 +9,9 @@
   flex: 1 1 140px; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 8px;
   border: 2px solid transparent; border-radius: 12px; font-weight: 700; color: var(--ink); text-decoration: none; text-align: center;
 }
-.toc a:hover, .toc a[aria-current='true'] { background: var(--sf); }
+.toc a:hover, .toc a[aria-current='location'] { background: var(--sf); }
 /* État courant : contour 2 px --acc (pas d'ombre : la seule de l'interface est celle du bouton principal, charte §4.2). */
-.toc a[aria-current='true'] { border-color: var(--acc); }
+.toc a[aria-current='location'] { border-color: var(--acc); }
 
 /* Texte de lecture. */
 .doc { scroll-margin-top: 72px; }

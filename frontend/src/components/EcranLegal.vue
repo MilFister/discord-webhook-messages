@@ -48,7 +48,7 @@ watch(route, () => nextTick(aller))
 <template>
   <div class="legal">
     <nav class="toc" aria-label="Pages légales">
-      <a v-for="s in SECTIONS" :key="s.id" :href="lien(s.id)" :aria-current="SECTION_DE_ROUTE[route] === s.id ? 'true' : undefined">{{ LIBELLES_SOMMAIRE[s.id] }}</a>
+      <a v-for="s in SECTIONS" :key="s.id" :href="lien(s.id)" :aria-current="SECTION_DE_ROUTE[route] === s.id ? 'location' : undefined">{{ LIBELLES_SOMMAIRE[s.id] }}</a>
     </nav>
 
     <article v-for="s in SECTIONS" :id="s.id" :key="s.id" class="sec doc" :aria-labelledby="s.id + '-titre'">

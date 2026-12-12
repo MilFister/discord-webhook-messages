@@ -46,6 +46,8 @@ La page de test fonctionne donc à l'identique ouverte d'un double-clic depuis u
 
 > **Mise à jour du lot 6 (12 décembre 2026).** La lecture, la modification, le fil et l'image d'une pièce jointe restent **« À confirmer »** : aucun test avec un vrai webhook n'a pu être fait dans l'atelier (ni Discord, ni navigateur). Ils seront confirmés, ou non, par le retour de MilFister sur `docs/livraisons/v0.6-guide-de-test.md` (tests 3 à 7). Ce tableau sera mis à jour à ce moment-là.
 
+> **Mise à jour du lot 7 (12 décembre 2026).** Rien n'a changé : aucun test avec un vrai Discord n'a pu être fait dans l'atelier. Les points « À confirmer » ci-dessous seront confirmés, ou non, par la **recette v1.0** (`docs/livraisons/v1.0-guide-de-recette.md`) : envoi avec fichier et photo (critère 1), lecture (critère 17), modification et pièces jointes conservées (critère 18), fil et post de forum (critère 21), erreurs d'un message étranger ou supprimé (critère 19). Ce tableau sera mis à jour avec le compte rendu de MilFister, pas avant.
+
 | Opération | Statut | Détail |
 |---|---|---|
 | **Envoi** (POST `?wait=true`, JSON) | **Confirmé** (11 décembre 2026, par MilFister) | CORS autorisé par Discord ; envoi réel réussi vers un vrai webhook. Plan B inutile. |

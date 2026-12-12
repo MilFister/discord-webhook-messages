@@ -10,15 +10,15 @@
 ### Empreintes des archives (SHA-256)
 
 - Installation complète : `discord-webhook-messages-v1.0.0.zip` (246796 octets)
-  - `72dedaea344b7a81cf6802bb2e9d8fe5d5f0a2140bbb4ddeb2ad8209ae37b1c8`
+  - `0ced9fce010a48f37731f736e7aec418286cd20a8471c6eff30d95e0a946f746`
 - Mise à jour : `discord-webhook-messages-v1.0.0-mise-a-jour.zip` (245914 octets)
-  - `3d5eb865a4765d74b3c2483ae53b4d02418112aa5388c179d9300c4c7c3e6f98`
+  - `dc1e8eeebd7a43719b436abf6ec2c4f79b974187cea59f8af154ad29f34141e2`
 
 Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 
 ## Empreintes seules (section « Comment tester »)
 
 - Installation complète : `discord-webhook-messages-v1.0.0.zip` (empreinte : `…zip.sha256`)
-  - `72dedaea344b7a81cf6802bb2e9d8fe5d5f0a2140bbb4ddeb2ad8209ae37b1c8`
+  - `0ced9fce010a48f37731f736e7aec418286cd20a8471c6eff30d95e0a946f746`
 - Mise à jour : `discord-webhook-messages-v1.0.0-mise-a-jour.zip`
-  - `3d5eb865a4765d74b3c2483ae53b4d02418112aa5388c179d9300c4c7c3e6f98`
+  - `dc1e8eeebd7a43719b436abf6ec2c4f79b974187cea59f8af154ad29f34141e2`

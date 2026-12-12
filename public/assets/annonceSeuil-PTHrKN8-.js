@@ -1,1 +1,0 @@
-import{Qt as e,nn as t}from"./index-Cs0Ci5C4.js";function n(n,r,i){let a=t(``);return e(n,e=>{a.value=e?r:i}),a}export{n as t};

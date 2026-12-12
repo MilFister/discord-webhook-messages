@@ -63,6 +63,17 @@ return [
         assertSame('noindex, nofollow', SecurityHeaders::common(false, '0.1.0')['X-Robots-Tag']);
         assertTrue(!isset(SecurityHeaders::common(false, '1.0.0')['X-Robots-Tag']), 'noindex en v1.0');
     },
+    'v1.0 : plus de noindex dans public/.htaccess, robots.txt autorise sauf api/ et install.php' => function (): void {
+        assertSame('1.0.0', trim((string) file_get_contents(APP_ROOT . '/VERSION')), 'VERSION');
+        $ht = (string) file_get_contents(APP_ROOT . '/public/.htaccess');
+        assertTrue(preg_match('/^\s*Header\b.*X-Robots-Tag/mi', $ht) !== 1, 'X-Robots-Tag encore posé par public/.htaccess');
+        $robots = (string) file_get_contents(APP_ROOT . '/public/robots.txt');
+        assertTrue(preg_match('/^\s*Disallow:\s*\/\s*$/m', $robots) !== 1, 'robots.txt interdit tout le site');
+        assertTrue(preg_match('/^Disallow:\s*\/api\/\s*$/m', $robots) === 1, 'api/ doit être exclu');
+        assertTrue(preg_match('/^Disallow:\s*\/install\.php\s*$/m', $robots) === 1, 'install.php doit être exclu');
+        $page = (string) file_get_contents(APP_ROOT . '/public/index.html');
+        assertTrue(stripos($page, 'name="robots"') === false, 'meta robots dans la page publique');
+    },
     'chemin de base vu par le navigateur' => function (): void {
         assertSame('/', Request::baseDir(['REQUEST_URI' => '/install.php', 'SCRIPT_NAME' => '/install.php']));
         assertSame('/projet/', Request::baseDir(['REQUEST_URI' => '/projet/install.php?etape=2', 'SCRIPT_NAME' => '/projet/install.php']));

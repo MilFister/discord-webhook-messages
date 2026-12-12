@@ -95,9 +95,7 @@ ServerSignature Off
         Header always set Cross-Origin-Resource-Policy "same-origin"
         # HSTS : seulement quand la requête arrive réellement en HTTPS.
         Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
-        # Versions de test (0.x) : jamais indexées (faisabilité S4). À RETIRER EN v1.0,
-        # avec public/robots.txt (PHP, lui, le retire seul quand VERSION passe à 1.x).
-        Header always set X-Robots-Tag "noindex, nofollow"
+        # Pas d'X-Robots-Tag : depuis la v1.0 le site peut être indexé (public/robots.txt exclut api/ et install.php).
     </FilesMatch>
 
     # Cache : la page et l'anti-flash sont revalidés à chaque visite ; les

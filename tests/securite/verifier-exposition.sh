@@ -131,7 +131,7 @@ case "$BASE" in
     *) info "site en HTTP : Strict-Transport-Security non attendu" ;;
 esac
 ROBOTS=$(entete "$H" 'X-Robots-Tag')
-[ -n "$ROBOTS" ] && info "X-Robots-Tag: $ROBOTS (à retirer en v1.0)" || info "pas de X-Robots-Tag (normal à partir de la v1.0)"
+[ -n "$ROBOTS" ] && info "X-Robots-Tag: $ROBOTS (attendu seulement en 0.x)" || info "pas de X-Robots-Tag (normal à partir de la v1.0)"
 echo
 
 echo "3. API : en-têtes posés par PHP"

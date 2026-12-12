@@ -1,3 +1,4 @@
-# Versions de test (0.x) : aucune indexation (faisabilité S4). À remplacer en v1.0.
+# Version 1.0 : le site peut être indexé, sauf l'API et l'installeur.
 User-agent: *
-Disallow: /
+Disallow: /api/
+Disallow: /install.php

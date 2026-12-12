@@ -69,7 +69,7 @@ function effacer() {
       </div>
       <p class="recap">{{ libelleNombre(fichiers.liste.length) }}</p>
       <Compteurs :limites="compteurs" variante="box" />
-      <p class="note ok">
+      <p v-if="!raison" class="note ok">
         <span aria-hidden="true">✔</span>
         <span>Tout est dans les limites de Discord. Le format du lien est valide.</span>
       </p>
@@ -122,11 +122,15 @@ function effacer() {
     <button
       type="button"
       class="btn pri full"
-      :aria-disabled="enCours ? 'true' : 'false'"
+      :aria-disabled="enCours || raison ? 'true' : 'false'"
+      :aria-describedby="raison ? 'envoi-raison' : undefined"
       @click="lancer"
     >
       {{ enCours ? 'Envoi…' : 'Envoyer le message ›' }}
     </button>
+    <div id="envoi-raison" role="status" aria-live="polite" aria-atomic="true">
+      <p v-if="raison" class="why">{{ raison }}</p>
+    </div>
   </div>
 
   <ConfirmeNouveau v-if="confirmation" @annuler="fermer" @confirmer="effacer" />

@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import App from '../../src/App.vue'
+import { remplacer, route } from '../../src/state/route.js'
+import { webhook } from '../../src/state/webhook.js'
 import EditeurMessage from '../../src/components/EditeurMessage.vue'
 import EnvoiMessage from '../../src/components/EnvoiMessage.vue'
 import { construireCorps, envoyerMessage, messageEnvoi } from '../../src/discord/transport.js'
@@ -315,5 +318,64 @@ describe('composant partagé', () => {
     await fil.setValue(true)
     expect(message.forum).toBe(false)
     w.unmount()
+  })
+})
+
+describe('écran d’envoi : cocher fil ou forum ne renvoie pas à l’éditeur', () => {
+  let app
+  beforeEach(async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => reponse(200, { ok: true, data: { installed: true } })))
+    localStorage.clear()
+    reinitialiser()
+    message.webhookUrl = LIEN
+    message.content = 'Salut'
+    webhook.statut = 'ok'
+    remplacer('envoi')
+    app = mount(App, { attachTo: document.body })
+    await flushPromises()
+    webhook.statut = 'ok'
+    await flushPromises()
+  })
+  afterEach(() => {
+    app.unmount()
+    remplacer('editeur')
+    vi.unstubAllGlobals()
+  })
+  const bouton = () => app.find('.bar-envoi button.pri')
+  const cases = () => app.findAll('.page-envoi .options-envoi input[type=checkbox]')
+
+  it('fil : on reste sur l’envoi, champ ouvert, bouton décrit par la raison, réactivé avec un identifiant valide', async () => {
+    expect(route.value).toBe('envoi')
+    expect(bouton().attributes('aria-disabled')).toBe('false')
+    await cases()[3].setValue(true)
+    await flushPromises()
+    expect(route.value).toBe('envoi')
+    expect(app.find('.page-envoi').exists()).toBe(true)
+    expect(app.find('#envoi-fil-id').exists()).toBe(true)
+    expect(bouton().attributes('aria-disabled')).toBe('true')
+    const id = bouton().attributes('aria-describedby')
+    expect(app.find(`#${id} .why`).text()).not.toBe('')
+    expect(app.find('.page-envoi .note.ok').exists()).toBe(false)
+    await app.find('#envoi-fil-id').setValue(FIL)
+    expect(route.value).toBe('envoi')
+    expect(bouton().attributes('aria-disabled')).toBe('false')
+    expect(app.find('.page-envoi .note.ok').exists()).toBe(true)
+    await app.find('#envoi-fil-id').setValue('12')
+    expect(route.value).toBe('envoi')
+    expect(bouton().attributes('aria-disabled')).toBe('true')
+  })
+
+  it('forum : titre vide bloque, titre saisi réactive, sans quitter l’écran', async () => {
+    await cases()[4].setValue(true)
+    await flushPromises()
+    expect(route.value).toBe('envoi')
+    expect(app.find('#envoi-forum-titre').exists()).toBe(true)
+    expect(bouton().attributes('aria-disabled')).toBe('true')
+    expect(app.find(`#${bouton().attributes('aria-describedby')} .why`).text()).toMatch(/titre du post/)
+    await app.find('#envoi-forum-titre').setValue('Annonce')
+    expect(bouton().attributes('aria-disabled')).toBe('false')
+    await app.find('#envoi-forum-titre').setValue('')
+    expect(route.value).toBe('envoi')
+    expect(bouton().attributes('aria-disabled')).toBe('true')
   })
 })

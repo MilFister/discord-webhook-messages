@@ -153,6 +153,54 @@ $tests = [
         assertTrue(str_contains($content, 'PDOException'));
         assertTrue(!str_contains($content, 'secret-utilisateur'), 'le message de l\'exception n\'est pas journalisé');
     },
+    'journaux : 90 jours au plus, seuls les journaux de PHP sont effacés (revue v1.0)' => function (): void {
+        $dir = makeTempRoot() . '/storage/logs';
+        mkdir($dir);
+        $now = new DateTimeImmutable('2026-12-12 15:00:00', new DateTimeZone('UTC'));
+        $files = [
+            'php-2026-09-14.log' => false, // dernière ligne : 89 jours → effacé
+            'php-2026-09-15.log' => true,  // plus vieille ligne : 88 jours → gardé
+            'php-2026-12-12.log' => true,
+            'php-2026-08.log' => false,    // ancien format mensuel (0.x), août fini depuis plus de 90 jours
+            'php-2026-09.log' => true,     // septembre : des lignes de moins de 90 jours
+            'php-2025-01-01.log.bak' => true,
+            'autre-2020-01-01.log' => true,
+            '.htaccess' => true,
+        ];
+        foreach (array_keys($files) as $f) {
+            file_put_contents($dir . '/' . $f, "x\n");
+        }
+        assertSame(2, App\LogPurger::purge($dir, $now));
+        foreach ($files as $f => $kept) {
+            assertSame($kept, is_file($dir . '/' . $f), $f);
+        }
+        // Le lendemain, le journal du 15 septembre (89 jours) part à son tour.
+        assertSame(1, App\LogPurger::purge($dir, $now->modify('+1 day')));
+        assertTrue(!is_file($dir . '/php-2026-09-15.log'));
+    },
+    'journaux : purge déclenchée par la route « moi », même sans base, au plus une fois par 24 h' => function (): void {
+        $root = makeTempRoot();
+        $dir = $root . '/storage/logs';
+        mkdir($dir);
+        $old = $dir . '/php-' . gmdate('Y-m-d', time() - 100 * 86400) . '.log';
+        $recent = $dir . '/php-' . gmdate('Y-m-d') . '.log';
+        file_put_contents($old, "ancien\n");
+        file_put_contents($recent, "récent\n");
+        $r = Api::dispatch('GET', 'moi', Config::load($root));
+        assertSame(200, $r->status);
+        assertSame(false, $r->body['data']['accounts_available'], 'site non installé attendu');
+        assertTrue(!is_file($old), 'journal de 100 jours non effacé par « moi »');
+        assertTrue(is_file($recent), 'journal du jour effacé');
+        assertTrue(is_file($dir . '/' . App\LogPurger::MARKER), 'fichier témoin absent');
+        // Moins de 24 h après : rien n'est relancé.
+        file_put_contents($old, "ancien\n");
+        Api::dispatch('GET', 'moi', Config::load($root));
+        assertTrue(is_file($old), 'purge relancée moins de 24 h après');
+        // 24 h plus tard : elle repart.
+        touch($dir . '/' . App\LogPurger::MARKER, time() - 86401);
+        Api::dispatch('GET', 'moi', Config::load($root));
+        assertTrue(!is_file($old), 'purge non relancée après 24 h');
+    },
 ];
 
 /** Connexion MariaDB d'après l'environnement du lanceur ; saute le test sinon (comme AccountTest.php). */

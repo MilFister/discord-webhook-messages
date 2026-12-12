@@ -104,7 +104,7 @@ Montage de repli : la racine du (sous-)domaine est imposée et pointe sur le dos
 ## 4. Erreurs PHP
 
 - `public/.user.ini` (lu par PHP-FPM / LSAPI pour les scripts de `public/` et de ses sous-dossiers) : `display_errors = Off`, `display_startup_errors = Off`, `log_errors = On`, et les réglages de session sûrs. Il couvre aussi les erreurs qui surviendraient avant l'amorçage.
-- `src/bootstrap.php` : `display_errors`, `display_startup_errors` et `html_errors` à 0, journal dans `storage/logs/php-AAAA-MM.log`.
+- `src/bootstrap.php` : `display_errors`, `display_startup_errors` et `html_errors` à 0, journal dans `storage/logs/php-AAAA-MM-JJ.log` (un par jour depuis la v1.0), effacé à 90 jours par `App\LogPurger` (§12).
 - L'API ne renvoie jamais d'erreur brute (`internal_error`) et ne journalise que la classe et la position de l'exception.
 - Vérifié sur le banc (§7) avec un php-cgi **sans php.ini** (affichage des erreurs activé par défaut) : avec `.user.ini`, rien ne s'affiche ; sans lui, l'avertissement apparaît (contrôle négatif).
 

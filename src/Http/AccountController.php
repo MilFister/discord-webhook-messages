@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\LogPurger;
 use App\Quotas;
 use App\Repository\Pdo\PdoDates;
 use App\Security\AppKey;
@@ -18,6 +19,8 @@ final class AccountController
     /** GET moi : toujours 200. */
     public function me(): JsonResponse
     {
+        // Journaux techniques : 90 jours au plus, même sans base (au plus une fois par 24 h, ne lève jamais).
+        LogPurger::runIfDue($this->context->config->root() . '/storage/logs', $this->context->clock()->now());
         $unavailable = $this->context->unavailable();
         if ($unavailable !== null) {
             return JsonResponse::ok([

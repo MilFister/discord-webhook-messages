@@ -302,7 +302,7 @@ Une page d'accueil quasi vide, aux couleurs de la maquette : nom du site, sélec
 Seul fichier de `src/` qui a des effets ; tous les autres ne font que **déclarer** une classe (PSR-1), si bien qu'un appel direct depuis le web n'exécute rien. Dans l'ordre :
 
 1. `define('APP_ROOT', dirname(__DIR__));`
-2. `error_reporting(E_ALL)`, `display_errors = 0`, `log_errors = 1`, `error_log` dans `storage/logs/php-AAAA-MM.log` si le dossier est inscriptible.
+2. `error_reporting(E_ALL)`, `display_errors = 0`, `log_errors = 1`, `error_log` dans `storage/logs/php-AAAA-MM-JJ.log` (un fichier par jour depuis la v1.0, purgé à 90 jours par `App\LogPurger`) si le dossier est inscriptible.
 3. `date_default_timezone_set('UTC')` : tout est stocké et calculé en UTC ; l'interface convertit à l'affichage.
 4. Autoload : `require APP_ROOT . '/vendor/autoload.php'` s'il existe ; **sinon** autoloader de secours (`spl_autoload_register`) qui transforme `App\Foo\Bar` en `src/Foo/Bar.php`, et ne charge rien d'autre.
 
@@ -2164,7 +2164,7 @@ Aucune table nouvelle : `database/schema.sql` et `SchemaMigrator` ne changent pa
 - **Une fois par 24 h** : `InactiveAccountPurger` réserve un créneau avec `SettingsRepository::claim('inactive_purge_at', now, 86400)`. Dans `PdoSettingsRepository`, c'est un `UPDATE … WHERE value <= seuil` (une seule requête gagne, même en parallèle), puis un `INSERT IGNORE` la toute première fois. La valeur est la date `Y-m-d H:i:s` (UTC) de la dernière réservation. Le créneau est pris **avant** la suppression : une panne ne fait pas réessayer à chaque requête.
 - **Jamais d'échec de requête** : `runIfDue()` attrape `\Throwable` et n'écrit dans `error_log` que la classe de l'exception (ni message, ni identifiant, ni donnée personnelle).
 - **Dépôt** : `UserRepository::deleteInactiveBefore(\DateTimeImmutable $cutoff): int`, requête préparée `DELETE FROM users WHERE last_seen_at < :cutoff`. L'horloge est celle de `Services` (`Clock`), donc `FixedClock` dans les tests.
-- **Ce qui n'est pas fait** : pas de message préalable à l'utilisateur (il n'y a pas d'e-mail ; le texte légal l'annonce). Les journaux techniques à 90 jours ne sont pas purgés (voir `docs/securite.md` §9).
+- **Ce qui n'est pas fait** : pas de message préalable à l'utilisateur (il n'y a pas d'e-mail ; le texte légal l'annonce). Les journaux techniques sont purgés à 90 jours par `App\LogPurger`, appelé au début de `AccountController::me()` (ajout de la revue de sécurité v1.0, `docs/securite.md` §12).
 
 ### 19.4 Tests
 

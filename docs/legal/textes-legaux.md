@@ -13,8 +13,8 @@
 
 **Points à vérifier avant le lancement** (hors texte) :
 - Coordonnées d'o2switch : **à vérifier** sur ses mentions légales publiques (reprises ici de la maquette, qui les donnait comme valeurs d'exemple).
-- Durée de 90 jours des journaux techniques : la rotation mensuelle existe (`storage/logs/php-AAAA-MM.log`), mais aucune purge automatique n'est codée dans `src/` à ce jour. À mettre en place avec la purge des comptes inactifs (voir `registre-des-traitements.md`) ; sans cela, le texte ci-dessous serait inexact.
-- Purge des comptes inactifs à 24 mois : annoncée dans le texte, **pas encore codée** (tâche suivante, sur `users.last_seen_at`).
+- Durée de 90 jours des journaux techniques : ✔ codée (revue de sécurité v1.0, `src/LogPurger.php`) : un journal par jour (`storage/logs/php-AAAA-MM-JJ.log`), effacé quand il atteint 89 jours, au plus une fois par 24 h, à l'ouverture du site.
+- Purge des comptes inactifs à 24 mois : ✔ codée (lot 7, `src/InactiveAccountPurger.php`, architecture §19.3).
 
 Chaque section ci-dessous commence à la ligne `## Section`. Le contenu à afficher est le texte sous le titre, jusqu'à la section suivante.
 

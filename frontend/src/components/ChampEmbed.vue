@@ -26,6 +26,15 @@ const valeurCourte = computed(() => props.champ.value.trim() || 'Valeur vide')
 const nomGroupe = computed(() => `Actions sur le champ ${nom.value ? '« ' + nom.value + ' »' : props.index + 1}`)
 const id = (s) => `${props.base}-${s}`
 
+// Monter / Descendre aux bornes : une seule phrase visible, reliée aux boutons indisponibles.
+const peutMonter = computed(() => props.index > 0)
+const peutDescendre = computed(() => props.index < props.nombre - 1)
+const phrasePosition = computed(() =>
+  props.nombre <= 1 ? 'Seul élément : rien à déplacer.'
+    : !peutMonter.value ? 'Déjà en première position.'
+      : !peutDescendre.value ? 'Déjà en dernière position.' : '',
+)
+
 // Un bouton indisponible garde le focus (aria-disabled) : on ignore simplement le clic.
 const agir = (e, ok, nomEvent) => {
   if (ok) emit(nomEvent)
@@ -66,18 +75,16 @@ const agir = (e, ok, nomEvent) => {
       <div class="acts" role="group" :aria-label="nomGroupe">
         <button
           :id="id('monter')" type="button" class="btn"
-          :aria-disabled="index === 0 ? 'true' : 'false'"
-          :aria-describedby="index === 0 ? id('monter-info') : undefined"
-          @click="agir($event, index > 0, 'monter')"
+          :aria-disabled="peutMonter ? 'false' : 'true'"
+          :aria-describedby="peutMonter ? undefined : id('position')"
+          @click="agir($event, peutMonter, 'monter')"
         >↑ Monter</button>
-        <span v-if="index === 0" :id="id('monter-info')" class="vh">Déjà en première position.</span>
         <button
           :id="id('descendre')" type="button" class="btn"
-          :aria-disabled="index >= nombre - 1 ? 'true' : 'false'"
-          :aria-describedby="index >= nombre - 1 ? id('descendre-info') : undefined"
-          @click="agir($event, index < nombre - 1, 'descendre')"
+          :aria-disabled="peutDescendre ? 'false' : 'true'"
+          :aria-describedby="peutDescendre ? undefined : id('position')"
+          @click="agir($event, peutDescendre, 'descendre')"
         >↓ Descendre</button>
-        <span v-if="index >= nombre - 1" :id="id('descendre-info')" class="vh">Déjà en dernière position.</span>
         <button
           :id="id('dupliquer')" type="button" class="btn"
           :aria-disabled="peutDupliquer ? 'false' : 'true'"
@@ -86,6 +93,7 @@ const agir = (e, ok, nomEvent) => {
         >⧉ Dupliquer</button>
         <button :id="id('supprimer')" type="button" class="btn dng" @click="emit('supprimer')">✕ Supprimer le champ</button>
       </div>
+      <p v-if="phrasePosition" :id="id('position')" class="hint">{{ phrasePosition }}</p>
     </div>
   </details>
 </template>

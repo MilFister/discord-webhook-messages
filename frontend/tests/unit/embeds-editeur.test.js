@@ -109,20 +109,51 @@ describe('actions sur les embeds', () => {
     fin()
   })
 
-  it('Monter et Descendre expliquent leur indisponibilité aux bornes (embed)', async () => {
+  it('Monter et Descendre expliquent leur indisponibilité aux bornes par une phrase visible (embed)', async () => {
     monter()
     await deuxEmbeds()
     const [a, b] = message.embeds.map((e) => e.id)
     const bouton = (id) => w.find(`#emb-${id}`)
     const monterA = bouton(`${a}-monter`)
-    expect(monterA.attributes('aria-describedby')).toBe(`emb-${a}-monter-info`)
-    expect(w.find(`#emb-${a}-monter-info`).text()).toBe('Déjà en première position.')
+    const infoA = w.find(`#emb-${a}-position`)
+    expect(monterA.attributes('aria-describedby')).toBe(`emb-${a}-position`)
+    expect(infoA.text()).toBe('Déjà en première position.')
+    expect(infoA.classes()).toContain('hint')
+    expect(infoA.classes()).not.toContain('vh')
     expect(bouton(`${a}-descendre`).attributes('aria-describedby')).toBeUndefined()
-    expect(w.find(`#emb-${a}-descendre-info`).exists()).toBe(false)
-    expect(bouton(`${b}-descendre`).attributes('aria-describedby')).toBe(`emb-${b}-descendre-info`)
-    expect(w.find(`#emb-${b}-descendre-info`).text()).toBe('Déjà en dernière position.')
+    expect(bouton(`${b}-descendre`).attributes('aria-describedby')).toBe(`emb-${b}-position`)
+    expect(w.find(`#emb-${b}-position`).text()).toBe('Déjà en dernière position.')
+    expect(w.find(`#emb-${b}-position`).classes()).toContain('hint')
     expect(bouton(`${b}-monter`).attributes('aria-describedby')).toBeUndefined()
     expect(monterA.attributes('disabled')).toBeUndefined()
+    fin()
+  })
+
+  it('Un embed seul : une seule phrase « Seul élément », reliée aux deux boutons', async () => {
+    monter()
+    await ajouterEmbed()
+    const a = message.embeds[0].id
+    const phrases = w.findAll(`#emb-${a}-position`)
+    expect(phrases).toHaveLength(1)
+    expect(phrases[0].text()).toBe('Seul élément : rien à déplacer.')
+    expect(phrases[0].classes()).toContain('hint')
+    for (const n of ['monter', 'descendre']) {
+      const btn = w.find(`#emb-${a}-${n}`)
+      expect(btn.attributes('aria-disabled')).toBe('true')
+      expect(btn.attributes('aria-describedby')).toBe(`emb-${a}-position`)
+    }
+    fin()
+  })
+
+  it('Un embed au milieu n’affiche aucune phrase de position', async () => {
+    monter()
+    await ajouterEmbed()
+    await ajouterEmbed()
+    await ajouterEmbed()
+    const milieu = message.embeds[1].id
+    expect(w.find(`#emb-${milieu}-position`).exists()).toBe(false)
+    expect(w.find(`#emb-${milieu}-monter`).attributes('aria-describedby')).toBeUndefined()
+    expect(w.find(`#emb-${milieu}-descendre`).attributes('aria-describedby')).toBeUndefined()
     fin()
   })
 
@@ -237,7 +268,7 @@ describe('champs de l’embed', () => {
     fin()
   })
 
-  it('Monter et Descendre expliquent leur indisponibilité aux bornes (champ)', async () => {
+  it('Monter et Descendre expliquent leur indisponibilité aux bornes par une phrase visible (champ)', async () => {
     monter()
     const e = await avecEmbed()
     for (const n of ['A', 'B']) {
@@ -248,13 +279,28 @@ describe('champs de l’embed', () => {
     await flush()
     const [a, b] = e.fields
     const p = (c) => `#emb-${e.id}-c-${c.id}`
-    expect(w.find(`${p(a)}-monter`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${a.id}-monter-info`)
-    expect(w.find(`${p(a)}-monter-info`).text()).toBe('Déjà en première position.')
+    expect(w.find(`${p(a)}-monter`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${a.id}-position`)
+    expect(w.find(`${p(a)}-position`).text()).toBe('Déjà en première position.')
+    expect(w.find(`${p(a)}-position`).classes()).toContain('hint')
     expect(w.find(`${p(a)}-descendre`).attributes('aria-describedby')).toBeUndefined()
-    expect(w.find(`${p(a)}-descendre-info`).exists()).toBe(false)
-    expect(w.find(`${p(b)}-descendre`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${b.id}-descendre-info`)
-    expect(w.find(`${p(b)}-descendre-info`).text()).toBe('Déjà en dernière position.')
+    expect(w.find(`${p(b)}-descendre`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${b.id}-position`)
+    expect(w.find(`${p(b)}-position`).text()).toBe('Déjà en dernière position.')
+    expect(w.find(`${p(b)}-position`).classes()).toContain('hint')
     expect(w.find(`${p(b)}-monter`).attributes('aria-describedby')).toBeUndefined()
+    fin()
+  })
+
+  it('Un champ seul : une seule phrase « Seul élément », reliée aux deux boutons', async () => {
+    monter()
+    const e = await avecEmbed()
+    await clic(w.find(`#emb-${e.id}-ajouter-champ`))
+    await flush()
+    const p = `#emb-${e.id}-c-${e.fields[0].id}`
+    expect(w.findAll(`${p}-position`)).toHaveLength(1)
+    expect(w.find(`${p}-position`).text()).toBe('Seul élément : rien à déplacer.')
+    for (const n of ['monter', 'descendre']) {
+      expect(w.find(`${p}-${n}`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${e.fields[0].id}-position`)
+    }
     fin()
   })
 

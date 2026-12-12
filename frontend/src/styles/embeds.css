@@ -79,6 +79,8 @@ details.sub > summary { padding: 0; }
 .body > .acts:first-child { margin-bottom: 14px; }
 .lb .cnt { float: right; }
 .body > .hint { margin: 0; }
+.body > .acts:first-child:has(+ .hint) { margin-bottom: 8px; }
+.body > .hint + .hint { margin-top: 4px; }
 
 /* ───────── Couleur : sept pastilles de 44 px (vrais boutons radio) + « Autre couleur » ───────── */
 
@@ -128,6 +130,7 @@ details.fld .v {
 }
 details.fld .in { padding: 0 12px 12px; }
 details.fld .acts { margin-top: 12px; }
+details.fld .in > .hint { margin: 8px 0 0; }
 /* Valeur du champ : zone de texte plus basse que celle de la description. */
 details.fld textarea { min-height: 72px; }
 

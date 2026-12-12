@@ -183,6 +183,14 @@ if [ "$code" = "200" ] && grep -q '"authenticated":false' "$TMP/c"; then
 else
     echec "GET moi → $code (attendu 200 et « authenticated »: false)"
 fi
+# Lot 7 : route publique « legal » (nom de l'éditeur et contact), 200 même avant l'installation, ni CORS ni cookie.
+code=$(api GET legal)
+api_entetes "GET legal"
+if [ "$code" = "200" ] && grep -q '"publisher_name"' "$TMP/c" && grep -q '"contact_email"' "$TMP/c"; then
+    ok "GET legal → 200, publique, no-store, sans cookie"
+else
+    echec "GET legal → ${code:-aucune réponse} (attendu 200 avec publisher_name et contact_email)"
+fi
 # Refus sans session : 401 attendu (503 si les comptes sont indisponibles).
 refus_sans_session() {
     local libelle=$1 code=$2

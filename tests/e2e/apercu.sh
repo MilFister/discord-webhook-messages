@@ -11,6 +11,9 @@ verif "install.php étape 1 : formulaire" 1 "$(curl -s "$base/install.php" | gre
 verif "API état 200" 200 "$(code "$base/api/index.php/etat")"
 verif "API état : JSON ok" true "$(curl -s "$base/api/index.php/etat" | php -r 'echo json_decode(stream_get_contents(STDIN),true)["ok"]?"true":"false";')"
 verif "API état : pas de version PHP exposée" 0 "$(curl -s "$base/api/index.php/etat" | grep -ci 'php')"
+verif "API legal 200 (publique, même avant l'installation)" 200 "$(code "$base/api/index.php?route=legal")"
+verif "API legal : publisher_name et contact_email présents" true "$(curl -s "$base/api/index.php?route=legal" | php -r '$d=json_decode(stream_get_contents(STDIN),true)["data"]??[];echo (array_key_exists("publisher_name",$d)&&array_key_exists("contact_email",$d))?"true":"false";')"
+verif "API POST sur legal refusé (405)" 405 "$(code -X POST "$base/api/index.php?route=legal")"
 verif "API route inconnue 404" 404 "$(code "$base/api/index.php/nimporte")"
 verif "API POST sur état refusé (405)" 405 "$(code -X POST "$base/api/index.php/etat")"
 for p in config/ src/ vendor/autoload.php database/schema.sql docs/ tests/ composer.json composer.lock .git/config storage/ ; do

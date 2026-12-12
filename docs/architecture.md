@@ -31,6 +31,7 @@ Quand ce document s'écarte de `docs/cadrage/technique.md` (par exemple `backend
 16. [Points ouverts à confirmer](#16-points-ouverts-à-confirmer)
 17. [Lot 5 (v0.5) : comptes, webhooks et messages enregistrés](#17-lot-5-v05--comptes-webhooks-et-messages-enregistrés)
 18. [Lot 6 (v0.6) : messages suivis, modification seule](#18-lot-6-v06--messages-suivis-modification-seule)
+19. [Lot 7 (v1.0) : pages légales, pied de page et purge des comptes inactifs](#19-lot-7-v10--pages-légales-pied-de-page-et-purge-des-comptes-inactifs)
 
 ---
 
@@ -1413,7 +1414,7 @@ appelApi(route, { methode = 'GET', corps, params } = {})
 - **`<form method="post" @submit.prevent>`** : jamais en `GET`.
 - **Champ piège** : `<input name="adresse_web" tabindex="-1" autocomplete="off" aria-hidden="true">` dans un bloc masqué par une classe CSS. La CSP interdit `style=""`, et le bloc n'est pas masqué par `hidden`, que certains robots ignorent. Sa valeur part dans `honeypot`.
 - **Textes et états** : ceux de la maquette `compte-mobile.html`. Avertissement « Aucune récupération possible », compte des essais restants, blocage avec l'heure locale, écran de fin après suppression. Pour la suppression, le bouton rouge n'est actif qu'avec le mot de passe saisi et la case cochée.
-- **Liens vers les CGU et la politique de confidentialité** : ces pages arrivent au lot 7. En v0.5, les liens mènent aux emplacements prévus du pied de page, qui sont déjà là.
+- **Liens vers les CGU et la politique de confidentialité** : ces pages sont arrivées au lot 7 (§19). Sous la case des conditions, deux liens « Lire les conditions d’utilisation » et « Lire la politique de confidentialité » s'ouvrent dans un **nouvel onglet** (`#/legal/cgu`, `#/legal/confidentialite`) : le formulaire en cours n'est pas perdu.
 
 ### 17.11 Mise à jour depuis la v0.4, sans perte
 
@@ -2132,3 +2133,40 @@ Précisions apportées en écrivant les écrans du lot 6 ; elles ne changent auc
 - **Sortie** : clic sur un lien `#/…` (capture), bouton « Retour » et fermeture de la page (`beforeunload`) demandent « Quitter sans enregistrer ? » s'il y a des changements. Le retour arrière du navigateur ne peut pas être intercepté sans risquer de brouiller l'historique : l'écran se vide alors sans question (les changements ne sont gardés nulle part, comme annoncé). Fin de session involontaire : l'écran garde ses changements avec la note du §18.8.4 ; volontaire (déconnexion) : tout est vidé, sans confirmation préalable.
 - **Déclaration** : le lien d'un webhook enregistré (`webhook-lien`) n'existe que le temps de la vérification, dans une variable locale ; `suivi-ajout` reçoit `webhook_id`. « Suivre sans vérification » n'est proposé que si la lecture du **message** échoue par le réseau (le salon du webhook est alors connu). Le formulaire est vidé quand on quitte l'onglet.
 - **Mise en page** : sous 768 px, la déclaration suit la liste ; dès 768 px, deux colonnes (`main.page.large`). Aperçu : `ApercuMessage` accepte `horodatage` et `modifie` (« 03/12/2026 à 19:05 (modifié) »).
+
+---
+
+## 19. Lot 7 (v1.0) : pages légales, pied de page et purge des comptes inactifs
+
+Aucune table nouvelle : `database/schema.sql` et `SchemaMigrator` ne changent pas (l'index `users_last_seen_at` existe depuis le lot 5, et la purge ne garde son horodatage que dans `settings`).
+
+### 19.1 Route publique `GET api/?route=legal`
+
+- **Contrôleur** : `App\Http\LegalController::show()`, garde `PUBLIC` (comme `etat`), lecture seule (`POST` → 405).
+- **Réponse** : `{ "ok": true, "data": { "publisher_name": "…", "contact_email": "…" } }`, lue dans `settings` (écrite par `install.php`, `Installer::postLegal`).
+- **Jamais d'erreur** : base non configurée, injoignable, table absente (avant l'installation) ou réglage manquant → chaînes vides, toujours `200`. Aucun identifiant de base ne sort.
+- Ajoutée à `tests/securite/verifier-exposition.sh` (200, `no-store`, ni CORS ni cookie) et à `tests/e2e/apercu.sh`.
+
+### 19.2 Écran « Pages légales » et pied de page
+
+- **Adresses** (`state/route.js`) : `#/legal` (haut de page), `#/legal/mentions`, `#/legal/confidentialite`, `#/legal/cgu`, `#/legal/contact`. Publiques (hors `ECRANS_CONNECTES`). On n'utilise pas d'ancre nue (`#mentions`) : le hash est celui du routeur, et une adresse inconnue mène à l'éditeur. L'écran fait défiler jusqu'à la section demandée (`id="mentions"`…) et lui donne le focus ; le bouton Retour du navigateur marche.
+- **Fichiers** : `components/EcranLegal.vue` (sommaire, quatre `article.sec.doc`, tableaux dans un cadre défilant), `components/TexteLegal.vue` (rendu récursif), `legal/textes.js` (texte), `legal/inline.js` (analyse de `**gras**`, `*italique*`, `` `code` ``, `{{editeur}}`, `{{contact}}`), `state/legal.js` (lecture de la route `legal`), `styles/legal.css`.
+- **Texte** : `legal/textes.js` reprend `docs/legal/textes-legaux.md` mot pour mot, sauf la note « Coordonnées à vérifier… », qui s'adresse à l'éditeur. Le test `legal-ecran.test.js` compare le rendu au document source : si le document change, le test échoue tant que `textes.js` n'est pas mis à jour.
+- **Valeurs de la base rendues en texte** : jamais de HTML brut (le test `garde-fous-suivis.test.js` l'interdit). `{{editeur}}` → `publisher_name` (repli : « l’éditeur du site »). `{{contact}}` → lien `mailto:` **seulement** si l'adresse a une forme d'e-mail sans caractère douteux (`adresseValide`) ; sinon un texte de repli, jamais un lien. Le paragraphe `**{{contact}}**` de la section 4 devient le bouton « ✉ adresse » de la maquette.
+- **Liens ajoutés** : « Exporter mes données » (`#/compte/export`, qui demande de se connecter si besoin) dans la confidentialité ; « Licences des bibliothèques et polices (licences.txt) » dans les mentions (lien relatif vers `public/licences.txt`).
+- **Pied de page** (`App.vue`) : `<nav aria-label="Informations légales">` avec Mentions légales, Confidentialité, CGU et Contact, au-dessus de « Service non affilié à Discord · Réservé aux 15 ans et plus » et de la version. Il est dans le gabarit unique de l'application, donc sur **chaque** écran. Tous les liens sont relatifs (`#/legal/…`, `licences.txt`) : racine d'un domaine comme sous-dossier (`MILFORGE_BASE_PATH`). Zones tactiles de 44 px au moins ; contrastes AA contrôlés par test dans les deux thèmes (`--mut` sur `--bg`, `--sf`, `--sf2`, `--ink`, `--acci`).
+- **Inscription** : l'emplacement provisoire (« seront publiées dans une prochaine version ») est remplacé par deux liens vers `#/legal/cgu` et `#/legal/confidentialite`, dans un nouvel onglet.
+
+### 19.3 Purge RGPD des comptes inactifs
+
+- **Règle** : un compte dont `users.last_seen_at` est **strictement plus ancien** que « maintenant − 24 mois » est supprimé avec toutes ses données. Mêmes effets que « Supprimer mon compte » : la cascade `ON DELETE CASCADE` efface webhooks, messages et messages suivis ; les sessions deviennent invalides (`currentUser()` ne retrouve plus le compte → `session_ended`). Un compte à 24 mois moins un jour est gardé, un compte à 24 mois plus un jour est supprimé.
+- **Déclenchement paresseux** (pas de cron chez o2switch) : `AccountController::me()`, appelée au chargement de chaque page, juste après `limiter()->purgeExpired()`, appelle `Services::inactivePurger()->runIfDue()`.
+- **Une fois par 24 h** : `InactiveAccountPurger` réserve un créneau avec `SettingsRepository::claim('inactive_purge_at', now, 86400)`. Dans `PdoSettingsRepository`, c'est un `UPDATE … WHERE value <= seuil` (une seule requête gagne, même en parallèle), puis un `INSERT IGNORE` la toute première fois. La valeur est la date `Y-m-d H:i:s` (UTC) de la dernière réservation. Le créneau est pris **avant** la suppression : une panne ne fait pas réessayer à chaque requête.
+- **Jamais d'échec de requête** : `runIfDue()` attrape `\Throwable` et n'écrit dans `error_log` que la classe de l'exception (ni message, ni identifiant, ni donnée personnelle).
+- **Dépôt** : `UserRepository::deleteInactiveBefore(\DateTimeImmutable $cutoff): int`, requête préparée `DELETE FROM users WHERE last_seen_at < :cutoff`. L'horloge est celle de `Services` (`Clock`), donc `FixedClock` dans les tests.
+- **Ce qui n'est pas fait** : pas de message préalable à l'utilisateur (il n'y a pas d'e-mail ; le texte légal l'annonce). Les journaux techniques à 90 jours ne sont pas purgés (voir `docs/securite.md` §9).
+
+### 19.4 Tests
+
+- `tests/php/PagesLegalesTest.php` : route `legal` (sans base, base injoignable sans fuite, `POST` refusé, valeurs de `settings` sur MariaDB) ; purge (24 mois ± 1 jour avec cascade, une seule fois par 24 h puis de nouveau à 24 h pile, déclenchement par `moi`, compte actif intact, panne du dépôt journalisée sans message). Les scénarios de purge tournent en mémoire et sur MariaDB (ignorés dans l'atelier, qui n'a pas de MariaDB).
+- `frontend/tests/unit/legal-ecran.test.js` : valeurs échappées, fidélité au document source, sommaire et ancres, pied de page sur chaque écran (déconnecté et connecté), liens relatifs, liens de l'inscription, contrastes et zones de 44 px.

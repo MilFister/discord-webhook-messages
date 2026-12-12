@@ -126,8 +126,11 @@ async function envoyer() {
         />
         <span>J’ai <b>15 ans ou plus</b> et j’accepte les conditions d’utilisation et la politique de confidentialité.</span>
       </label>
-      <!-- Les pages légales arrivent au lot 7 : pas de lien mort d'ici là (architecture §17.10.7). -->
-      <p class="hint hint-champ">Les conditions d’utilisation et la politique de confidentialité seront publiées en pied de page dans une prochaine version.</p>
+      <!-- Nouvel onglet : le formulaire en cours n'est pas perdu. Liens relatifs (racine de domaine ou sous-dossier). -->
+      <p class="liens-legaux hint-champ">
+        <a class="lnkrow" href="#/legal/cgu" target="_blank" rel="noopener">Lire les conditions d’utilisation<span class="vh"> (s’ouvre dans un nouvel onglet)</span></a>
+        <a class="lnkrow" href="#/legal/confidentialite" target="_blank" rel="noopener">Lire la politique de confidentialité<span class="vh"> (s’ouvre dans un nouvel onglet)</span></a>
+      </p>
 
       <!-- Champ piège : masqué par une classe CSS (pas de style en ligne, pas de « hidden »), hors tabulation et hors lecteurs d'écran. -->
       <div class="piege" aria-hidden="true">

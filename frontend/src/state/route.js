@@ -18,7 +18,15 @@ export const HASHS = Object.freeze({
   'bibliotheque-webhooks': '#/bibliotheque/webhooks',
   'bibliotheque-suivis': '#/bibliotheque/suivis',
   'suivi-modification': '#/suivi/modification',
+  legal: '#/legal',
+  'legal-mentions': '#/legal/mentions',
+  'legal-confidentialite': '#/legal/confidentialite',
+  'legal-cgu': '#/legal/cgu',
+  'legal-contact': '#/legal/contact',
 })
+
+/** Pages légales : publiques, ouvertes à tous les visiteurs (pas besoin de compte). */
+export const ECRANS_LEGAUX = Object.freeze(['legal', 'legal-mentions', 'legal-confidentialite', 'legal-cgu', 'legal-contact'])
 
 /** L'écran « Ma bibliothèque » existe : la pastille du haut y mène, et « Mon compte » y renvoie. */
 export const BIBLIOTHEQUE_PRETE = true

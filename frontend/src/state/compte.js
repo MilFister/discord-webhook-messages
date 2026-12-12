@@ -87,8 +87,39 @@ function adopter(d) {
   compte.statut = 'connecte'
   compte.supprime = false
   compte.avis = ''
+  derniereLecture = Date.now()
   appliquerThemeDuCompte(d.user.theme)
   return autre ? 'autre' : 'meme'
+}
+
+/*
+ * Retour sur l'onglet : un autre compte a pu se connecter dans un autre onglet, et les lectures GET renverraient déjà
+ * ses données sous le nom de l'ancien. On relit « moi » (au plus une fois par DELAI_RELECTURE_MS) ; adopter() vide
+ * tout si le compte a changé ou si la session est finie. Rien n'est journalisé.
+ */
+export const DELAI_RELECTURE_MS = 30000
+let derniereLecture = 0
+let relectureEnCours = false
+
+export async function relireMoiAuRetour() {
+  if (compte.statut !== 'connecte' || relectureEnCours) return
+  const maintenant = Date.now()
+  if (maintenant - derniereLecture < DELAI_RELECTURE_MS) return
+  derniereLecture = maintenant
+  relectureEnCours = true
+  try {
+    const r = await appelApi('moi')
+    // Échec réseau ou serveur : on ne touche à rien, la prochaine action dira ce qu'il en est.
+    if (r.ok && compte.statut === 'connecte') adopter(r.donnees)
+  } finally {
+    relectureEnCours = false
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') relireMoiAuRetour()
+  })
 }
 
 surNonAuthentifie(() => {

@@ -23,7 +23,7 @@ import {
   supprimerWebhook,
   utiliserFetchBibliotheque,
 } from '../../src/state/bibliotheque.js'
-import { compte, deconnecter, oublierCompte } from '../../src/state/compte.js'
+import { DELAI_RELECTURE_MS, compte, deconnecter, oublierCompte } from '../../src/state/compte.js'
 import { choisirEnregistre, choisirManuel, destination, lienEnvoi } from '../../src/state/destination.js'
 import { envoyer, reinitialiserEnvoi, utiliserFetchEnvoi } from '../../src/state/envoi.js'
 import { ajouterFichiers, fichiers, viderFichiers } from '../../src/state/fichiers.js'
@@ -873,6 +873,61 @@ describe('changement de compte dans un autre onglet (403 puis « moi »)', () =>
     expect(localStorage.getItem('dwm.ouvert')).toBeNull()
     expect(destination.mode).toBe('manuel')
     expect(lienEnvoi.value).toBe('')
+  })
+
+  describe('retour sur l’onglet (visibilitychange)', () => {
+    let t0 = Date.parse('2030-01-01T00:00:00Z')
+    const retourSurOnglet = async () => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+      document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
+    }
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      t0 += 10 * DELAI_RELECTURE_MS // chaque test part hors du délai minimal
+      vi.setSystemTime(t0)
+    })
+    afterEach(() => vi.useRealTimers())
+
+    it('un autre compte : listes, message ouvert et destination sont oubliés', async () => {
+      await ouvrirConnecte()
+      installerApi({ moi: ok(moiAutre('autre-compte')) })
+      await retourSurOnglet()
+      expect(appelsVers('moi')).toHaveLength(1)
+      expect(compte.utilisateur.username).toBe('autre-compte')
+      expect(compte.statut).toBe('connecte')
+      expect(bibliotheque.messages).toEqual([])
+      expect(bibliotheque.webhooks).toEqual([])
+      expect(bibliotheque.ouvert).toBeNull()
+      expect(destination.mode).toBe('manuel')
+      expect(lienEnvoi.value).toBe('')
+    })
+
+    it('délai minimal : pas de seconde relecture avant 30 s, puis une nouvelle', async () => {
+      await ouvrirConnecte()
+      installerApi({ moi: ok(moiAutre('milfister')) })
+      await retourSurOnglet()
+      await retourSurOnglet()
+      expect(appelsVers('moi')).toHaveLength(1)
+      vi.setSystemTime(t0 + DELAI_RELECTURE_MS + 1)
+      await retourSurOnglet()
+      expect(appelsVers('moi')).toHaveLength(2)
+      expect(bibliotheque.messages).toHaveLength(1) // même compte : rien n'est vidé
+    })
+
+    it('session finie : passage en anonyme avec l’avis', async () => {
+      await ouvrirConnecte()
+      installerApi({ moi: ok({ accounts_available: true, authenticated: false }) })
+      await retourSurOnglet()
+      expect(compte.statut).toBe('anonyme')
+      expect(bibliotheque.ouvert).toBeNull()
+    })
+
+    it('anonyme : aucune relecture', async () => {
+      installerApi({ moi: ok(moiAutre('autre-compte')) })
+      await retourSurOnglet()
+      expect(appelsVers('moi')).toHaveLength(0)
+    })
   })
 
   it('autre compte avec des modifications non enregistrées : l’éditeur les garde', async () => {

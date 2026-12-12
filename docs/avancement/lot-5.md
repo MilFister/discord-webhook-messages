@@ -27,7 +27,7 @@
 ### Tests automatiques (résultats réels, après la dernière construction)
 
 - **Site (PHP 8.5.4)** : 131 réussis, 0 échec, 41 ignorés. Les 41 ignorés sont les scénarios qui demandent une vraie base MariaDB (comptes, webhooks, messages, schéma) : l'atelier n'en a pas.
-- **Interface (tests automatiques)** : 667 réussis, 0 échec, 0 ignoré (31 fichiers de tests).
+- **Interface (tests automatiques)** : 671 réussis, 0 échec, 0 ignoré (31 fichiers de tests).
 
 ### Empreintes des archives (SHA-256)
 

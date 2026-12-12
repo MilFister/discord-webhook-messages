@@ -265,7 +265,7 @@ Tests de vérification ajoutés sans correction (`c24218f`) : les 16 routes `POS
 ### 10.3 Vérifié dans l'atelier (12 décembre 2026)
 
 - **PHP 8.5.4** : `php tests/run.php` donne **131 réussis, 0 échec, 41 ignorés**. Les 41 ignorés sont les scénarios MariaDB : `DB_*` n'est pas défini dans l'atelier, et aucun serveur MariaDB n'y est installé (§10.4).
-- **Interface** : `npm test` donne **667 tests réussis, 0 échec, 0 ignoré** (31 fichiers).
+- **Interface** : `npm test` donne **671 tests réussis, 0 échec, 0 ignoré** (31 fichiers).
 - **Aucun lien de webhook en clair (critère 13)**, démontré par les tests suivants de `tests/php/WebhookMessageTest.php` :
   - « la ligne stockée ne contient ni le lien, ni l'identifiant, ni le jeton » : ni le lien, ni le jeton, ni l'identifiant Discord, ni `discord.com`, ni `api/webhooks`, ni le lien en base64 ; et des nonces différents pour deux liens identiques ;
   - « ajout, liste (nom et fin du lien seulement), aucun lien en clair dans les réponses » ;

@@ -1,77 +1,110 @@
-# Revue du lot 6 : « Lot 5 — Comptes, webhooks et messages enregistrés (v0.5) » (version 6)
+# Revue du lot 6 : « Lot 5 — Comptes, webhooks et messages enregistrés (v0.5) »
 
-## Ce que j'ai vérifié
+## Verdict
 
-- **Historique** : 54 commits dans `main..HEAD`, 112 fichiers modifiés. Depuis la revue précédente (`f74b5f5`) sont arrivés :
-  - `620e248` (fix) ;
-  - `1a2e823` (architecture §17.10.2) ;
-  - `7e9c9a2` (build) ;
-  - `4eea845` (empreintes et chiffres).
-- **Tests** :
-  - `php tests/run.php` (PHP 8.5.4) : **131 réussis, 0 échec, 41 ignorés**. Les 41 ignorés sont les scénarios MariaDB : l'atelier n'a pas de base, et `lot-5.md` le dit ;
-  - `npm test` : **680 réussis dans 31 fichiers**.
-- **Compilation** : j'ai compilé dans un dossier temporaire (`vite build --outDir /tmp/bc`), sans toucher au dépôt. Le résultat est **identique** à `public/` : seuls `.user.ini` et `robots.txt` sont propres à `public/`.
-- **Contrôle de livraison** : `bash scripts/controle-livraison.sh docs/avancement/lot-5.md` affiche **CONTRÔLE FINAL RÉUSSI**. Les empreintes (document, `.sha256` et ZIP), l'absence de fichiers compilés périmés et les chiffres des tests (680 et 131/41) concordent.
-- **Archives v0.5.0** :
+**Approuvé.** Il ne reste aucun point bloquant. Il reste deux points mineurs (m1 et m2, plus bas).
+
+## Ce que j'ai vérifié moi-même
+
+### Historique
+
+- 61 commits dans `main..HEAD`, 112 fichiers modifiés.
+- Depuis la revue précédente sont arrivés :
+  - `6d0df2a` : `dwm.ouvert` gardé lors d'une indisponibilité passagère ;
+  - `e69a932` : note de session finie réalisable, et retirée après la reconnexion ;
+  - `7f0de91` et `3bc02c2` : §17.10.2 et commentaire de l'écouteur d'oubli ;
+  - `50b11bc` : empreintes et chiffres des tests.
+
+### Tests (PHP 8.5.4)
+
+- `php tests/run.php` : **131 réussis, 0 échec, 41 ignorés**. Les ignorés sont les scénarios MariaDB : l'atelier n'a pas de base.
+- Les mêmes scénarios tournent aussi avec les doubles en mémoire et le vrai routeur.
+- `npm test` : **683 réussis** dans 31 fichiers.
+
+### Compilation et livraison
+
+- **Compilation** : `vite build` dans un dossier temporaire donne un résultat identique à `public/`. Seuls `.htaccess`, `.user.ini`, `api/`, `install.php` et `robots.txt` sont propres à `public/`, ce qui est normal.
+- **Contrôle de livraison** : `scripts/controle-livraison.sh docs/avancement/lot-5.md` affiche **CONTRÔLE FINAL RÉUSSI**.
+- **Contenu des archives v0.5.0**, comparé fichier par fichier au dépôt :
+  - les seules différences sont dans `vendor/composer/*` : c'est l'installation sans les outils de développement, ce qui est normal ;
   - l'archive de mise à jour ne contient ni `install.php`, ni `config.local.php`, ni `storage/`, ni `docs/`, ni `tests/` ;
-  - l'archive complète ne contient ni `docs/` ni `tests/`.
-- **Secrets** : aucun dans le diff. On n'y trouve que des mots de passe de test.
-- **Schéma** : `schema_version: 2`, uniquement des `IF NOT EXISTS`, `ON DELETE CASCADE` depuis `users`, ni `DROP` ni `TRUNCATE`.
-- **Relu à nouveau** :
-  - `WebhookController` : liste avec `hint` seulement, `reveal` en POST avec `no-store`, 404 pour une ressource d'un autre compte, quota sous verrou ;
-  - `state/compte.js` et `state/bibliotheque.js` en entier ;
-  - `EnregistrerMessage.vue` ;
-  - le §17.10.2 de l'architecture.
+  - l'archive complète contient `storage/.htaccess` et `storage/.gitkeep` seulement.
 
-## Le point bloquant B1 de la revue précédente est corrigé
+### Secrets
 
-`620e248` distingue l'oubli **volontaire** (déconnexion, suppression du compte) de l'oubli **involontaire** (comptes indisponibles, réseau, démarrage, 401, autre compte) :
+- Aucun secret dans le diff.
+- `config.local.php`, `storage/*` et `dist/` sont ignorés par git.
 
-- `adopter()` avec `accounts_available: false` et l'échec de `chargerSession()` passent `involontaire: true` ;
-- `moi` anonyme au démarrage (statut `inconnu`) compte comme une session finie ;
-- `relireMoiAuRetour()` ignore une indisponibilité passagère : ni le statut ni l'éditeur ne changent ;
-- au démarrage, `modifie` ne peut pas être calculé. Si `dwm.ouvert` est présent et qu'un brouillon existe, le brouillon est gardé (« option B », dans le doute on garde) ;
-- la note distingue une session finie d'une indisponibilité (`noteIndisponible`) ;
-- l'architecture §17.10.2 décrit cette règle exacte, et le code la suit ;
-- sept tests couvrent les cas : session pendant l'utilisation, 403 puis `moi`, sans modification, retour sur l'onglet, démarrage avec et sans brouillon.
+### Schéma
 
-## Points mineurs
+- `schema_version: 2`.
+- Uniquement des `CREATE TABLE IF NOT EXISTS` et `CREATE INDEX IF NOT EXISTS`, avec `ON DELETE CASCADE` depuis `users`.
+- Ni `DROP` ni `TRUNCATE`.
+- J'ai relu à la main tout le SQL des dépôts PDO, qui n'a jamais tourné sur une vraie base :
+  - pas de paramètre nommé réutilisé (indispensable avec `EMULATE_PREPARES=false`) ;
+  - binaires liés en `PARAM_LOB` ;
+  - entiers convertis à la lecture ;
+  - `FOR UPDATE` placé dans une transaction.
 
-### m1. Une indisponibilité passagère détache le message ouvert pour de bon
+### Serveur
 
-- **Où** : `frontend/src/state/bibliotheque.js:359` (`fermerOuvert()` appelé dans tous les cas).
-- **Ce qui se passe** : au démarrage, si `moi` répond `accounts_available: false` ou si le réseau échoue, `dwm.ouvert` est effacé, alors que la session est sans doute encore valide. Quand la base revient, `restaurerOuvert()` n'a plus rien à relier. La personne ne peut plus que « Enregistrer comme nouveau », ce qui crée un doublon.
-- **Note trompeuse** : la note dit « réessayez plus tard, puis enregistrez-les », mais n'indique pas que ce sera forcément sous un nouveau message.
-- **Ce n'est pas une perte de données** : c'est pourquoi le point reste mineur.
+- **Garde** : contrôle `Content-Type` puis origine, puis session et jeton CSRF. Sur une lecture, la session est fermée tout de suite pour libérer son verrou.
+- **Codes de réponse** : 401 sans session, 403 sans jeton, réponse `{ok, data|error}` avec des messages en français.
+- **Limites** : l'essai de connexion est réservé avant de vérifier le mot de passe, donc des requêtes simultanées ne contournent pas la limite. Le 5ᵉ échec répond déjà 429, et la 6ᵉ tentative aussi.
+- **Inscription** : limitée par IP, et le champ piège est compté dans la limite.
+- **Mots de passe** : Argon2id 64 Mio (repli bcrypt avec pré-hachage). Le changement exige l'ancien mot de passe, régénère la session et incrémente `auth_version`.
+- **Cookie de session** : `HttpOnly`, `SameSite=Strict`, chemin de base, `Secure` en HTTPS.
+- **Webhooks** :
+  - stockés avec `secretbox`, un nonce par lien et un `url_lookup` (sous-clé 1) ;
+  - la liste ne renvoie que `hint` ;
+  - le lien complet ne sort que par `webhook-lien` (POST, CSRF, `no-store`, `Pragma`), avec 404 pour un autre compte ;
+  - quota vérifié sous verrou.
+- **Sans clé de chiffrement** : 503 en français (`missing` ou `mismatch`), et aucune clé n'est générée.
+- **Messages** : liste blanche du brouillon v3 (aucun `webhookUrl` ni fichier), 64 Ko au plus, quota 200, isolation par `user_id` sur chaque requête.
+- **Export** : JSON lisible en pièce jointe, avec `url_unavailable` quand la clé manque.
 
-### m2. Le texte « session finie » promet une action impossible, et la note reste après la reconnexion
+### Interface
 
-- **Une action impossible** : `MESSAGE_SESSION_FINIE_MODIFS` dit « enregistrez-les comme nouveau message **ou dans le message d'origine** ». Une fois le message détaché, aucun chemin de l'interface ne permet cela :
-  - rouvrir le message d'origine remplace l'éditeur, après confirmation ;
-  - le marqueur `dwm.ouvert` est effacé.
-- **Une note qui reste** : après une reconnexion réussie, `bibliotheque.noteSession` reste vrai, car `adopter()` ne le remet pas à faux. L'alerte « Votre session a pris fin… reconnectez-vous » reste donc affichée alors que la personne est connectée.
+- **Lien complet** : il ne vit que dans `destination.js` (`shallowRef` du module). L'écran d'envoi n'affiche que `…indice`, et le champ d'ajout est vidé après usage.
+- **Client API** : adresses relatives `api/index.php?route=…`, `X-CSRF-Token` envoyé, rejeu unique après « 403 puis moi », et aucun rejeu si le compte a changé.
+- **Routes** : `#/editeur` et `#/envoi` sont intacts, et toute adresse inconnue mène à l'éditeur.
+- **Ressources** : aucun `v-html`, aucune ressource tierce dans `index.html`.
+- **Corrections récentes** : la logique d'oubli (volontaire, session finie, indisponibilité passagère) correspond maintenant mot pour mot au §17.10.2, et les trois mineurs de la revue précédente sont corrigés et testés.
 
-### m3. Commentaire périmé
+### Documents
 
-- **Où** : `frontend/src/state/bibliotheque.js:345-348`.
-- **Problème** : le commentaire décrit encore l'ancienne règle (« seule une session finie (401) garde les modifications »), sans les oublis involontaires ni le démarrage.
-- **Même remarque pour l'architecture** : au §17.10.2, la phrase « `oublierCompte({ sessionFinie })` distingue deux cas » précède la nouvelle « Règle exacte », qui en distingue trois. Une seule formulation suffirait.
+- `INSTALLATION.md` : mise à jour depuis la v0.4 (export phpMyAdmin, copie de `config.local.php`, passage 1 → 2 automatique).
+- `docs/securite.md` : §10 consacré au lot 5, et tableau §9.
+- `docs/avancement/lot-5.md` : la migration MariaDB y est signalée explicitement « NON VÉRIFIÉE » dans l'atelier.
+- Guide v0.5 : 23 étapes, qui couvrent les critères 12, 14, 15 et 16 avec les résultats attendus. Le critère 13 n'y est vérifié qu'à l'écran (voir m2).
 
-## Conformité aux critères des tâches
+## Conformité aux tâches
 
 | Tâche | Verdict |
 |---|---|
-| Architecture du lot 5 | Conforme |
-| Serveur : comptes, sessions, CSRF, limites | Conforme (scénarios MariaDB non joués dans l'atelier, et `lot-5.md` le dit) |
+| Architecture du lot 5 | Conforme (§17, 12 points tranchés, SQL rejouable, table des routes, §16-1 réglé) |
+| Serveur : comptes, sessions, CSRF, limites | Conforme (scénarios MariaDB non joués dans l'atelier, et c'est signalé) |
 | Serveur : webhooks chiffrés, messages, quotas | Conforme |
 | Interface : comptes et thème | Conforme |
 | Interface : bibliothèque et choix du webhook | Conforme |
 | Durcissement et documentation de la sécurité | Conforme |
-| Livraison v0.5.0 | Conforme : contrôle de livraison réussi, `public/` identique à la compilation |
-| Ne plus effacer en silence les modifications quand la session prend fin | Fait |
-| Ne jamais effacer un message ouvert modifié (indisponible, réseau, démarrage) | Fait et testé (m1 et m2 sont des améliorations) |
-| Autres tâches sans critère écrit (AppKey, critère 14, clé indisponible, pastille, thème, accessibilité, 403 puis « moi », courses, copie de secours, ajout de webhook, déconnexion non confirmée, relecture au retour, archives) | Faites et testées |
+| Livraison v0.5.0 | Conforme (contrôle réussi, archives identiques au dépôt) |
+| Tâches sans critère écrit (AppKey, oublis involontaires, critère 14, accessibilité, courses, relecture au retour, notes, archives…) | Faites et testées |
 
-## Verdict
+## Points mineurs
 
-**Approuvé** : il ne reste aucun point bloquant. Les trois points mineurs peuvent être corrigés en une passe. Si `frontend/src` change, il faudra ensuite recompiler, reconstruire les archives, puis remettre à jour les empreintes et les chiffres de `lot-5.md`, en dernier.
+### m1. Commentaire périmé dans `WebhookCipher`
+
+- **Où** : `src/Security/WebhookCipher.php:8`.
+- **Ce qu'il dit** : « Seul le déchiffrement sert au lot courant (export) ; le chiffrement est là pour que la tâche suivante n'ait qu'à l'utiliser. »
+- **Pourquoi c'est faux** : `encrypt()` est utilisé par `webhook-ajout`, et `decrypt()` par `webhook-lien` comme par l'export. Le commentaire induit en erreur sur ce qui manipule le lien en clair.
+
+### m2. Le guide ne vérifie pas le critère 13 « en base »
+
+- **Ce que dit le critère 13** : le lien ne doit apparaître ni en entier à l'écran, ni **en clair dans la base de données**.
+- **Ce que vérifie le guide** : l'étape 6 contrôle l'écran seulement. Aucune étape ne fait regarder la table `webhooks` dans phpMyAdmin.
+- **Pourquoi c'est utile** : c'est la seule preuve sur une vraie base, puisque les scénarios MariaDB n'ont pas tourné dans l'atelier.
+
+## Remarque sans correction demandée
+
+`docs/recette/lot-6-revue.md` porte le titre « version 6 », alors que le commit `ecbac59` annonce une « version 7 ». Il liste encore m1 à m3 comme ouverts, alors qu'ils sont corrigés. C'est un instantané de revue : MilForge le remplacera.

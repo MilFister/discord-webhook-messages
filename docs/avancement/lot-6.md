@@ -1,0 +1,72 @@
+# Point d'avancement — lot 6 (v0.6)
+
+*12 décembre 2026*
+
+## Ce qui est fait
+
+- **Les messages suivis, en modification seule** : on déclare un message déjà publié sur Discord (lien du message copié depuis Discord, ou identifiant, avec le webhook qui l'a posté, enregistré ou collé à la main). Le site le relit, montre un aperçu indicatif, puis le suit (100 au plus par compte).
+- **Modification sur place** : le contenu (texte et embeds) est rechargé dans l'éditeur ; après confirmation avec un résumé « Ce qui change », le message est modifié **à sa place** sur Discord. Les pièces jointes déjà publiées sont conservées. Fils et posts de forum pris en charge (identifiant du fil).
+- **Gestion de la liste** : renommer, **retirer de la liste** (ne touche pas au message sur Discord).
+- **Aucun bouton de renvoi ni de suppression** sur un message suivi ; le code n'a ni envoi (POST) ni suppression (DELETE) pour un message suivi, et des tests le vérifient (voir « Vérifié »).
+- **Sécurité** : liens de webhook des messages suivis chiffrés et jamais en clair ; un compte ne voit jamais les messages suivis d'un autre ; contenu relu rendu comme du texte ; politique de sécurité du contenu (CSP) ouverte juste pour la lecture et la modification vers discord.com. Voir `docs/securite.md` §11.
+- **Version 0.6.0** affichée en bas de page (`VERSION`, `frontend/package.json`), interface reconstruite et commitée dans `public/`.
+- **Les deux archives v0.6.0**, construites et contrôlées (voir plus bas).
+- **La mise à jour depuis la v0.5** : décrite en français simple dans `INSTALLATION.md`.
+- **Le guide de test** `docs/livraisons/v0.6-guide-de-test.md`, avec un vrai salon Discord de test.
+
+## Vérifié
+
+- **Contenu des archives** (listes des ZIP relues, `sha256sum -c` : OK) : l'archive de mise à jour ne contient ni `public/install.php`, ni `config/config.local.php`, ni `storage/`, ni `docs/`, `tests/`, `frontend/`, `scripts/`. `VERSION` y vaut `0.6.0` et `database/schema.sql` y est en version 3. L'archive complète contient `install.php` et seulement `storage/.gitkeep` et `storage/.htaccess`. Aucun fichier de `storage/` ni de `public/uploads/` n'est dans les archives, donc une mise à jour n'y touche jamais.
+- **Schéma** : `schema.sql` rejouable (`CREATE TABLE IF NOT EXISTS`), en version 3 ; la table `tracked_messages` est ajoutée sans toucher aux tables existantes.
+- **Garde-fous des messages suivis** (tests automatiques) : ni DELETE, ni POST vers un webhook, ni clé interdite dans la modification, lien jamais en clair, embeds de la modification en liste blanche, CSP, routes présentes dans les scripts d'exposition et d'aperçu.
+
+### Tests automatiques (résultats réels, après la dernière construction)
+
+- **Site (PHP 8.5.4)** : 143 réussis, 0 échec, 56 ignorés. Les 56 ignorés sont les scénarios qui demandent une vraie base MariaDB (comptes, webhooks, messages, messages suivis, schéma) : l'atelier n'en a pas.
+- **Interface (tests automatiques)** : 826 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
+
+### Empreintes des archives (SHA-256)
+
+- Installation complète : `discord-webhook-messages-v0.6.0.zip` (230073 octets)
+  - `60bbd3fe332e7e8f395d0a58ae72e8ba25848912fe81d3cc837f8311685e8a84`
+- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (229191 octets)
+  - `35e75f590c234caf2cb58eddffe9833143a9bca34f7285f62d537e739cf678bd`
+
+Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
+
+## Pas pu être vérifié
+
+L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur**. Donc :
+
+- **Toute la lecture et la modification réelles** : jamais vues contre un vrai Discord. Les réponses de Discord sont simulées dans les tests. **Pas encore confirmé** : la lecture d'un message par un webhook, la modification (PATCH), la **conservation des pièces jointes**, le **fil** et le **post de forum**, et la forme de l'adresse d'une image d'embed issue d'une pièce jointe. Ces points restent « À confirmer » dans `docs/rapports/lot-0-tests-discord.md`.
+- **Tout ce qui passe par la base** (migration de la version 2 à la version 3 sur une vraie base contenant des données, messages suivis, isolation entre comptes) : tests écrits mais **ignorés ici**.
+- **Les scripts de sécurité contre un vrai serveur** : seulement contre `php -S`, sans Apache ni `.htaccess`.
+- **Le rendu sur un vrai téléphone**, et la **mise à jour sur un vrai compte o2switch** (PHP 8.5).
+
+## Écarts
+
+- Aucun écart au cahier des charges connu. Si Discord refuse la lecture d'un message (par exemple fil mal indiqué), le site propose « Suivre sans vérification » : la modification échouera alors avec un message clair si le message n'a pas été posté par ce webhook.
+- Les **pages légales** n'existent toujours pas (lot 7).
+
+## Ce qui reste
+
+- **Lot 7 (v1.0)** : pages légales (conditions d'utilisation, politique de confidentialité) et version finale, prête pour la recette. Mise à jour du rapport Discord selon ton retour.
+
+## Blocages éventuels
+
+- Aucun blocage.
+
+## Ce que l'on attend de toi
+
+1. **Faire un export phpMyAdmin et garder une copie de `config/config.local.php`**, puis mettre à jour ton site de test (« Mettre à jour depuis la v0.5 » dans `INSTALLATION.md`) — *non bloquant, mais à faire avant.*
+2. **Suivre le guide** `docs/livraisons/v0.6-guide-de-test.md` sur ton téléphone, **avec un vrai salon Discord de test** et un webhook de test (un fil et un post de forum si possible) — *non bloquant pour le lot 7, mais indispensable pour confirmer la lecture et la modification avec Discord.*
+3. **Renvoyer le compte rendu sans le jeton du webhook**, puis **supprimer le webhook de test**.
+
+## Comment tester la v0.6
+
+- Installation complète : `discord-webhook-messages-v0.6.0.zip` (empreinte : `…zip.sha256`)
+  - `60bbd3fe332e7e8f395d0a58ae72e8ba25848912fe81d3cc837f8311685e8a84`
+- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip`
+  - `35e75f590c234caf2cb58eddffe9833143a9bca34f7285f62d537e739cf678bd`
+
+Mode d'emploi : `INSTALLATION.md`. Si la v0.5 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

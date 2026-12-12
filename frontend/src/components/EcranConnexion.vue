@@ -30,7 +30,7 @@ async function envoyer() {
     mdp.value = ''
     const suite = apres.value
     apres.value = ''
-    aller(suite || 'compte')
+    aller(suite || 'bibliotheque')
     return
   }
   mdp.value = ''

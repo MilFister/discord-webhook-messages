@@ -5,11 +5,13 @@ import EditeurMessage from './components/EditeurMessage.vue'
 import EnvoiMessage from './components/EnvoiMessage.vue'
 import { chargerSession, compte } from './state/compte.js'
 import { ECRANS_CONNECTES, apres, remplacer, route } from './state/route.js'
+import { demarrerBibliotheque } from './state/bibliotheque.js'
 import { demarrerVerification, raison } from './state/webhook.js'
 
 const EcranConnexion = defineAsyncComponent(() => import('./components/EcranConnexion.vue'))
 const EcranInscription = defineAsyncComponent(() => import('./components/EcranInscription.vue'))
 const EcranCompte = defineAsyncComponent(() => import('./components/EcranCompte.vue'))
+const EcranBibliotheque = defineAsyncComponent(() => import('./components/EcranBibliotheque.vue'))
 
 const version = __APP_VERSION__
 const API_ETAT = 'api/index.php?route=etat'
@@ -29,10 +31,13 @@ const TITRES = {
   'compte-mot-de-passe': 'Changer mon mot de passe',
   'compte-export': 'Exporter mes données',
   'compte-suppression': 'Supprimer mon compte',
+  bibliotheque: 'Ma bibliothèque',
+  'bibliotheque-webhooks': 'Ma bibliothèque',
 }
 const estCompte = computed(() => route.value in TITRES)
 const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : estCompte.value ? 'compte' : 'editeur'))
 const retour = computed(() => (route.value.startsWith('compte-') ? '#/compte' : '#/editeur'))
+const estBibliotheque = computed(() => route.value.startsWith('bibliotheque'))
 // Un écran réservé aux comptes n'est montré qu'une fois la session connue et ouverte.
 const attente = computed(() => ECRANS_CONNECTES.includes(route.value) && compte.statut === 'inconnu')
 const indisponible = computed(() => estCompte.value && compte.statut === 'indisponible')
@@ -88,8 +93,10 @@ function donnerFocus(el) {
 }
 
 let arreterVerification = null
+let arreterBibliotheque = null
 onMounted(async () => {
   arreterVerification = demarrerVerification()
+  arreterBibliotheque = demarrerBibliotheque()
   // Session de compte : ne bloque rien, l'éditeur marche pendant ce temps.
   chargerSession()
   try {
@@ -101,7 +108,10 @@ onMounted(async () => {
   }
 })
 
-onBeforeUnmount(() => arreterVerification && arreterVerification())
+onBeforeUnmount(() => {
+  if (arreterVerification) arreterVerification()
+  if (arreterBibliotheque) arreterBibliotheque()
+})
 
 function eviter(e, id) {
   e.preventDefault()
@@ -144,6 +154,7 @@ function eviter(e, id) {
       </div>
       <EcranConnexion v-else-if="route === 'connexion'" />
       <EcranInscription v-else-if="route === 'inscription'" />
+      <EcranBibliotheque v-else-if="accesConnecte && estBibliotheque" />
       <EcranCompte v-else-if="accesConnecte" />
     </main>
     <footer class="foot">

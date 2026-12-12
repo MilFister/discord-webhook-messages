@@ -14,15 +14,17 @@ export const HASHS = Object.freeze({
   'compte-mot-de-passe': '#/compte/mot-de-passe',
   'compte-export': '#/compte/export',
   'compte-suppression': '#/compte/suppression',
+  bibliotheque: '#/bibliotheque',
+  'bibliotheque-webhooks': '#/bibliotheque/webhooks',
 })
 
-/** Mettre à vrai quand l'écran « Ma bibliothèque » existe (tâche suivante) : active le lien dans « Mon compte ». */
-export const BIBLIOTHEQUE_PRETE = false
+/** L'écran « Ma bibliothèque » existe : la pastille du haut y mène, et « Mon compte » y renvoie. */
+export const BIBLIOTHEQUE_PRETE = true
 
 const PAR_HASH = Object.fromEntries(Object.entries(HASHS).map(([nom, h]) => [h, nom]))
 
 /** Écrans réservés aux comptes connectés. */
-export const ECRANS_CONNECTES = Object.freeze(['compte', 'compte-mot-de-passe', 'compte-export', 'compte-suppression'])
+export const ECRANS_CONNECTES = Object.freeze(['compte', 'compte-mot-de-passe', 'compte-export', 'compte-suppression', 'bibliotheque', 'bibliotheque-webhooks'])
 
 export function nomDepuisHash(hash) {
   return PAR_HASH[hash] || 'editeur'

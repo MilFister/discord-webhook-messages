@@ -42,7 +42,7 @@ async function envoyer() {
     mdp2.value = ''
     const suite = apres.value
     apres.value = ''
-    aller(suite || 'compte')
+    aller(suite || 'bibliotheque')
   } else {
     erreur.value = { message: r.message, champ: r.details && r.details.field }
   }

@@ -5,6 +5,7 @@
 import { reactive } from 'vue'
 import { message } from './message.js'
 import { fichiers } from './fichiers.js'
+import { lienEnvoi } from './destination.js'
 import { envoyerMessage, messageEnvoi } from '../discord/transport.js'
 
 export const envoi = reactive({ etat: 'repos', resultat: null })
@@ -23,7 +24,7 @@ export async function envoyer() {
   if (envoi.etat === 'envoi' || envoi.etat === 'ok') return null
   envoi.etat = 'envoi'
   envoi.resultat = null
-  const res = await envoyerMessage(message.webhookUrl, { ...message, fichiers: fichiers.liste }, fournisseurFetch ? { fetch: fournisseurFetch } : {})
+  const res = await envoyerMessage(lienEnvoi.value, { ...message, fichiers: fichiers.liste }, fournisseurFetch ? { fetch: fournisseurFetch } : {})
   envoi.resultat = messageEnvoi(res)
   envoi.etat = res.ok ? 'ok' : 'erreur'
   return res

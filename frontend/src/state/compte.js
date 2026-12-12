@@ -23,6 +23,13 @@ export const compte = reactive({
   supprime: false, // vrai juste après la suppression : l'écran de fin reste affiché
 })
 
+const ecouteursOubli = []
+
+/** Enregistre une fonction appelée par oublierCompte() (bibliothèque, destination) : évite les imports circulaires. */
+export function surOubliCompte(fn) {
+  ecouteursOubli.push(fn)
+}
+
 /** Vide tout ce qui est lié au compte (déconnexion, suppression, 401). Garde le thème de l'appareil. */
 export function oublierCompte() {
   utiliserJeton(null)
@@ -31,6 +38,7 @@ export function oublierCompte() {
   compte.maxOctets = 0
   compte.webhooksDisponibles = false
   compte.themeNonEnregistre = false
+  for (const fn of ecouteursOubli) fn()
 }
 
 function themeAppareil() {

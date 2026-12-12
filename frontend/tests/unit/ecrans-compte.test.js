@@ -97,7 +97,7 @@ describe('inscription', () => {
     expect(w.find('#ins-id').attributes('aria-invalid')).toBe('true')
   })
 
-  it('réussite : on arrive sur « Mon compte » et le mot de passe est vidé', async () => {
+  it('réussite : on arrive sur « Ma bibliothèque » et le mot de passe est vidé', async () => {
     utiliserFetchApi(vi.fn().mockResolvedValue(rep(201, moi)))
     const w = mount(EcranInscription)
     await w.find('#ins-id').setValue('milfister')
@@ -105,7 +105,7 @@ describe('inscription', () => {
     await w.find('#ins-mdp2').setValue('abcdefghij')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(location.hash).toBe('#/compte')
+    expect(location.hash).toBe('#/bibliotheque')
     expect(w.find('#ins-mdp').element.value).toBe('')
   })
 })

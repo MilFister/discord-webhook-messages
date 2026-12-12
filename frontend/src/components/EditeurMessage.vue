@@ -5,16 +5,18 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LIMITES, compter } from '../discord/limits.js'
 import { estVide, message, reinitialiser } from '../state/message.js'
-import { analyserLien, lienTronque, messageVerification, validerAvatar, validerNom } from '../discord/webhook.js'
-import { identite, raison, verifierMaintenant, webhook } from '../state/webhook.js'
+import { validerAvatar, validerNom } from '../discord/webhook.js'
+import { identite, raison } from '../state/webhook.js'
 import { compteurs } from '../state/compteurs.js'
 import { aller as allerEcran } from '../state/route.js'
 import Compteurs from './Compteurs.vue'
-import Pastille from './Pastille.vue'
 import { demarrerSauvegarde, effacerBrouillon, restaurerBrouillon, stockageDisponible } from '../state/brouillon.js'
 import BarreOutils from './BarreOutils.vue'
 import ApercuDiscord from './ApercuDiscord.vue'
+import Pastille from './Pastille.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import ChoixWebhook from './ChoixWebhook.vue'
+import EnregistrerMessage from './EnregistrerMessage.vue'
 import AssistantsEditeur from './AssistantsEditeur.vue'
 import EmbedsEditeur from './EmbedsEditeur.vue'
 import FichiersEditeur from './FichiersEditeur.vue'
@@ -117,16 +119,6 @@ const nomTrop = computed(() => nbNom.value > LIMITES.nomMax)
 const fmt = (n) => n.toLocaleString('fr-FR')
 const texteCompteur = (n, max, trop) => `${trop ? '✖ ' : ''}${fmt(n)} / ${fmt(max)}`
 
-// ── Lien du webhook ──
-const lien = computed(() => analyserLien(message.webhookUrl))
-const lienFaux = computed(() => webhook.statut === 'format')
-const lienTronqueAffiche = computed(() => lienTronque(lien.value))
-const messageLien = computed(() => messageVerification(webhook.statut, webhook.attente, webhook.nom))
-const niveauLien = computed(
-  () => ({ format: 'er', verification: 'in', attente: 'in', ok: 'ok', supprime: 'er', limite: 'wa', reseau: 'er' })[webhook.statut],
-)
-const iconeLien = computed(() => ({ er: '✖', in: 'ℹ', ok: '✔', wa: '⚠' })[niveauLien.value])
-
 // ── Nom et avatar personnalisés ──
 const verifNom = computed(() => validerNom(message.username))
 const verifAvatar = computed(() => validerAvatar(message.avatar_url))
@@ -182,6 +174,7 @@ function verifierEtEnvoyer() {
         <div class="row">
           <button ref="boutonNouveau" type="button" class="btn" @click="nouveau">＋ Nouveau message</button>
         </div>
+        <EnregistrerMessage />
         <p v-if="!stockageOk" class="note wa" role="status">
           <span aria-hidden="true">⚠</span>
           <span>Brouillon indisponible : ce navigateur refuse d’enregistrer sur l’appareil (navigation privée ?). Vous pouvez écrire quand même, mais rien ne sera gardé si vous fermez la page.</span>
@@ -191,47 +184,7 @@ function verifierEtEnvoyer() {
         </p>
       </div>
 
-      <section id="s1" class="sec" aria-labelledby="t-s1">
-        <h2 id="t-s1">1. Où envoyer ?</h2>
-        <label class="l" for="lien">Lien du webhook</label>
-        <input
-          id="lien"
-          v-model="message.webhookUrl"
-          type="url"
-          inputmode="url"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          placeholder="https://discord.com/api/webhooks/…"
-          :aria-invalid="lienFaux ? 'true' : 'false'"
-          aria-describedby="aide-lien lien-etat"
-        />
-        <p id="aide-lien" class="hint">
-          Collez le lien du webhook de votre salon. Pour votre sécurité, le lien n’est pas mémorisé : il contient un jeton secret.
-        </p>
-        <div id="lien-etat" aria-live="polite" aria-atomic="true">
-          <p v-if="niveauLien" class="note" :class="niveauLien">
-            <span aria-hidden="true">{{ iconeLien }}</span>
-            <span><b>{{ messageLien.titre }}</b>{{ messageLien.texte ? ' ' + messageLien.texte : '' }}</span>
-          </p>
-        </div>
-        <div v-if="lien.ok && webhook.statut === 'ok'" class="id">
-          <Pastille :url="webhook.avatar" :nom="webhook.nom" :taille="48" />
-          <div>
-            <b>{{ webhook.nom }}</b>
-            <div class="hint">Nom et avatar du webhook · lien {{ lienTronqueAffiche }}</div>
-          </div>
-        </div>
-        <button
-          v-if="lien.ok"
-          type="button"
-          class="btn full"
-          :aria-disabled="webhook.statut === 'verification' ? 'true' : 'false'"
-          @click="webhook.statut !== 'verification' && verifierMaintenant()"
-        >
-          Vérifier le lien
-        </button>
-      </section>
+      <ChoixWebhook />
 
       <section id="s2" class="sec" aria-labelledby="t-s2">
         <h2 id="t-s2">2. Nom et avatar du message</h2>

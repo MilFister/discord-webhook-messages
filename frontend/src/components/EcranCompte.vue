@@ -11,6 +11,8 @@ import {
   supprimerCompte,
 } from '../state/compte.js'
 import { BIBLIOTHEQUE_PRETE, aller, apres, route } from '../state/route.js'
+import { bibliotheque, modifie } from '../state/bibliotheque.js'
+import DialogueConfirmation from './DialogueConfirmation.vue'
 import ChampMotDePasse from './ChampMotDePasse.vue'
 import NoteErreur from './NoteErreur.vue'
 
@@ -53,7 +55,14 @@ async function theme(id) {
   await choisirTheme(id)
 }
 
+// Déconnexion : si un message enregistré est ouvert avec des modifications, on prévient avant (l'éditeur sera vidé).
+const confirmerDeconnexion = ref(false)
+function demanderDeconnexion() {
+  if (bibliotheque.ouvert && modifie.value) confirmerDeconnexion.value = true
+  else seDeconnecter()
+}
 async function seDeconnecter() {
+  confirmerDeconnexion.value = false
   await deconnecter()
   aller('connexion')
   apres.value = ''
@@ -139,8 +148,8 @@ async function supprimer() {
     <section class="sec list">
       <a class="btn" href="#/compte/mot-de-passe">Changer mon mot de passe <span aria-hidden="true">›</span></a>
       <a class="btn" href="#/compte/export">Exporter mes données <span aria-hidden="true">⇩</span></a>
-      <button type="button" class="btn" @click="seDeconnecter">Se déconnecter <span aria-hidden="true">⎋</span></button>
-      <a v-if="BIBLIOTHEQUE_PRETE" class="btn" href="#/bibliotheque">Mes webhooks et mes messages <span aria-hidden="true">›</span></a>
+      <button type="button" class="btn" @click="demanderDeconnexion">Se déconnecter <span aria-hidden="true">⎋</span></button>
+      <a v-if="BIBLIOTHEQUE_PRETE" class="btn" href="#/bibliotheque">Ma bibliothèque : messages et webhooks <span aria-hidden="true">›</span></a>
       <a class="btn" href="#/compte/suppression">Supprimer mon compte <span aria-hidden="true">›</span></a>
     </section>
   </template>
@@ -222,4 +231,13 @@ async function supprimer() {
       <p id="sup-aide" class="hint hint-champ">Le bouton rouge se réactive quand le mot de passe est saisi et la case cochée.</p>
     </form>
   </section>
+
+  <DialogueConfirmation
+    v-if="confirmerDeconnexion"
+    titre="Se déconnecter sans enregistrer ?"
+    :texte="`Le message « ${bibliotheque.ouvert ? bibliotheque.ouvert.nom : ''} » a des modifications non enregistrées. À la déconnexion, l’éditeur est vidé : ces modifications seraient perdues. Retournez dans l’éditeur pour les enregistrer.`"
+    confirmer="Oui, me déconnecter"
+    @annuler="confirmerDeconnexion = false"
+    @confirmer="seDeconnecter"
+  />
 </template>

@@ -152,7 +152,7 @@ watchEffect(() => {
       <label class="l" for="suivi-message">Lien ou identifiant du message</label>
       <input
         id="suivi-message" v-model="declaration.saisie" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
-        :aria-invalid="erreurSaisie ? 'true' : undefined" :aria-describedby="erreurSaisie ? 'suivi-message-aide suivi-message-er' : 'suivi-message-aide suivi-message-ok'"
+        :aria-invalid="erreurSaisie ? 'true' : undefined" :aria-describedby="erreurSaisie ? 'suivi-message-aide suivi-message-er' : (analyse && analyse.ok ? 'suivi-message-aide suivi-message-ok' : 'suivi-message-aide')"
         @blur="touche = true"
       />
       <p id="suivi-message-aide" class="hint">Collez le lien copié depuis Discord, ou seulement l’identifiant du message (des chiffres).</p>

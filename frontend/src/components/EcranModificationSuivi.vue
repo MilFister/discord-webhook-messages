@@ -138,6 +138,7 @@ function annulerRecharge() {
 }
 function annulerSortie() {
   sortie.value = null
+  sortieDeGarde = false
   rendreFocus(ouvreurSortie, () => zoneTexte.value)
 }
 
@@ -187,6 +188,7 @@ function surClic(e) {
     e.preventDefault()
     e.stopPropagation()
     ouvreurSortie = a
+    sortieDeGarde = false
     sortie.value = hash
   }
 }
@@ -209,6 +211,7 @@ const avantDecharger = (e) => {
 function retourListe(e) {
   if (edition.actif && modifie.value) {
     ouvreurSortie = retenir(e)
+    sortieDeGarde = false
     sortie.value = RETOUR
   }
   else {

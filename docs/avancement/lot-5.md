@@ -19,7 +19,7 @@
 ### Mise à jour depuis la v0.4 : ce qui a été vérifié
 
 - **Contenu de l'archive de mise à jour** (liste du ZIP relue) : ni `public/install.php`, ni `config/config.local.php`, ni `storage/`, ni `docs/`, `tests/`, `frontend/`, `scripts/`. `VERSION` y vaut `0.5.0` et `database/schema.sql` y est en version 2. L'archive complète contient `install.php` et seulement les fichiers de protection de `storage/`.
-- **Clé de chiffrement conservée** : l'archive ne contient pas `config.local.php`, donc elle ne peut pas l'écraser. Le site garde aussi une copie de secours de la clé dans `storage/`, que l'archive ne touche pas.
+- **Clé de chiffrement conservée** : l'archive ne contient pas `config.local.php`, donc elle ne peut pas l'écraser. Le site garde aussi une copie de secours de la clé dans `storage/app-key.php` (classe `App\Security\AppKey`, écrite au premier passage sur la route `etat` ou sur les comptes, droits 0600, jamais écrasée), que l'archive ne touche pas. Si `config.local.php` disparaît, `Config::load()` reprend cette copie ; si la clé change, le site répond `503 encryption_key_mismatch` au lieu de produire des liens illisibles. Vérifié par `tests/php/AppKeyTest.php` (sans base).
 - **Schéma** : `database/schema.sql` ne contient que des `CREATE TABLE IF NOT EXISTS` et `CREATE INDEX IF NOT EXISTS` : aucune instruction ne modifie ni ne supprime `settings` (relu). Le passage de la version 1 à la version 2 se fait seul au premier appel de l'API (architecture §17.11).
 - **Brouillon** : format inchangé depuis la v0.3, couvert par les tests de l'interface.
 - **⚠ NON VÉRIFIÉ sur une vraie base** : l'atelier n'a **ni MariaDB ni variables `DB_*`**. Je n'ai donc pas pu rejouer `schema.sql` sur une base en version 1 contenant des réglages, ni constater que `schema_version` passe à 2 (le test `AccountTest : schéma v2 : rejoué deux fois, puis migration d'une base v1` est ignoré faute de base). À constater sur l'aperçu MilForge ou sur le site de test : étape 1 du guide.
@@ -52,7 +52,7 @@ Aucun navigateur, aucun Discord, aucune base MariaDB dans l'atelier. Donc :
 
 - Les **pages légales** (conditions d'utilisation, politique de confidentialité) n'existent pas encore : l'écran de création de compte le dit, sans lien mort. Elles arrivent au lot 7.
 - La limite de connexion compte les échecs **par identifiant et par adresse IP**. Sur l'aperçu MilForge, tous les testeurs partagent la même adresse : 5 échecs, toutes personnes confondues, bloquent la connexion 15 minutes.
-- Le chiffrement dépend de la clé de `config.local.php`. Une copie de secours est gardée dans `storage/` (décision d'architecture §17.11.3, qui règle le point ouvert §16-1).
+- Le chiffrement dépend de la clé de `config.local.php`. Une copie de secours est gardée dans `storage/app-key.php` par `AppKey` (architecture §17.6.1 et §17.11.3, qui règlent le point ouvert §16-1). Non vérifié sur une vraie base : l'écriture de l'empreinte `settings.app_key_id` (`INSERT IGNORE`) n'a pas été rejouée sans MariaDB, seule sa logique l'est (doubles).
 - Un `INSTALLATION.md` modifié après un premier tour d'archives a obligé à **reconstruire** les archives : les empreintes ci-dessus sont celles de la dernière construction.
 
 ## Ce qui reste

@@ -77,7 +77,7 @@ Tu as déjà installé la v0.4 ? Pas besoin de tout refaire, et **rien n'est per
 4. Ouvre la page d'accueil du site (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 0.5.0** en bas de page, et un bouton **« Se connecter »** en haut.
 
 **Ce qui est conservé, et pourquoi**
-- **Ta configuration et ta clé de chiffrement** : l'archive ne contient **ni `config/config.local.php`, ni `install.php`, ni le dossier `storage/`**. Ces fichiers ne sont donc ni remplacés ni effacés. La clé de `config.local.php` est celle qui chiffrera les liens de webhook : ne la perds pas, et ne la change jamais à la main. Le site en garde aussi une copie de secours dans `storage/`.
+- **Ta configuration et ta clé de chiffrement** : l'archive ne contient **ni `config/config.local.php`, ni `install.php`, ni le dossier `storage/`**. Ces fichiers ne sont donc ni remplacés ni effacés. La clé de `config.local.php` est celle qui chiffrera les liens de webhook : ne la perds pas, et ne la change jamais à la main. Le site en garde aussi une copie de secours dans `storage/app-key.php`, écrite automatiquement au premier passage sur le site après l'installation ou la mise à jour. Si `config.local.php` disparaissait, le site reprendrait la clé de cette copie.
 - **Ta base de données** : tes réglages sont conservés. Au premier chargement de la page, le site passe **tout seul** la base de la **version 1 à la version 2** : il ajoute cinq tables (comptes, webhooks, messages enregistrés et deux tables de protection contre les abus). Rien n'est demandé, rien n'est supprimé. Si le premier chargement affiche une erreur, recharge la page une fois.
 - **Ton brouillon** : le texte, le nom, l'avatar et les embeds en cours dans ton navigateur sont retrouvés tels quels. Le lien du webhook n'est jamais gardé (il faut le recoller), ni les fichiers joints.
 
@@ -128,7 +128,7 @@ Tu es resté en v0.1 ? Même chose, avec la dernière archive.
 À utiliser seulement sur un **site de test** : tu perds les réglages enregistrés. Une fois installé, `install.php` se verrouille ; pour le rouvrir volontairement :
 
 1. Dans **phpMyAdmin**, choisis ta base, ouvre la table `settings`, puis **vide-la** (onglet « Vider ») ou supprime seulement la ligne `installed_at`. Tant que cette ligne existe, le site reste verrouillé.
-2. Dans le gestionnaire de fichiers, supprime **`storage/install.lock`** et **`config/config.local.php`**.
+2. Dans le gestionnaire de fichiers, supprime **`storage/install.lock`**, **`storage/app-key.php`** (la copie de secours de la clé) et **`config/config.local.php`**. Les webhooks enregistrés avant deviendraient illisibles avec la nouvelle clé : vide aussi les tables `webhooks` et `messages` si tu veux repartir de zéro.
 3. Renvoie **`public/install.php`** depuis l'archive complète (celle de l'installation, pas l'archive « mise à jour », qui ne le contient pas). Pense à cocher l'affichage des fichiers cachés si besoin.
 4. Ouvre `install.php` dans ton navigateur et refais l'installation depuis le début (étape 5). N'oublie pas de le supprimer ensuite (étape 6).
 

@@ -4,6 +4,7 @@ import EditeurMessage from '../../src/components/EditeurMessage.vue'
 import { message, reinitialiser } from '../../src/state/message.js'
 import { CLE_BROUILLON } from '../../src/state/brouillon.js'
 import { webhook } from '../../src/state/webhook.js'
+import { ajouterFichiers, fichiers } from '../../src/state/fichiers.js'
 
 beforeEach(() => {
   localStorage.clear()
@@ -16,6 +17,23 @@ describe('Nouveau message', () => {
     const w = mount(EditeurMessage, { attachTo: document.body })
     await w.find('button.btn:not(.pri)').trigger('click')
     expect(w.find('[role=alertdialog]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('avec seulement des fichiers joints : demande confirmation et le dit, puis les retire', async () => {
+    const w = mount(EditeurMessage, { attachTo: document.body })
+    ajouterFichiers([new File(['x'], 'photo.jpg', { type: 'image/jpeg' })])
+    expect(fichiers.liste).toHaveLength(1)
+    const bouton = w.findAll('button').find((b) => b.text().includes('Nouveau message'))
+    await bouton.trigger('click')
+    await w.vm.$nextTick()
+    expect(w.find('[role=alertdialog]').exists()).toBe(true)
+    expect(w.find('[role=alertdialog]').text()).toContain('Le fichier joint sera retiré')
+    expect(fichiers.liste).toHaveLength(1)
+    await w.find('[role=alertdialog] .btn.dng').trigger('click')
+    await w.vm.$nextTick()
+    expect(w.find('[role=alertdialog]').exists()).toBe(false)
+    expect(fichiers.liste).toHaveLength(0)
     w.unmount()
   })
 

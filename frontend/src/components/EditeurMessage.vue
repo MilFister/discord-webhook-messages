@@ -90,7 +90,7 @@ const confirmation = ref(false)
 const boutonNouveau = ref(null)
 
 function nouveau() {
-  if (estVide()) {
+  if (estVide() && fichiers.liste.length === 0) {
     // rien à perdre : pas de confirmation, mais le lien du webhook et sa vérification sont quand même vidés
     reinitialiser()
     nextTick(() => zoneTexte.value?.focus())
@@ -344,5 +344,5 @@ function verifierEtEnvoyer() {
     </div>
   </div>
 
-  <ConfirmeNouveau v-if="confirmation" @annuler="fermer" @confirmer="effacer" />
+  <ConfirmeNouveau v-if="confirmation" :fichiers="fichiers.liste.length" @annuler="fermer" @confirmer="effacer" />
 </template>

@@ -115,7 +115,8 @@ final class TestEnv
         $e = $this->services->cipher?->encrypt($url) ?? throw new \LogicException('pas de clé');
         if ($this->pdo === null) {
             $this->store->webhooks[] = [
-                'user_id' => $userId, 'name' => $name, 'url_ciphertext' => $e['ciphertext'], 'url_nonce' => $e['nonce'],
+                'id' => $this->store->nextId++, 'user_id' => $userId, 'name' => $name, 'url_ciphertext' => $e['ciphertext'], 'url_nonce' => $e['nonce'],
+                'url_lookup' => $e['lookup'], 'url_hint' => $e['hint'],
                 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00',
             ];
 
@@ -138,7 +139,8 @@ final class TestEnv
     {
         if ($this->pdo === null) {
             $this->store->messages[] = [
-                'user_id' => $userId, 'name' => $name, 'content' => $contentJson,
+                'id' => $this->store->nextId++, 'user_id' => $userId, 'name' => $name, 'content' => $contentJson,
+                'embed_count' => 0, 'size_bytes' => strlen($contentJson),
                 'created_at' => '2026-12-02 10:00:00', 'updated_at' => '2026-12-02 10:00:00',
             ];
 

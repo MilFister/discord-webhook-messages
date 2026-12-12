@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Barrière avant commit : refuse un commit qui touche frontend/src/ ou src/ si public/ n'est pas
+# recompilé. On compile l'interface dans un dossier temporaire et on compare, fichier par fichier,
+# avec ce qui est ENREGISTRÉ (index git) dans public/ : index.html, theme-init.js et assets/.
+# Installation : bash scripts/installer-hooks.sh   (contournement d'urgence : git commit --no-verify)
+set -uo pipefail
+RACINE="$(git rev-parse --show-toplevel)"
+cd "$RACINE"
+
+touche="$(git diff --cached --name-only --diff-filter=ACDMRT | grep -E '^(frontend/src/|src/)' || true)"
+[ -z "$touche" ] && exit 0
+
+refus() {
+    {
+        echo
+        echo "COMMIT REFUSÉ : tu modifies le code (frontend/src/ ou src/) mais public/ n'est pas à jour."
+        echo
+        echo "$1"
+        echo
+        echo "Que faire :"
+        echo "  1. cd frontend && npm ci && npm run build      (recompile l'interface dans public/)"
+        echo "  2. git add public                               (ajoute la compilation au commit)"
+        echo "  3. relance ton « git commit »."
+        echo
+        echo "Pourquoi : les archives de livraison embarquent public/ tel qu'il est dans git ; un public/"
+        echo "périmé livrerait une interface qui ne correspond pas au code (voir docs/architecture.md §11)."
+        echo "(Contournement d'urgence, à éviter : git commit --no-verify.)"
+    } >&2
+    exit 1
+}
+
+if [ ! -d frontend/node_modules ]; then
+    refus "Les dépendances de l'interface ne sont pas installées (frontend/node_modules absent), donc la compilation ne peut pas être vérifiée."
+fi
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+if ! (cd frontend && npx --no-install vite build --outDir "$TMP/build" --emptyOutDir >"$TMP/journal" 2>&1); then
+    cat "$TMP/journal" >&2
+    refus "La compilation de l'interface échoue (sortie ci-dessus)."
+fi
+
+ecarts=""
+# 1. chaque fichier compilé doit exister dans l'index, avec le même contenu
+while IFS= read -r -d '' f; do
+    rel="${f#"$TMP/build/"}"
+    attendu="$(git ls-files -s -- "public/$rel" | awk '{print $2}')"
+    reel="$(git hash-object "$f")"
+    if [ -z "$attendu" ]; then ecarts+="  - manque dans git : public/$rel"$'\n'
+    elif [ "$attendu" != "$reel" ]; then ecarts+="  - périmé : public/$rel"$'\n'; fi
+done < <(find "$TMP/build" -type f -print0)
+# 2. rien d'ancien ne doit rester dans public/assets/ ni public/index.html
+while IFS= read -r suivi; do
+    case "$suivi" in
+        public/assets/*|public/index.html|public/theme-init.js)
+            [ -f "$TMP/build/${suivi#public/}" ] || ecarts+="  - ancien fichier compilé à retirer : $suivi"$'\n' ;;
+    esac
+done < <(git ls-files -- public)
+# 3. l'index doit correspondre au dossier de travail (sinon le commit ne contiendrait pas la compilation)
+if [ -n "$(git diff --name-only -- public)" ]; then
+    ecarts+="  - public/ modifié mais non ajouté au commit (git add public)"$'\n'
+fi
+
+[ -z "$ecarts" ] && exit 0
+refus "Écarts constatés :"$'\n'"$ecarts"

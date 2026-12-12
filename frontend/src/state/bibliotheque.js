@@ -23,7 +23,7 @@ import { webhook } from './webhook.js'
 export const CLE_OUVERT = 'dwm.ouvert'
 export const NOM_MAX = 80
 export const MESSAGE_SESSION_FINIE_MODIFS =
-  'Votre session a pris fin. Vos modifications sont gardées sur cet appareil : reconnectez-vous, puis enregistrez-les comme nouveau message ou dans le message d’origine.'
+  'Votre session a pris fin. Vos modifications sont gardées sur cet appareil : reconnectez-vous, puis enregistrez-les dans votre bibliothèque.'
 export const MESSAGE_COMPTES_INDISPONIBLES_MODIFS =
   'Les comptes sont momentanément indisponibles. Vos modifications sont gardées sur cet appareil : rechargez la page plus tard pour les enregistrer.'
 
@@ -390,6 +390,8 @@ export function demarrerBibliotheque() {
       if (s === 'connecte') {
         chargerWebhooks()
         restaurerOuvert()
+        // Session finie puis reconnexion : la note n'a plus lieu d'être. Les modifications restent dans l'éditeur.
+        if (!bibliotheque.noteIndisponible) bibliotheque.noteSession = false
       }
     },
     { immediate: true },

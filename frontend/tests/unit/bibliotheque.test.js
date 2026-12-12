@@ -12,6 +12,7 @@ import {
   chargerMessages,
   chargerWebhooks,
   contenuEnregistrable,
+  demarrerBibliotheque,
   enregistrer,
   enregistrerSous,
   enregistrerWebhookCollé,
@@ -722,6 +723,27 @@ describe('session finie avec un message ouvert', () => {
     const w = mount(EnregistrerMessage)
     expect(w.find('[role="alert"]').text()).toContain('Vos modifications sont gardées sur cet appareil')
     w.unmount()
+  })
+
+  it('session finie avec modifications, puis reconnexion : la note disparaît, les modifications restent', async () => {
+    const { nextTick } = await import('vue')
+    await ouvrirConnecte()
+    message.content = 'texte modifié sur cet appareil'
+    await chargerWebhooks()
+    expect(bibliotheque.noteSession).toBe(true)
+    const arreter = demarrerBibliotheque()
+    const w = mount(EnregistrerMessage)
+    expect(w.find('[role="alert"]').exists()).toBe(true)
+    expect(w.find('[role="alert"]').text()).not.toContain('message d’origine')
+    installerApi({ webhooks: ok({ webhooks: [], quota: { used: 0, max: 50 } }) })
+    connecter()
+    await nextTick()
+    await flushPromises()
+    expect(bibliotheque.noteSession).toBe(false)
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(message.content).toBe('texte modifié sur cet appareil')
+    w.unmount()
+    arreter()
   })
 
   it('401 sans modification : l’éditeur est vidé comme avant', async () => {

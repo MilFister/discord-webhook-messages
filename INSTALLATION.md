@@ -1,9 +1,9 @@
-# Installer Discord Webhook Messages (v0.5)
+# Installer Discord Webhook Messages (v0.6)
 
 Durée : **moins de 15 minutes**, si ton sous-domaine existe déjà et que son HTTPS est actif.
 Tu n'as rien à installer sur ton ordinateur ni sur ton téléphone : tout se fait dans cPanel et dans le navigateur.
 
-**Ce qu'il te faut** : l'accès à cPanel (o2switch), le fichier `discord-webhook-messages-v0.5.0.zip`.
+**Ce qu'il te faut** : l'accès à cPanel (o2switch), le fichier `discord-webhook-messages-v0.6.0.zip`.
 
 ---
 
@@ -33,7 +33,7 @@ Dans cPanel, **« Gestionnaire de fichiers »** :
 1. Va dans le dossier voulu :
    - montage recommandé : à côté de `public_html`, crée le dossier **`webhook`** et ouvre-le ;
    - montage de repli : ouvre le dossier racine du sous-domaine (ex. `public_html/test`).
-2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v0.5.0.zip`.
+2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v0.6.0.zip`.
 3. Reviens au gestionnaire, clique-droit sur le ZIP > **Extraire** (« Extract »), puis valide.
 4. Vérifie que tu vois bien `public`, `src`, `config`, `database`, `storage`, `vendor`.
 5. Supprime le fichier ZIP (il n'est plus utile).
@@ -54,7 +54,7 @@ Dans cPanel, **« Statut du certificat SSL/TLS »** : choisis ton sous-domaine, 
    4. **Clé de chiffrement et configuration** : générées et écrites pour toi (`config/config.local.php`). Un auto-test vérifie que ce fichier n'est pas lisible depuis Internet.
    5. **Pages légales** : ton nom ou pseudonyme d'éditeur et une adresse de contact.
    6. **Verrouillage** : l'installeur se bloque tout seul.
-3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 0.5.0 »** en bas de page. La page d'accueil n'affiche plus l'état de la base ; pour la vérifier, ouvre `api/index.php?route=etat` à la suite de l'adresse du site.
+3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 0.6.0 »** en bas de page. La page d'accueil n'affiche plus l'état de la base ; pour la vérifier, ouvre `api/index.php?route=etat` à la suite de l'adresse du site.
 
 ## 6. Supprimer install.php
 
@@ -62,19 +62,40 @@ Dans le gestionnaire de fichiers, ouvre `public/` (montage de repli : `public/` 
 
 ---
 
-## Mettre à jour depuis la v0.4
+## Mettre à jour depuis la v0.5
 
-Tu as déjà installé la v0.4 ? Pas besoin de tout refaire, et **rien n'est perdu**. Cette version ajoute les **comptes**, les **webhooks enregistrés** et les **messages enregistrés**. Tout se fait dans cPanel, sans ligne de commande.
+Tu as déjà installé la v0.5 ? Pas besoin de tout refaire, et **rien n'est perdu**. Cette version ajoute les **messages suivis** : tu déclares un message déjà publié sur Discord, et tu peux ensuite le **modifier sur place** (jamais le renvoyer, jamais le supprimer depuis le site). Tout se fait dans cPanel, sans ligne de commande.
 
 **Avant de commencer (5 minutes, conseillé)**
 1. Dans **phpMyAdmin**, choisis ta base, onglet **« Exporter »**, puis **Exécuter** : un fichier `.sql` est téléchargé. Garde-le.
 2. Dans le gestionnaire de fichiers, **télécharge une copie** du fichier `config/config.local.php` (il contient la clé de chiffrement). Garde-la avec l'export.
 
 **La mise à jour**
-1. Téléverse **seulement** `discord-webhook-messages-v0.5.0-mise-a-jour.zip` dans le dossier de ton installation (celui qui contient `public`, `src`, `config`…), puis **Extraire** en acceptant de **remplacer** les fichiers.
+1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation (celui qui contient `public`, `src`, `config`…), puis **Extraire** en acceptant de **remplacer** les fichiers.
 2. **Ne relance pas `install.php`**, et n'en renvoie pas un : cette archive ne le contient pas.
 3. Supprime le ZIP.
-4. Ouvre la page d'accueil du site (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 0.5.0** en bas de page, et un bouton **« Se connecter »** en haut.
+4. Ouvre la page d'accueil du site (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 0.6.0** en bas de page.
+
+**Ce qui est conservé, et pourquoi**
+- **Ta configuration et ta clé de chiffrement** : l'archive ne contient **ni `config/config.local.php`, ni `install.php`, ni le dossier `storage/`**. Ces fichiers ne sont donc ni remplacés ni effacés (les fichiers de `storage/` et de `public/uploads/` ne sont jamais touchés).
+- **Ta base de données** : tes comptes, webhooks et messages enregistrés sont conservés. Au premier chargement de la page, le site passe **tout seul** la base de la **version 2 à la version 3** : il ajoute une table pour les messages suivis. Rien n'est demandé, rien n'est supprimé. Si le premier chargement affiche une erreur, recharge la page une fois.
+- **Ton brouillon** : retrouvé tel quel dans ton navigateur.
+
+**Si quelque chose ne va pas** : le site affiche un message clair en français. Remets la copie de `config.local.php` gardée plus haut, ou demande de l'aide. Revenir à la v0.5 est possible mais déconseillé : la nouvelle table est simplement ignorée.
+
+## Mettre à jour depuis la v0.4
+
+Tu as déjà installé la v0.4 ? Pas besoin de tout refaire, et **rien n'est perdu**. Cette version ajoute les comptes, les webhooks et messages enregistrés, puis les messages suivis. Tout se fait dans cPanel, sans ligne de commande.
+
+**Avant de commencer (5 minutes, conseillé)**
+1. Dans **phpMyAdmin**, choisis ta base, onglet **« Exporter »**, puis **Exécuter** : un fichier `.sql` est téléchargé. Garde-le.
+2. Dans le gestionnaire de fichiers, **télécharge une copie** du fichier `config/config.local.php` (il contient la clé de chiffrement). Garde-la avec l'export.
+
+**La mise à jour**
+1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation (celui qui contient `public`, `src`, `config`…), puis **Extraire** en acceptant de **remplacer** les fichiers.
+2. **Ne relance pas `install.php`**, et n'en renvoie pas un : cette archive ne le contient pas.
+3. Supprime le ZIP.
+4. Ouvre la page d'accueil du site (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 0.6.0** en bas de page, et un bouton **« Se connecter »** en haut.
 
 **Ce qui est conservé, et pourquoi**
 - **Ta configuration et ta clé de chiffrement** : l'archive ne contient **ni `config/config.local.php`, ni `install.php`, ni le dossier `storage/`**. Ces fichiers ne sont donc ni remplacés ni effacés. La clé de `config.local.php` est celle qui chiffrera les liens de webhook : ne la perds pas, et ne la change jamais à la main. Le site en garde aussi une copie de secours dans `storage/app-key.php`, écrite automatiquement au premier passage sur le site après l'installation ou la mise à jour. Si `config.local.php` disparaissait, le site reprendrait la clé de cette copie.
@@ -89,30 +110,30 @@ Tu as déjà installé la v0.4 ? Pas besoin de tout refaire, et **rien n'est per
 
 Tu as déjà installé la v0.3 ? Pas besoin de tout refaire.
 
-1. Téléverse **seulement** `discord-webhook-messages-v0.5.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
+1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
 2. **Ne relance pas `install.php`** : cette archive ne le contient pas. **La base de données se met à jour toute seule** au premier chargement de la page (elle gagne les tables des comptes, des webhooks et des messages enregistrés ; tes réglages ne sont pas touchés).
 3. Ta configuration et tes données sont conservées.
-4. Recharge la page d'accueil (si l'ancienne page s'affiche, recharge sans le cache) : tu dois voir **Version 0.5.0** en bas de page.
+4. Recharge la page d'accueil (si l'ancienne page s'affiche, recharge sans le cache) : tu dois voir **Version 0.6.0** en bas de page.
 5. **Ton brouillon est repris** : texte, nom, avatar et embeds écrits en v0.3 sont retrouvés sur l'appareil. Le lien du webhook n'est jamais gardé : il faut le recoller. Les fichiers joints ne sont jamais gardés non plus.
 
 ## Mettre à jour depuis la v0.2
 
 Tu es resté en v0.2 ? Même chose, avec la dernière archive.
 
-1. Téléverse **seulement** `discord-webhook-messages-v0.5.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
+1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
 2. **Ne relance pas `install.php`** : cette archive ne le contient pas. La base de données se met à jour toute seule.
 3. Ta configuration et tes données sont conservées.
-4. Recharge la page d'accueil : tu dois voir **Version 0.5.0** en bas de page.
+4. Recharge la page d'accueil : tu dois voir **Version 0.6.0** en bas de page.
 5. **Ton brouillon est repris** : le texte, le nom et l'avatar écrits en v0.2 sont retrouvés, avec une liste d'embeds vide.
 
 ## Mettre à jour depuis la v0.1
 
 Tu es resté en v0.1 ? Même chose, avec la dernière archive.
 
-1. Téléverse `discord-webhook-messages-v0.5.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
+1. Téléverse `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
 2. **Ne relance pas `install.php`** : cette archive ne le contient pas.
 3. Ta configuration et tes données sont conservées.
-4. Recharge la page d'accueil : tu dois voir **Version 0.5.0** en bas de page.
+4. Recharge la page d'accueil : tu dois voir **Version 0.6.0** en bas de page.
 
 ## Mettre à jour plus tard
 

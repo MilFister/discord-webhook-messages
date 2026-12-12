@@ -14,7 +14,13 @@
 .toc a[aria-current='location'] { border-color: var(--acc); }
 
 /* Texte de lecture. */
-.doc { scroll-margin-top: 72px; }
+/* Marge de défilement : barre collante (.top.sub) + contour de focus (3 px + 2 px de décalage) + un peu d'air.
+   Dès 420 px la barre tient sur une ligne (65 px) : 84 px, comme section[id] de mise-en-page.css (les .doc sont des <article>).
+   Sous 420 px elle passe sur deux lignes (95 px : Retour + thème, puis le titre, voir editeur.css) : 104 px. */
+.doc { scroll-margin-top: 84px; }
+@media (max-width: 419px) {
+  .doc { scroll-margin-top: 104px; }
+}
 .doc h2 { display: block; font-size: 22px; }
 .doc h3 { font-size: 17px; margin: 18px 0 6px; }
 .doc p, .doc li { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }

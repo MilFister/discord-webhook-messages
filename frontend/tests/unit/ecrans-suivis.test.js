@@ -309,6 +309,19 @@ describe('déclaration d’un message suivi', () => {
     w.unmount()
   })
 
+  it('aria-describedby du champ du message ne référence que des éléments présents', async () => {
+    const w = await monter()
+    const refs = () => (w.find('#suivi-message').attributes('aria-describedby') || '').split(' ').filter(Boolean)
+    expect(refs().length).toBeGreaterThan(0)
+    for (const id of refs()) expect(w.find('#' + id).exists()).toBe(true)
+    expect(refs()).not.toContain('suivi-message-ok')
+    await w.find('#suivi-message').setValue(MID)
+    expect(w.find('#suivi-message-ok').exists()).toBe(true)
+    expect(refs()).toContain('suivi-message-ok')
+    for (const id of refs()) expect(w.find('#' + id).exists()).toBe(true)
+    w.unmount()
+  })
+
   it('identifiant seul : le champ du fil apparaît ; « Non, changer » revient au formulaire sans rien écrire', async () => {
     const w = await monter()
     await w.find('#suivi-nom').setValue('Règlement')

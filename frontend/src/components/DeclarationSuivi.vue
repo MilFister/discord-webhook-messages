@@ -31,6 +31,8 @@ const e = computed(() => declaration.erreursChamps)
 const touche = ref(false)
 const analyse = computed(() => (declaration.saisie.trim() ? analyserLienMessage(declaration.saisie) : null))
 const erreurSaisie = computed(() => e.value.saisie || (touche.value && analyse.value && !analyse.value.ok ? analyse.value.message : ''))
+// Identifiants réellement rendus sous le champ : aucune référence vers un élément absent.
+const descriptionSaisie = computed(() => ['suivi-message-aide', erreurSaisie.value ? 'suivi-message-er' : '', analyse.value && analyse.value.ok ? 'suivi-message-ok' : ''].filter(Boolean).join(' '))
 const identifiantSeul = computed(() => !!analyse.value && analyse.value.ok && analyse.value.type === 'identifiant')
 const titreTrouve = ref(null)
 
@@ -152,7 +154,7 @@ watchEffect(() => {
       <label class="l" for="suivi-message">Lien ou identifiant du message</label>
       <input
         id="suivi-message" v-model="declaration.saisie" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
-        :aria-invalid="erreurSaisie ? 'true' : undefined" :aria-describedby="erreurSaisie ? 'suivi-message-aide suivi-message-er' : (analyse && analyse.ok ? 'suivi-message-aide suivi-message-ok' : 'suivi-message-aide')"
+        :aria-invalid="erreurSaisie ? 'true' : undefined" :aria-describedby="descriptionSaisie"
         @blur="touche = true"
       />
       <p id="suivi-message-aide" class="hint">Collez le lien copié depuis Discord, ou seulement l’identifiant du message (des chiffres).</p>

@@ -15,6 +15,9 @@ use App\Validation\Name;
  */
 final class WebhookController
 {
+    /** Taille de la colonne webhooks.url_ciphertext (VARBINARY(512)). */
+    private const MAX_CIPHERTEXT = 512;
+
     public function __construct(private readonly Context $context)
     {
     }
@@ -41,6 +44,10 @@ final class WebhookController
         $userId = $this->userId();
         $encrypted = $cipher->encrypt($parsed['url']);
         sodium_memzero($parsed['url']);
+        if (strlen($encrypted['ciphertext']) > self::MAX_CIPHERTEXT) {
+            // Jeton démesuré (un vrai lien fait ~120 caractères) : refusé plutôt que tronqué ou en erreur 500.
+            throw ApiError::of('invalid_webhook_url', ['field' => 'url']);
+        }
 
         $id = ($services->transaction())(function () use ($services, $userId, $name, $encrypted): int {
             $services->webhooks->lockOwner($userId);

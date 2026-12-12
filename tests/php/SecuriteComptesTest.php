@@ -303,4 +303,16 @@ return [
         assertSame(false, $d['attacker_file'], 'connexion : l\'ancien fichier de session est effacé');
         assertSame(['1', '1', '0'], [$d['strict_mode'], $d['only_cookies'], $d['trans_sid']]);
     },
+    'webhook : un jeton démesuré (chiffré > 512 octets) est refusé en 422, jamais tronqué ni en 500' => function (): void {
+        $e = TestEnv::memory();
+        $c = $e->account();
+        $long = 'discord.com/api/webhooks/12345678901234567/' . str_repeat('a', 469); // 512 caractères, sans schéma
+        assertTrue(mb_strlen($long) <= 512, 'saisie acceptée par la règle commune client/serveur');
+        $r = $c->post('webhook-ajout', ['name' => 'Long', 'url' => $long]);
+        assertSame(422, $r->status);
+        assertSame('invalid_webhook_url', $r->body['error']['code']);
+        assertSame(0, count($e->store->webhooks), 'rien n\'est enregistré');
+        $ok = 'https://discord.com/api/webhooks/123456789012345678/' . str_repeat('b', 400);
+        assertSame(201, $c->post('webhook-ajout', ['name' => 'Assez court', 'url' => $ok])->status, 'un jeton long mais stockable passe');
+    },
 ];

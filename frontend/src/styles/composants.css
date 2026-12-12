@@ -218,6 +218,33 @@ input[type='color'] {
 .chk input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--acc); }
 .chk small { display: block; color: var(--mut); font-size: 13px; }
 
+/* Interrupteur à étiquette (options d'envoi) : ligne de 64 px, commande dessinée 52 × 32 dans l'étiquette qui l'enveloppe. */
+.sw {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 64px; padding: 8px 0; border-top: 1px solid var(--line); font-weight: 600; font-size: 15px;
+}
+.sw small { display: block; font-weight: 400; color: var(--mut); font-size: 13px; }
+.sw input {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0; padding: 0;
+  width: 52px; height: 32px; border: 0; border-radius: 16px; background: var(--bd); cursor: pointer;
+}
+.sw input::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.sw input:checked { background: var(--acc); }
+.sw input:checked::after { left: 24px; background: var(--onacc); }
+
+/* Couleurs forcées (contraste élevé de Windows) : le navigateur remplace les fonds et le rond disparaîtrait.
+   Piste bordée, rond plein ; coché = piste Highlight, rond HighlightText à droite. Rendu normal inchangé. */
+@media (forced-colors: active) {
+  .sw input { forced-color-adjust: none; border: 1px solid ButtonText; background: Canvas; }
+  .sw input::after { forced-color-adjust: none; top: 3px; left: 3px; background: ButtonText; }
+  .sw input:checked { background: Highlight; border-color: Highlight; }
+  .sw input:checked::after { left: 23px; background: HighlightText; }
+}
+.options-envoi h2 + .sw { border-top: 0; }
+.sw-x { border-top: 1px solid var(--line); }
+.sw-x .sw { border-top: 0; }
+.sw-x .more { padding: 0 0 12px; }
+
 /* Identifiant tronqué (…a1b2). */
 .lnk {
   display: inline-block; padding: 2px 8px;

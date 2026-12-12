@@ -13,10 +13,11 @@ const API_ETAT = 'api/index.php?route=etat'
 // Une erreur de l'API ne bloque jamais l'éditeur : on n'affiche rien.
 const nonInstalle = ref(false)
 
-// Écran affiché : #/envoi seulement si le message est prêt (sinon retour à l'éditeur).
-const ecran = computed(() => (route.value === 'envoi' && !raison.value ? 'envoi' : 'editeur'))
+// Écran affiché : celui de la route. On n'arrive sur #/envoi qu'avec un message prêt (sinon retour à l'éditeur) ;
+// une fois sur l'écran d'envoi, un changement de `raison` (option cochée, champ vidé) ne renvoie plus à l'éditeur.
+const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : 'editeur'))
 watch(
-  [route, raison],
+  route,
   () => {
     if (route.value === 'envoi' && raison.value) remplacer('editeur')
   },

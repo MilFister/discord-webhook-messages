@@ -7,6 +7,7 @@
  */
 import { computed, reactive, watch } from 'vue'
 import { message } from './message.js'
+import { fichiers } from './fichiers.js'
 import { analyserLien, raisonIndisponible, validerAvatar, validerNom } from '../discord/webhook.js'
 import { verifierWebhook } from '../discord/transport.js'
 
@@ -93,4 +94,4 @@ export const identite = computed(() => {
 })
 
 /** Explication du blocage du bouton principal, ou null si le message est prêt. */
-export const raison = computed(() => raisonIndisponible({ ...message, statut: webhook.statut }))
+export const raison = computed(() => raisonIndisponible({ ...message, fichiers: fichiers.liste, statut: webhook.statut }))

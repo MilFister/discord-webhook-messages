@@ -37,14 +37,14 @@ Pourquoi `.htaccess` ne touche pas aux réponses PHP : avec PHP-FPM / LSAPI, `He
 ### 2.2 CSP de l'application
 
 ```
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:;
+default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:;
 font-src 'self'; connect-src 'self' https://discord.com; media-src 'self'; object-src 'none';
 base-uri 'self'; frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'
 ```
 
 - **Ni `'unsafe-inline'` ni `'unsafe-eval'`.** Le build Vue n'en a pas besoin, ce que vérifient le test `SecuriteTest` et le parcours navigateur (§7) : la version « runtime » de Vue ne compile pas de gabarit à l'exécution (pas d'`eval` ni de `new Function`), Vite extrait le CSS dans `assets/`, l'anti-flash du thème est un fichier séparé (`theme-init.js`, N6) et les liaisons `:style` de Vue passent par le DOM, ce que la CSP autorise.
 - **`connect-src`** : notre API et **uniquement `https://discord.com`**. Les variantes `discordapp.com`, `canary.discord.com` et `ptb.discord.com` ne sont **pas** autorisées : l'interface devra réécrire tout lien de webhook vers `https://discord.com/api/…` avant l'envoi (même API, voir §9).
-- **`img-src 'self' data: https:`** : images données par lien dans l'aperçu et images des messages suivis (réserve **R1** retenue). Conséquence à écrire dans la politique de confidentialité (lot 7) : ces images révèlent l'adresse IP du visiteur au site qui les héberge.
+- **`img-src 'self' data: blob: https:`** : images données par lien dans l'aperçu et images des messages suivis (réserve **R1** retenue). Conséquence à écrire dans la politique de confidentialité (lot 7) : ces images données par lien (`https:`) révèlent l'adresse IP du visiteur au site qui les héberge. **Lot 4 (v0.4) : `blob:` ajouté**, pour l'aperçu des photos choisies sur l'appareil (`URL.createObjectURL`). Ces URL `blob:` sont locales au navigateur : rien ne part sur le réseau, les fichiers ne sont jamais envoyés à notre serveur ni écrits dans le stockage du navigateur, et chaque URL est libérée (`revokeObjectURL`) au retrait du fichier et à « Nouveau message ». `media-src` reste `'self'` (pas de vidéo aperçue) ; aucun autre changement de CSP.
 - **Aucune ressource tierce** pour les scripts, styles et polices (critère 26).
 
 ### 2.3 CSP de l'API et de l'installeur
@@ -200,7 +200,7 @@ Décidés pour cette tâche ; `architecture.md` §9 et §10 renvoient désormais
 |---|---|
 | 1 | **Normaliser tout lien de webhook vers `https://discord.com/api/…`** (`discordapp.com`, `canary.`, `ptb.` → `discord.com`) dans `frontend/src/discord/` : sinon la CSP bloque l'envoi. Valider le format (`/api/[v10/]webhooks/{id}/{jeton}`, identifiants numériques). |
 | 1 | Garder la règle « pas de `v-html` » (sauf rendu Markdown de l'aperçu, qui échappe tout avant de construire son HTML, revue obligatoire) : la CSP ne protège pas d'un HTML injecté sans script. |
-| 4 | Aperçu des photos et vidéos de l'appareil : ajouter `blob:` à `img-src` et `media-src`, **uniquement** dans `public/.htaccess` (et ce document). |
+| 4 | ✔ Fait (v0.4) : `blob:` ajouté à `img-src` pour l'aperçu des images de l'appareil, dans `public/.htaccess` (et ce document). `media-src` n'est pas élargi : aucune vidéo n'est lue dans l'aperçu (elle s'affiche en pastille de fichier). |
 | 5 | Comptes : cookie de session `HttpOnly`, `SameSite=Lax` ou `Strict`, `Secure`, chemin = `Config::basePath()` ; `session_regenerate_id(true)` à la connexion ; jeton CSRF (ou en-tête personnalisé + vérification d'`Origin`) sur toute route d'API qui modifie ; limite de 5 tentatives de connexion par quart d'heure ; hachage Argon2id. |
 | 5 | Chiffrement des webhooks avec la clé de `config.local.php` ; confirmer avec MilForge que les livraisons ne touchent jamais à `config/config.local.php` (architecture §16, point 1). |
 | 5 | L'API répond 405 à `HEAD` sur les routes `GET` : sans gravité, à harmoniser si un outil de surveillance en a besoin. |

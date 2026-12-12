@@ -179,7 +179,7 @@ return [
             $directives[array_shift($parts)] = $parts;
         }
         assertSame(["'self'", 'https://discord.com'], $directives['connect-src']);
-        assertSame(["'self'", 'data:', 'https:'], $directives['img-src']);
+        assertSame(["'self'", 'data:', 'blob:', 'https:'], $directives['img-src']);
         assertSame(["'self'"], $directives['script-src']);
         assertSame(["'self'"], $directives['style-src']);
         assertSame(["'none'"], $directives['object-src']);

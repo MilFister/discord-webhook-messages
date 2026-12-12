@@ -31,15 +31,15 @@ const lienOk = () => {
   message.webhookUrl = 'https://discord.com/api/webhooks/123456789012345678/abcdef'
   webhook.statut = 'ok'
 }
-const annonce = () => w.find('#s4 [aria-live=polite]').text()
+const annonce = () => w.find('#s5 [aria-live=polite]').text()
 
 describe('section Embeds', () => {
   it('affiche le titre, le compteur et l’aide de la maquette', () => {
     monter()
-    const h = w.find('#t-s4')
-    expect(norm(h.text())).toBe('4. Embeds 0 / 10 · 0 / 6 000')
-    expect(w.find('#s4 .hint').text()).toBe('Un embed est une carte colorée sous le texte. Touchez une carte pour l’ouvrir ou la replier.')
-    expect(w.find('nav.rail').text()).toContain('4. Embeds')
+    const h = w.find('#t-s5')
+    expect(norm(h.text())).toBe('5. Embeds 0 / 10 · 0 / 6 000')
+    expect(w.find('#s5 .hint').text()).toBe('Un embed est une carte colorée sous le texte. Touchez une carte pour l’ouvrir ou la replier.')
+    expect(w.find('nav.rail').text()).toContain('5. Embeds')
     fin()
   })
 
@@ -60,7 +60,7 @@ describe('section Embeds', () => {
     expect(w.find('#' + ajout.attributes('aria-describedby')).text()).toContain('10 embeds au plus')
     await clic(ajout)
     expect(message.embeds).toHaveLength(10)
-    expect(w.find('#t-s4').text()).toContain('10 / 10')
+    expect(w.find('#t-s5').text()).toContain('10 / 10')
     fin()
   })
 
@@ -415,9 +415,9 @@ describe('couleur, date et autres réglages', () => {
     expect(norm(w.find(`#emb-${e.id}-cnt-description`).text())).toBe('7 / 4 096')
     expect(w.find(`#emb-${e.id}-description`).attributes('aria-describedby')).toContain(`emb-${e.id}-cnt-description`)
     expect(w.find(`#tb-emb-${e.id}-description-langage`).exists()).toBe(true)
-    expect(w.findAll('#s4 [role=toolbar]')).toHaveLength(1)
+    expect(w.findAll('#s5 [role=toolbar]')).toHaveLength(1)
     // la barre agit sur la description de l’embed
-    await w.find('#s4 [role=toolbar] [data-action=gras]').trigger('click')
+    await w.find('#s5 [role=toolbar] [data-action=gras]').trigger('click')
     expect(e.description).toContain('****')
     for (const [sous, champs] of [
       ['Auteur', ['auteur-nom', 'auteur-lien', 'auteur-icone']],
@@ -430,7 +430,7 @@ describe('couleur, date et autres réglages', () => {
     await w.find(`#emb-${e.id}-miniature`).setValue('https://exemple.fr/m.png')
     expect(e.author.name).toBe('Moi')
     expect(e.thumbnail_url).toBe('https://exemple.fr/m.png')
-    expect(w.find('summary').text()).toContain('Embed 1 · Titre')
+    expect(w.find('#s5 summary').text()).toContain('Embed 1 · Titre')
     fin()
   })
 })
@@ -504,14 +504,14 @@ describe('accessibilité', () => {
     for (const e of message.embeds) await clic(w.find(`#emb-${e.id}-ajouter-champ`))
     const ids = w.findAll('[id]').map((n) => n.attributes('id'))
     expect(new Set(ids).size).toBe(ids.length)
-    for (const l of w.findAll('#s4 label[for]')) expect(w.find('#' + l.attributes('for')).exists(), l.attributes('for')).toBe(true)
+    for (const l of w.findAll('#s5 label[for]')) expect(w.find('#' + l.attributes('for')).exists(), l.attributes('for')).toBe(true)
     // chaque champ de saisie visible a une étiquette ou un nom
-    for (const ch of w.findAll('#s4 input:not([type=radio]):not([type=color]):not([type=checkbox]), #s4 textarea')) {
+    for (const ch of w.findAll('#s5 input:not([type=radio]):not([type=color]):not([type=checkbox]), #s5 textarea')) {
       expect(w.find(`label[for="${ch.attributes('id')}"]`).exists(), ch.attributes('id')).toBe(true)
     }
     expect(groupe('Actions sur l’embed 2').exists()).toBe(true)
-    expect(w.findAll('#s4 [role=group]').every((g) => g.attributes('aria-label'))).toBe(true)
-    expect(w.findAll('#s4 [draggable=true]')).toHaveLength(0)
+    expect(w.findAll('#s5 [role=group]').every((g) => g.attributes('aria-label'))).toBe(true)
+    expect(w.findAll('#s5 [draggable=true]')).toHaveLength(0)
     fin()
   })
 
@@ -538,7 +538,7 @@ describe('brouillon', () => {
     await w.find(`#emb-${message.embeds[0].id}-titre`).setValue('Mon titre')
     vi.advanceTimersByTime(500)
     let d = JSON.parse(localStorage.getItem(CLE_BROUILLON))
-    expect(d.v).toBe(2)
+    expect(d.v).toBe(3)
     expect(d.embeds[0].title).toBe('Mon titre')
     expect(d.embeds[0].id).toBeUndefined()
     await w.find(`#emb-${message.embeds[0].id}-ajouter-champ`).trigger('click')

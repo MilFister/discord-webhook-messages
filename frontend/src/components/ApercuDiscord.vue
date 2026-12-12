@@ -10,6 +10,7 @@ defineProps({
   nom: { type: String, default: '' },
   avatarUrl: { type: String, default: '' },
   embeds: { type: Array, default: () => [] },
+  fichiers: { type: Array, default: () => [] },
   maintenant: { type: [Date, String, Number], default: null },
 })
 
@@ -36,7 +37,7 @@ const comparaisonOuverte = ref(false)
       </div>
     </fieldset>
     <ApercuMessage
-      :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :maintenant="maintenant" :theme="themeDc"
+      :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :fichiers="fichiers" :maintenant="maintenant" :theme="themeDc"
     />
     <p class="hint">Aperçu indicatif : le rendu réel sur Discord peut légèrement varier.</p>
     <details class="apercu-comparer" @toggle="comparaisonOuverte = $event.target.open">
@@ -45,12 +46,12 @@ const comparaisonOuverte = ref(false)
         <p class="hint">Les deux rendus, l’un sous l’autre, sans changer le thème choisi ci-dessus.</p>
         <p class="l">Discord clair</p>
         <ApercuMessage
-          :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :maintenant="maintenant"
+          :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :fichiers="fichiers" :maintenant="maintenant"
           theme="light" etiquette="Aperçu en Discord clair"
         />
         <p class="l">Discord sombre</p>
         <ApercuMessage
-          :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :maintenant="maintenant"
+          :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :fichiers="fichiers" :maintenant="maintenant"
           theme="dark" etiquette="Aperçu en Discord sombre"
         />
       </template>

@@ -137,7 +137,7 @@ describe('règles d’activation du bouton', () => {
     expect(raisonIndisponible({ ...base, webhookUrl: 'http://discord.com/x', statut: 'format' })).toMatch(/bon format/)
   })
   it('texte vide, texte trop long', () => {
-    expect(raisonIndisponible({ ...base, content: '  \n ' })).toBe('Écrivez un texte ou ajoutez un embed : Discord refuse un message vide.')
+    expect(raisonIndisponible({ ...base, content: '  \n ' })).toBe('Écrivez un texte, ajoutez un embed ou joignez un fichier : Discord refuse un message vide.')
     expect(raisonIndisponible({ ...base, content: 'a'.repeat(2000) })).toBeNull()
     expect(raisonIndisponible({ ...base, content: 'a'.repeat(2001) })).toMatch(/^✖ Le texte dépasse de 1 caractère : Discord n’en accepte que 2.000\. Raccourcissez-le : le bouton se réactive dès que la limite est respectée\.$/)
     expect(raisonIndisponible({ ...base, content: 'a'.repeat(2143) })).toMatch(/dépasse de 143 caractères : Discord n’en accepte que 2.000\./)

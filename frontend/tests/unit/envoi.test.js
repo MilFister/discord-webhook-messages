@@ -4,6 +4,7 @@ import App from '../../src/App.vue'
 import { message, reinitialiser } from '../../src/state/message.js'
 import { demarrerVerification, utiliserFetch, webhook } from '../../src/state/webhook.js'
 import { utiliserFetchEnvoi, reinitialiserEnvoi } from '../../src/state/envoi.js'
+import { ajouterFichiers, viderFichiers } from '../../src/state/fichiers.js'
 import { remplacer, route } from '../../src/state/route.js'
 
 globalThis.__APP_VERSION__ = 'test'
@@ -211,7 +212,12 @@ describe('compteurs', () => {
     await monter()
     for (const zone of ['.bar', '.sendbox']) {
       const libelles = w.findAll(`${zone} .lim .r > span:first-child`).map((e) => e.text())
-      expect(libelles).toEqual(['Texte', 'Nom', 'Embeds', 'Total embeds'])
+      // La barre mobile cache les compteurs de fichiers tant qu'aucun fichier n'est joint.
+      expect(libelles).toEqual(
+        zone === '.bar'
+          ? ['Texte', 'Nom', 'Embeds', 'Total embeds']
+          : ['Texte', 'Nom', 'Embeds', 'Total embeds', 'Fichiers', 'Taille des fichiers'],
+      )
     }
     expect(sansInsecable(w.find('.bar .lim .cnt').text())).toBe('0 / 2 000')
     await w.find('#texte').setValue('a'.repeat(2001))
@@ -231,7 +237,7 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     await monter()
     await saisirLien(LIEN)
     await verifier()
-    expect(w.find('.bar .why').text()).toBe('Écrivez un texte ou ajoutez un embed : Discord refuse un message vide.')
+    expect(w.find('.bar .why').text()).toBe('Écrivez un texte, ajoutez un embed ou joignez un fichier : Discord refuse un message vide.')
     await w.find('.bar button.pri').trigger('click')
     expect(route.value).toBe('editeur') // indisponible : rien ne se passe
     await w.find('#texte').setValue('Bonjour')
@@ -243,7 +249,7 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     expect(w.find('header.top.sub h1').text()).toBe('Envoyer le message')
     expect(w.find('header.top.sub .back').attributes('href')).toBe('#/editeur')
     expect(w.text()).toContain('Tout est dans les limites de Discord. Le format du lien est valide.')
-    expect(w.text()).toContain('Protection des notifications : @everyone, @here et les mentions ne préviendront personne.')
+    expect(w.text()).toContain('Protection des notifications activée : @everyone, @here et les mentions ne préviendront personne.')
     expect(w.text()).toContain('‹ Modifier le message')
     expect(w.text()).toContain('…' + JETON.slice(-4))
   })
@@ -340,6 +346,17 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     expect(message.content).toBe('')
     expect(message.webhookUrl).toBe('')
     expect(route.value).toBe('editeur')
+  })
+
+  it('« Nouveau message » après un envoi avec 2 fichiers joints annonce leur retrait', async () => {
+    viderFichiers()
+    ajouterFichiers([new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.png', { type: 'image/png' })])
+    await versEnvoi()
+    await boutonEnvoyer().trigger('click')
+    await flushPromises()
+    await w.findAll('.page-envoi .acts button')[0].trigger('click')
+    expect(w.find('[role=alertdialog]').text()).toContain('Les 2 fichiers joints seront retirés')
+    viderFichiers()
   })
 })
 

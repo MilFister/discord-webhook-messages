@@ -1,17 +1,21 @@
 <script setup>
 // Écran « Envoyer le message » (#/envoi) : récapitulatif, compteurs, résultat de l'envoi.
-// Les options d'envoi et les fichiers viendront au lot 4. Le lien n'est montré que tronqué.
+// Les options d'envoi (silencieux, liens, fil, forum, protection) sont celles de l'éditeur. Le lien n'est montré que tronqué.
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { message, reinitialiser } from '../state/message.js'
 import { effacerBrouillon } from '../state/brouillon.js'
 import { identite, raison, webhook } from '../state/webhook.js'
+import { fichiers } from '../state/fichiers.js'
+import { formaterTaille, libelleNombre } from '../discord/fichiers.js'
 import { compteurs } from '../state/compteurs.js'
 import { envoi, envoyer, reinitialiserEnvoi } from '../state/envoi.js'
 import { aller } from '../state/route.js'
 import { lienTronque } from '../discord/webhook.js'
 import Compteurs from './Compteurs.vue'
 import Pastille from './Pastille.vue'
+import OptionsEnvoi from './OptionsEnvoi.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import { contientMentionGenerale } from '../discord/assistants.js'
 import { suivreHauteurBarre } from '../reserveBarre.js'
 
 const confirmation = ref(false)
@@ -21,6 +25,7 @@ const boutonNouveau = ref(null)
 const zoneResultat = ref(null)
 const bandeauResultat = ref(null)
 const tronque = computed(() => lienTronque(message.webhookUrl))
+const avertirTous = computed(() => contientMentionGenerale(message.content))
 const enCours = computed(() => envoi.etat === 'envoi')
 const envoye = computed(() => envoi.etat === 'ok')
 
@@ -62,16 +67,36 @@ function effacer() {
           </div>
         </div>
       </div>
+      <p class="recap">{{ libelleNombre(fichiers.liste.length) }}</p>
       <Compteurs :limites="compteurs" variante="box" />
-      <p class="note ok">
+      <p v-if="!raison" class="note ok">
         <span aria-hidden="true">✔</span>
         <span>Tout est dans les limites de Discord. Le format du lien est valide.</span>
       </p>
+      <div id="envoi-note-protection">
+        <p v-if="message.proteger" class="note in">
+          <span aria-hidden="true">ℹ</span>
+          <span>Protection des notifications activée : @everyone, @here et les mentions ne préviendront personne.</span>
+        </p>
+        <p v-else class="note wa">
+          <span aria-hidden="true">⚠</span>
+          <span>Protection des notifications désactivée : les mentions préviendront les personnes concernées.</span>
+        </p>
+      </div>
+      <a class="btn full" href="#/editeur">‹ Modifier le message</a>
+    </section>
+
+    <OptionsEnvoi variante="envoi" />
+
+    <section v-if="fichiers.liste.length" class="sec" aria-labelledby="t-fic">
+      <h2 id="t-fic">Fichier{{ fichiers.liste.length > 1 ? 's' : '' }} à joindre</h2>
+      <ul class="liste-fichiers liste-envoi">
+        <li v-for="f in fichiers.liste" :key="f.id"><span aria-hidden="true">{{ f.url ? '📷' : '📎' }}</span> {{ f.nom }} · {{ formaterTaille(f.taille) }}</li>
+      </ul>
       <p class="note in">
         <span aria-hidden="true">ℹ</span>
-        <span>Protection des notifications : @everyone, @here et les mentions ne préviendront personne.</span>
+        <span>{{ fichiers.liste.length > 1 ? 'Ils partent' : 'Il part' }} <b>directement vers Discord</b> et {{ fichiers.liste.length > 1 ? 'ne sont pas stockés' : 'n’est pas stocké' }} chez nous. Les fichiers ne sont pas enregistrés avec le message : il faudra les rajouter la prochaine fois.</span>
       </p>
-      <a class="btn full" href="#/editeur">‹ Modifier le message</a>
     </section>
 
     <section ref="zoneResultat" class="sec" aria-labelledby="t-res" :hidden="!envoi.resultat">
@@ -99,12 +124,16 @@ function effacer() {
     <button
       type="button"
       class="btn pri full"
-      :aria-disabled="enCours ? 'true' : 'false'"
+      :aria-disabled="enCours || raison ? 'true' : 'false'"
+      :aria-describedby="raison ? 'envoi-raison' : undefined"
       @click="lancer"
     >
       {{ enCours ? 'Envoi…' : 'Envoyer le message ›' }}
     </button>
+    <div id="envoi-raison" role="status" aria-live="polite" aria-atomic="true">
+      <p v-if="raison" class="why">{{ raison }}</p>
+    </div>
   </div>
 
-  <ConfirmeNouveau v-if="confirmation" @annuler="fermer" @confirmer="effacer" />
+  <ConfirmeNouveau v-if="confirmation" :fichiers="fichiers.liste.length" @annuler="fermer" @confirmer="effacer" />
 </template>

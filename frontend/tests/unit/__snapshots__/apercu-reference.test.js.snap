@@ -951,7 +951,7 @@ exports[`aperçu : les 10 messages de référence > lien-mentions-et-zones — L
     <div class="mb">
       <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
       <div class="tx">
-        <p>Un <a href="https://example.com/exemple" target="_blank" rel="noopener noreferrer nofollow">lien masqué vers un site d’exemple</a> dans une phrase, et un lien brut : <a href="https://example.org/page" target="_blank" rel="noopener noreferrer nofollow">https://example.org/page</a><br>Un lien masqué en gras : <a href="https://example.org/lire" target="_blank" rel="noopener noreferrer nofollow"><b>à lire</b></a><br>Mentions écrites (elles ne notifient personne) : &lt;@123456789012345678&gt; pour un membre, &lt;@&amp;234567890123456789&gt; pour un rôle, &lt;#345678901234567890&gt; pour un salon, puis @everyone et @here.</p>
+        <p>Un <a href="https://example.com/exemple" target="_blank" rel="noopener noreferrer nofollow">lien masqué vers un site d’exemple</a> dans une phrase, et un lien brut : <a href="https://example.org/page" target="_blank" rel="noopener noreferrer nofollow">https://example.org/page</a><br>Un lien masqué en gras : <a href="https://example.org/lire" target="_blank" rel="noopener noreferrer nofollow"><b>à lire</b></a><br>Mentions écrites (elles ne notifient personne) : <span class="mn">@membre …5678</span> pour un membre, <span class="mn">@rôle …6789</span> pour un rôle, <span class="mn">#salon …7890</span> pour un salon, puis <span class="mn">@everyone</span> et <span class="mn">@here</span>.</p>
       </div>
       <div class="em" style="--ec: #7a3fc4;">
         <div class="top3">
@@ -962,7 +962,7 @@ exports[`aperçu : les 10 messages de référence > lien-mentions-et-zones — L
           <div class="et"><a href="https://example.com/titre" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Titre avec <i>italique</i>, <u>souligné</u> et <s>barré</s></span></a></div>
           <div class="ed">
             <div class="tx">
-              <p>Description : <b>gras</b>, <i>italique</i>, <a href="https://example.com/description" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a>, <code>code</code> et &lt;@123456789012345678&gt;.</p>
+              <p>Description : <b>gras</b>, <i>italique</i>, <a href="https://example.com/description" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a>, <code>code</code> et <span class="mn">@membre …5678</span>.</p>
               <div class="h1">Un titre dans la description</div>
               <ul>
                 <li>une liste</li>
@@ -1012,7 +1012,7 @@ exports[`aperçu : les 10 messages de référence > lien-mentions-et-zones — L
     <div class="mb">
       <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
       <div class="tx">
-        <p>Un <a href="https://example.com/exemple" target="_blank" rel="noopener noreferrer nofollow">lien masqué vers un site d’exemple</a> dans une phrase, et un lien brut : <a href="https://example.org/page" target="_blank" rel="noopener noreferrer nofollow">https://example.org/page</a><br>Un lien masqué en gras : <a href="https://example.org/lire" target="_blank" rel="noopener noreferrer nofollow"><b>à lire</b></a><br>Mentions écrites (elles ne notifient personne) : &lt;@123456789012345678&gt; pour un membre, &lt;@&amp;234567890123456789&gt; pour un rôle, &lt;#345678901234567890&gt; pour un salon, puis @everyone et @here.</p>
+        <p>Un <a href="https://example.com/exemple" target="_blank" rel="noopener noreferrer nofollow">lien masqué vers un site d’exemple</a> dans une phrase, et un lien brut : <a href="https://example.org/page" target="_blank" rel="noopener noreferrer nofollow">https://example.org/page</a><br>Un lien masqué en gras : <a href="https://example.org/lire" target="_blank" rel="noopener noreferrer nofollow"><b>à lire</b></a><br>Mentions écrites (elles ne notifient personne) : <span class="mn">@membre …5678</span> pour un membre, <span class="mn">@rôle …6789</span> pour un rôle, <span class="mn">#salon …7890</span> pour un salon, puis <span class="mn">@everyone</span> et <span class="mn">@here</span>.</p>
       </div>
       <div class="em" style="--ec: #7a3fc4;">
         <div class="top3">
@@ -1023,7 +1023,7 @@ exports[`aperçu : les 10 messages de référence > lien-mentions-et-zones — L
           <div class="et"><a href="https://example.com/titre" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Titre avec <i>italique</i>, <u>souligné</u> et <s>barré</s></span></a></div>
           <div class="ed">
             <div class="tx">
-              <p>Description : <b>gras</b>, <i>italique</i>, <a href="https://example.com/description" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a>, <code>code</code> et &lt;@123456789012345678&gt;.</p>
+              <p>Description : <b>gras</b>, <i>italique</i>, <a href="https://example.com/description" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a>, <code>code</code> et <span class="mn">@membre …5678</span>.</p>
               <div class="h1">Un titre dans la description</div>
               <ul>
                 <li>une liste</li>

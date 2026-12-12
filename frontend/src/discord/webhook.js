@@ -5,7 +5,10 @@
  * ni le jeton dans un message d'erreur : les messages ci-dessous sont des textes fixes.
  */
 import { raisonEmbeds } from './embeds.js'
+import { raisonOptions } from './options.js'
 import { LIMITES, compter } from './limits.js'
+import { formaterMo, totalOctets } from './fichiers.js'
+import { masquerApercusLiens } from './liens.js'
 
 const HOTES = ['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com']
 const MOTIF_LIEN = /^https:\/\/([a-z.]+)\/api(?:\/v\d+)?\/webhooks\/(\d{17,20})\/([A-Za-z0-9_-]+)\/?$/i
@@ -114,7 +117,7 @@ export function secondes(n) {
  * problème, ou null si tout est prêt. `statut` : état de la vérification du lien.
  * Un échec réseau n'empêche pas de tenter l'envoi.
  */
-export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [] } = {}) {
+export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [], fichiers = [], fil = false, filId = '', forum = false, forumTitre = '', masquerLiens = false } = {}) {
   const lien = analyserLien(webhookUrl)
   if (!lien.ok) {
     return lien.raison === 'vide'
@@ -125,7 +128,9 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (statut === 'supprime') return messageVerification('supprime').texte
   if (statut === 'limite') return 'Le lien n’a pas pu être vérifié : Discord demande d’attendre. Utilisez « Vérifier le lien » dans un instant.'
   if (statut !== 'ok' && statut !== 'reseau') return 'Le lien du webhook n’a pas encore été vérifié.'
-  if (String(content).trim() === '' && embeds.length === 0) return 'Écrivez un texte ou ajoutez un embed : Discord refuse un message vide.'
+  if (String(content).trim() === '' && embeds.length === 0 && fichiers.length === 0) {
+    return 'Écrivez un texte, ajoutez un embed ou joignez un fichier : Discord refuse un message vide.'
+  }
   if (compter(content) > LIMITES.contenu) {
     const ecart = compter(content) - LIMITES.contenu
     return (
@@ -134,9 +139,29 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
       'Raccourcissez-le : le bouton se réactive dès que la limite est respectée.'
     )
   }
+  if (masquerLiens === true) {
+    // Les chevrons ajoutés autour des liens comptent : c'est ce texte-là que Discord reçoit.
+    const envoye = compter(masquerApercusLiens(content))
+    if (envoye > LIMITES.contenu) {
+      const ecart = envoye - LIMITES.contenu
+      return (
+        `✖ Avec les liens sans aperçu, le texte envoyé dépasse de ${ecart.toLocaleString('fr-FR')} caractère${ecart > 1 ? 's' : ''} : ` +
+        `Discord n’en accepte que ${LIMITES.contenu.toLocaleString('fr-FR')}. ` +
+        'Raccourcissez-le ou décochez « Masquer l’aperçu des liens ».'
+      )
+    }
+  }
+  if (fichiers.length > LIMITES.fichiers) {
+    return `✖ Il y a ${fichiers.length} fichiers joints : Discord en accepte ${LIMITES.fichiers} au plus. Retirez-en pour envoyer.`
+  }
+  if (totalOctets(fichiers) > LIMITES.fichiersOctets) {
+    return `✖ Les fichiers pèsent ${formaterMo(totalOctets(fichiers))} : Discord en accepte ${formaterMo(LIMITES.fichiersOctets)} au total. Retirez ou remplacez un fichier.`
+  }
   const nom = validerNom(username)
   if (!nom.ok) return nom.erreur
   const avatar = validerAvatar(avatar_url)
   if (!avatar.ok) return avatar.erreur
+  const options = raisonOptions({ fil, filId, forum, forumTitre })
+  if (options) return options
   return raisonEmbeds(embeds)
 }

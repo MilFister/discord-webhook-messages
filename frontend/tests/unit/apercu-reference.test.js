@@ -117,12 +117,14 @@ describe('aperçu : structure propre à chaque message', () => {
 
       it('4 · mise en forme par zone', () => {
         const w = rendre('lien-mentions-et-zones', theme)
-        // Texte du message : complet, avec les mentions écrites en texte brut.
+        // Texte du message : complet ; les mentions sont rendues en pastilles .mn (lot 4 : 4 derniers chiffres).
         expect(w.find('.mb > .tx').findAll('a').map((a) => a.attributes('href'))).toEqual([
           'https://example.com/exemple', 'https://example.org/page', 'https://example.org/lire',
         ])
-        expect(w.find('.mb > .tx').text()).toContain('<@123456789012345678>')
-        expect(w.find('.mb > .tx').text()).toContain('@everyone')
+        expect(w.find('.mb > .tx').text()).not.toContain('<@')
+        expect(w.find('.mb > .tx').findAll('.mn').map((m) => m.text())).toEqual([
+          '@membre …5678', '@rôle …6789', '#salon …7890', '@everyone', '@here',
+        ])
         const [carte] = cartes(w)
         expect(blocs(carte)).toEqual(['ea', 'et', 'ed', 'fl', 'ft'])
         expect(barre(carte)).toBe('#7a3fc4')
@@ -140,7 +142,7 @@ describe('aperçu : structure propre à chaque message', () => {
         expect(ed.find('a').attributes('href')).toBe('https://example.com/description')
         expect(ed.find('code').exists() && ed.find('.h1').exists() && ed.find('ul').exists()).toBe(true)
         expect(ed.find('blockquote').exists() && ed.find('pre').exists() && ed.find('.spo').exists()).toBe(true)
-        expect(ed.text()).toContain('<@123456789012345678>')
+        expect(ed.find('.mn').text()).toBe('@membre …5678')
         // Champs : valeur complète, nom en ligne sans lien masqué (écrit tel quel).
         const champs = carte.findAll('.fl > div')
         expect(champs).toHaveLength(2)

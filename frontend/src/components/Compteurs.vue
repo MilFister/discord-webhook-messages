@@ -1,5 +1,5 @@
 <script setup>
-// Compteurs de limites Discord. Reçoit une liste { id, libelle, valeur, max } : les lots suivants
+// Compteurs de limites Discord. Reçoit une liste { id, libelle, valeur, max, texte? } : les lots suivants
 // n'ont qu'à y ajouter Embeds et Fichiers. variante « bar » : lignes compactes de la barre mobile (.lim) ;
 // variante « box » : jauges en grille (.cnts) de la colonne d'aperçu et de l'écran d'envoi.
 import { computed } from 'vue'
@@ -11,14 +11,16 @@ const props = defineProps({
 
 const fmt = (n) => n.toLocaleString('fr-FR')
 const lignes = computed(() =>
-  props.limites.map((l) => {
+  props.limites
+    .filter((l) => !(props.variante === 'bar' && l.cacherSiVide && !l.valeur))
+    .map((l) => {
     const trop = l.valeur > l.max
     return {
       id: l.id,
       libelle: l.libelle,
       trop,
       pct: Math.min(100, Math.round((l.valeur / l.max) * 100)),
-      texte: `${trop ? '✖ ' : ''}${fmt(l.valeur)} / ${fmt(l.max)}`,
+      texte: `${trop ? '✖ ' : ''}${l.texte ?? `${fmt(l.valeur)} / ${fmt(l.max)}`}`,
     }
   }),
 )

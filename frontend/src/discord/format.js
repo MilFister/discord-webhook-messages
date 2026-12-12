@@ -108,6 +108,12 @@ export function lienMasque(s, e, texte, adresse) {
   return { de: s, a: e, insere, debut: s + insere.length, fin: s + insere.length }
 }
 
+/** Insère `texte` à la sélection [s, e] (qu'il remplace) ; le curseur se place APRÈS le texte inséré. */
+export function inserer(s, e, texte) {
+  const fin = s + texte.length
+  return { de: s, a: e, insere: texte, debut: fin, fin }
+}
+
 /** Les actions de la barre : id → fonction (value, s, e, options). */
 export const ACTIONS = {
   gras: (v, s, e) => encadrer(v, s, e, '**'),

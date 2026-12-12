@@ -347,10 +347,11 @@ function vider() {
   bibliotheque.noteWebhook = null
 }
 
-// Déconnexion, suppression du compte, session finie : la bibliothèque est vidée. Si un message enregistré était
-// ouvert, l'éditeur est vidé aussi (son contenu est sauvegardé dans le compte) : rien du compte ne reste sur un appareil partagé.
-// Exception : une session finie (401) avec des modifications non enregistrées ne les efface jamais en silence :
-// l'éditeur et le brouillon sont gardés, seul le lien avec le message enregistré est coupé, et une note l'explique.
+// Oubli du compte : la bibliothèque est vidée. Seules la déconnexion et la suppression du compte (volontaires)
+// vident sans condition l'éditeur d'un message ouvert (son contenu est sauvegardé dans le compte) : rien du compte
+// ne reste sur un appareil partagé. Tout oubli involontaire (indisponible, réseau, démarrage, 401, autre compte)
+// garde l'éditeur et le brouillon si des modifications sont possibles, et une note l'explique ; le lien avec le
+// message enregistré est coupé, sauf indisponibilité passagère. Au démarrage, dans le doute, on garde.
 surOubliCompte(({ sessionFinie, involontaire } = {}) => {
   generation++
   // Au démarrage, « ouvert » n'est pas encore restauré : le marqueur gardé sur l'appareil compte aussi (§17.10.2).

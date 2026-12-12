@@ -19,7 +19,7 @@ defineProps({
     </p>
 
     <section class="aide-bloc" aria-labelledby="aide-tel">
-      <h4 id="aide-tel">📱 Sur téléphone : copier le lien</h4>
+      <h3 id="aide-tel">📱 Sur téléphone : copier le lien</h3>
       <figure class="aide-fig">
         <svg viewBox="0 0 160 120" width="160" height="120" role="img"
           aria-label="Schéma : sur téléphone, un appui long sur le message fait apparaître un menu en bas de l’écran ; on touche « Copier le lien du message ».">
@@ -50,7 +50,7 @@ defineProps({
     </section>
 
     <section class="aide-bloc" aria-labelledby="aide-pc">
-      <h4 id="aide-pc">💻 Sur ordinateur : copier le lien</h4>
+      <h3 id="aide-pc">💻 Sur ordinateur : copier le lien</h3>
       <figure class="aide-fig">
         <svg viewBox="0 0 160 120" width="160" height="120" role="img"
           aria-label="Schéma : sur ordinateur, on survole le message et on clique sur les trois points, ou on fait un clic droit ; dans le menu, on choisit « Copier le lien du message ».">
@@ -87,7 +87,7 @@ defineProps({
     </section>
 
     <section class="aide-bloc" aria-labelledby="aide-id">
-      <h4 id="aide-id">🔢 Copier l’identifiant seul (mode développeur)</h4>
+      <h3 id="aide-id">🔢 Copier l’identifiant seul (mode développeur)</h3>
       <figure class="aide-fig">
         <svg viewBox="0 0 200 120" width="200" height="120" role="img"
           aria-label="Schéma en deux temps : d’abord, dans les paramètres, on allume l’interrupteur « Mode développeur » ; ensuite, dans le menu du message, une nouvelle ligne « Copier l’identifiant du message » apparaît.">
@@ -130,7 +130,7 @@ defineProps({
     </section>
 
     <section class="aide-bloc" aria-labelledby="aide-fil">
-      <h4 id="aide-fil">🧵 Si le message est dans un fil ou un post de forum</h4>
+      <h3 id="aide-fil">🧵 Si le message est dans un fil ou un post de forum</h3>
       <figure class="aide-fig">
         <svg viewBox="0 0 200 120" width="200" height="120" role="img"
           aria-label="Schéma : à gauche, la liste des messages d’un salon ; l’un d’eux porte une pastille de fil, reliée par une flèche à un panneau de droite, le fil, qui contient le message à suivre.">

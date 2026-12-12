@@ -210,6 +210,71 @@ describe('bibliothèque : panneaux Renommer et Supprimer', () => {
   })
 })
 
+describe('bibliothèque : erreurs de « Ajouter un webhook »', () => {
+  const ID = '123456789012345678'
+  const LIEN = `https://discord.com/api/webhooks/${ID}/${'a'.repeat(68)}`
+  const ouvrirAjout = async (routes = {}, discord = async () => rep(200, { id: ID, name: 'Forge Bot' })) => {
+    connecter()
+    installerApi({ ...LISTES(), ...routes })
+    utiliserFetchBibliotheque(discord)
+    route.value = 'bibliotheque-webhooks'
+    const w = mount(EcranBibliotheque, { attachTo: document.body })
+    await flushPromises()
+    await bouton(w, '＋ Ajouter un webhook').trigger('click')
+    return w
+  }
+  const soumettre = async (w, lien) => {
+    await w.find('#webhook-lien').setValue(lien)
+    await w.find('form.pnl').trigger('submit')
+    await flushPromises()
+  }
+  const quota = 'Vous avez atteint 50 webhooks enregistrés. Supprimez-en un pour en ajouter un autre.'
+
+  it.each([
+    ['lien invalide', 'https://exemple.fr/pas-un-webhook', undefined, '/api/webhooks/'],
+    ['webhook supprimé', LIEN, async () => rep(404, {}), 'n’existe plus'],
+    ['déjà enregistré', LIEN, undefined, 'déjà', { 'webhook-ajout': ko(409, 'duplicate', 'Ce webhook est déjà enregistré.') }],
+    ['quota de 50', LIEN, undefined, 'atteint 50 webhooks', { 'webhook-ajout': ko(409, 'quota_exceeded', quota) }],
+    ['clé indisponible', LIEN, undefined, 'clé de chiffrement', { 'webhook-ajout': ko(503, 'encryption_key_missing', 'Les webhooks enregistrés sont indisponibles : la clé de chiffrement manque.') }],
+  ])('%s : erreur sous le champ du lien, reliée par aria-invalid et aria-describedby, focus sur le champ', async (_n, lien, discord, extrait, routes) => {
+    const w = await ouvrirAjout(routes, discord)
+    const champ = w.find('#webhook-lien')
+    expect(champ.attributes('aria-invalid')).toBeUndefined()
+    expect(champ.attributes('aria-describedby')).toBe('webhook-aide')
+    await soumettre(w, lien)
+    const erreur = w.find('form.pnl #err-webhook-lien')
+    expect(erreur.exists()).toBe(true)
+    expect(erreur.attributes('role')).toBe('alert')
+    expect(erreur.text()).toContain(extrait)
+    expect(champ.attributes('aria-invalid')).toBe('true')
+    expect(champ.attributes('aria-describedby')).toBe('err-webhook-lien webhook-aide')
+    expect(document.getElementById('webhook-aide')).not.toBeNull()
+    // L'erreur suit le champ dans le formulaire et il n'y a pas de doublon en haut de l'écran.
+    const f = w.find('form.pnl').element
+    expect(f.querySelector('#webhook-lien').compareDocumentPosition(f.querySelector('#err-webhook-lien')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(w.findAll('[role="alert"]')).toHaveLength(1)
+    expect(document.activeElement).toBe(champ.element)
+    w.unmount()
+  })
+
+  it('l’erreur disparaît à la fermeture du panneau et à la nouvelle tentative', async () => {
+    const w = await ouvrirAjout({ 'webhook-ajout': ok({ webhook: WH(5, 'Général', 'a1b2'), quota: { used: 1, max: 50 } }) })
+    await soumettre(w, 'n’importe quoi')
+    expect(w.find('#err-webhook-lien').exists()).toBe(true)
+    await soumettre(w, LIEN) // seconde tentative réussie
+    expect(w.find('#err-webhook-lien').exists()).toBe(false)
+    expect(w.find('#webhook-lien').exists()).toBe(false)
+    await bouton(w, '＋ Ajouter un webhook').trigger('click')
+    expect(w.find('#err-webhook-lien').exists()).toBe(false)
+    expect(w.find('#webhook-lien').attributes('aria-invalid')).toBeUndefined()
+    await soumettre(w, 'encore faux')
+    await bouton(w, '＋ Ajouter un webhook').trigger('click') // referme
+    await bouton(w, '＋ Ajouter un webhook').trigger('click') // rouvre
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    w.unmount()
+  })
+})
+
 describe('bibliothèque : aria-disabled au lieu de disabled', () => {
   it('« ＋ Ajouter un webhook » sans clé : aria-disabled, focalisable, relié à l’explication, sans effet', async () => {
     connecter()

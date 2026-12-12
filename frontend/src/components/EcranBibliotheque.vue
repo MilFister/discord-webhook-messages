@@ -177,14 +177,18 @@ async function validerSuppressionMessage(m) {
 // ───── Webhooks ─────
 async function validerAjout() {
   if (occupe.value) return
-  erreur.value = info.value = ''
+  erreur.value = info.value = erreurPanneau.value = ''
   occupe.value = true
   const r = await ajouterWebhook(nomAjout.value, lienAjout.value)
   occupe.value = false
   if (r.ok) {
     fermerPanneau()
     annonce.value = info.value = `Webhook « ${r.nom} » enregistré : seule la fin du lien s’affiche (…${r.indice}).`
-  } else erreur.value = r.message
+  } else {
+    // L'erreur (lien invalide, webhook supprimé, déjà enregistré, quota, clé indisponible) est sous le champ du lien, qui reprend le focus.
+    erreurPanneau.value = r.message
+    nextTick(() => document.getElementById('webhook-lien')?.focus())
+  }
 }
 async function validerRenommageWebhook(w) {
   if (occupe.value) return
@@ -352,7 +356,8 @@ function barre(el, q) {
           <label class="l" for="webhook-nom">Nom du webhook <span class="hint">(facultatif : sinon, celui de Discord)</span></label>
           <input id="webhook-nom" v-model="nomAjout" type="text" maxlength="80" autocomplete="off" />
           <label class="l" for="webhook-lien">Lien du webhook</label>
-          <input id="webhook-lien" v-model="lienAjout" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez le lien du webhook ici" aria-describedby="webhook-aide" />
+          <input id="webhook-lien" v-model="lienAjout" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez le lien du webhook ici" :aria-invalid="erreurPanneau ? 'true' : undefined" :aria-describedby="erreurPanneau ? 'err-webhook-lien webhook-aide' : 'webhook-aide'" />
+          <NoteErreur id="err-webhook-lien" :texte="erreurPanneau" />
           <p id="webhook-aide" class="hint">Le lien est vérifié auprès de Discord, puis chiffré : seule la fin s’affiche ensuite.</p>
           <button type="submit" class="btn pri full" :aria-disabled="occupe ? 'true' : 'false'">{{ occupe ? 'Vérification…' : 'Vérifier et ajouter' }}</button>
         </form>

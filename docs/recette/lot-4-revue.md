@@ -1,10 +1,6 @@
-# Revue du lot 4 : « Lot 3 — Embeds complets et aperçu fidèle (v0.3) », 3ᵉ passage
+# Revue du lot 4 : « Lot 3 — Embeds complets et aperçu fidèle (v0.3) », 4ᵉ passage
 
-**Verdict : à corriger.** Deux points bloquent la livraison, et ils sont liés :
-- l'interface compilée (`public/`) n'est plus à jour ;
-- les archives et le point d'avancement sont périmés.
-
-Le code source, lui, est correct.
+**Verdict : approuvé.** Aucun point bloquant. Les deux blocages du passage précédent sont corrigés : `public/` était périmé, ainsi que les archives et le point d'avancement. Il reste deux remarques mineures.
 
 ## Ce que j'ai vérifié moi-même
 
@@ -12,62 +8,64 @@ Le code source, lui, est correct.
 |---|---|
 | `cd frontend && npm test` | **375 réussis**, 18 fichiers, 0 échec |
 | `php tests/run.php` (PHP 8.5.4) | **31 réussis**, 0 échec, 2 ignorés (pas de base dans l'atelier) |
-| Recompilation dans un clone à part (`npm run build`) | Elle donne `index-JQwdQye2.js` et `index-BKWtfHxy.css`. Le dépôt contient encore `index-r_587OYp.js` et `index-xt5YBo_g.css` : **`public/` est périmé**. |
-| `bash scripts/controle-livraison.sh docs/avancement/lot-3.md` | **ÉCHEC** (détail plus bas) |
-| `database/schema.sql`, CSP de `public/.htaccess` | Inchangés |
-| `public/` | Aucun `console.log`, aucune page de démonstration, version 0.3.0 présente |
-| Messages de référence | 10 messages, sans lien de webhook ni donnée personnelle |
-| Corrections de la revue précédente | Les quatre sont faites **dans les sources** : guide de test, zone live permanente (`#why-envoi` et `#why-envoi-bar` restent dans le DOM), embed réduit à une date, phrase visible `.hint` aux bornes. Des tests les couvrent. |
+| Recompilation dans un clone à part (`npm run build`) | Donne `index-DMPkn5ol.js` et `index-BKWtfHxy.css`, **exactement ce que contient `public/`**. Après la compilation, le clone ne montre aucune différence. |
+| `bash scripts/controle-livraison.sh docs/avancement/lot-3.md` | **CONTRÔLE FINAL RÉUSSI** : empreintes, fichiers compilés à jour, 375 et 31 tests annoncés |
+| Contenu des deux archives v0.3.0 | Chaque fichier hors `vendor/` est **identique** à celui de HEAD. Pas de `docs/`, `tests/`, `frontend/` ni `scripts/`, pas de configuration locale. L'archive de mise à jour ne contient ni `install.php` ni `storage/`. Les archives ne sont pas commitées (`dist/` est ignoré). |
+| `database/schema.sql`, `public/.htaccess` (CSP), `src/`, `config/` | Inchangés depuis `main` |
+| `public/` | Aucun `console.log`, pas de page de démonstration, version 0.3.0 présente |
+| Limites | Aucun nombre de limite en dehors de `limits.js` (seulement dans des commentaires) |
+| Aller-retour corps → état → corps | Vérifié à la main : `color: 0`, `timestamp` ISO et `inline` sont conservés, sans identifiant local. Un embed qui n'a qu'une date est refusé comme « vide » et n'est pas dessiné dans l'aperçu : la validation et l'aperçu sont alignés. |
 
-## Points bloquants
+## Corrections de la revue précédente
 
-### 1. `public/` n'a pas été recompilé après le dernier commit
+- **`public/` recompilé** (`644f85a`) et identique à une compilation propre.
+- **Archives reconstruites**, empreintes et nombres de tests à jour dans `docs/avancement/lot-3.md`. Les dix corrections issues des revues y sont listées.
+- **Indentation** du bloc `#why-envoi-bar` corrigée (`b6cccfa`).
+- **Phrases « Seul embed : rien à déplacer. » et « Seul champ : rien à déplacer. »** (`d6eb8bf`), couvertes par les tests.
+- **Paramètre `$event` inutile** retiré de `agir()` dans `ChampEmbed.vue`.
 
-Le commit `dd23d5d` (phrase visible aux bornes de Monter et Descendre) modifie trois fichiers sans recompiler `public/` :
-- `ChampEmbed.vue` ;
-- `EmbedCarte.vue` ;
-- `embeds.css` (règles `.body > .hint`, `details.fld .in > .hint`).
+## Relecture du code (points solides)
 
-Le site livré n'afficherait donc pas la phrase « Déjà en première position » ni « Déjà en dernière position ». Il garderait l'ancien texte réservé aux lecteurs d'écran. La correction serait faite dans les sources, mais absente chez MilFister.
-
-### 2. Les archives et le point d'avancement sont périmés
-
-Les archives de `dist/` ont été construites avant les commits `68e44d3`, `9eac69e` et `dd23d5d`. Elles contiennent même `index-vlwx_Tfc.js`, plus ancien que le `public/` actuel. Voici la sortie du contrôle :
-
-```
-✘ discord-webhook-messages-v0.3.0.zip ne contient pas public/assets/index-r_587OYp.js
-✘ discord-webhook-messages-v0.3.0-mise-a-jour.zip ne contient pas public/assets/index-r_587OYp.js
-✘ … contiennent des fichiers compilés périmés : public/assets/index-vlwx_Tfc.js
-✘ interface : réel = 375 tests dans 18 fichiers ; docs/avancement/lot-3.md annonce autre chose
-CONTRÔLE FINAL EN ÉCHEC
-```
-
-Trois critères de la livraison ne sont donc pas remplis :
-- les empreintes doivent être celles des archives construites en dernier ;
-- les nombres de tests doivent être exacts (371 annoncés, 375 en réalité) ;
-- `controle-livraison.sh` doit passer.
-
-De plus, `docs/avancement/lot-3.md` ne parle que des « six corrections ». Il ne mentionne pas les quatre corrections suivantes :
-- guide de test remis en accord avec l'interface ;
-- zone live permanente pour la raison d'envoi grisé ;
-- embed réduit à une date, aligné sur la validation ;
-- phrase visible aux bornes.
-
-Les points 1 et 2 se corrigent ensemble, dans cet ordre : recompiler, enregistrer, reconstruire les archives, mettre à jour le document, enregistrer, contrôler.
+- **Modèle** (`embeds.js`) :
+  - fonctions pures, qui respectent les plafonds de 10 embeds et 25 champs ;
+  - annulation de la dernière suppression de champ, bornée par la limite ;
+  - total compté en points de code, sur titre, description, champs, pied et nom d'auteur ;
+  - validation en français, près du champ concerné.
+- **Envoi** :
+  - `construireCorps` ajoute `embeds` seulement s'il y en a, et garde `allowed_mentions: {parse: []}` ;
+  - en cas de refus 400, `lieuErreurDiscord` dit quel embed et quel champ posent problème ;
+  - l'écran `#/envoi` est protégé : on revient à l'éditeur tant qu'une raison bloque l'envoi.
+- **Brouillon v2** :
+  - le lien du webhook n'est jamais enregistré ;
+  - un brouillon v1 est migré avec une liste d'embeds vide ;
+  - un brouillon corrompu ou d'une version inconnue est ignoré ;
+  - les données relues sont nettoyées : types, longueurs avec marge, nombre d'embeds et de champs.
+- **Aperçu** :
+  - aucun `v-html` ;
+  - liens en `http(s)` avec `rel="noopener noreferrer nofollow"` ;
+  - images en `https` seulement, avec `referrerpolicy="no-referrer"`, texte alternatif et repli en cas d'erreur ;
+  - mise en forme réduite pour le titre et le nom des champs (sans lien ni spoiler, donc pas de lien dans un lien) ;
+  - grille de 3 colonnes, ou 2 avec une miniature ;
+  - bloc « Comparer » monté seulement quand il est ouvert ;
+  - la mention « aperçu indicatif » reste visible.
+- **Accessibilité** :
+  - une étiquette par champ, des identifiants dérivés des identifiants locaux, donc uniques ;
+  - les groupes d'actions sont nommés ;
+  - les boutons aux bornes restent focalisables (`aria-disabled`) et une phrase visible les explique ;
+  - une zone live polie permanente pour les annonces, le focus est géré après chaque action, la confirmation de suppression est nommée ;
+  - pastilles en radio, sans glisser-déposer.
+- **Outil de comparaison** (`tests/navigateur/apercu-reference.*`) : le lien n'est jamais enregistré, aucune fonction de suppression, et l'outil n'est pas dans les archives.
 
 ## Points mineurs
 
-1. **Indentation** dans `frontend/src/components/EditeurMessage.vue`, lignes 329 à 331. Le bloc `#why-envoi-bar` est indenté de 8 à 10 espaces au lieu de 4 et 6, comme s'il était copié de la `sendbox`. C'est sans effet, mais peu lisible.
-2. **Phrase « Seul élément : rien à déplacer. »** (`EmbedCarte.vue`, `ChampEmbed.vue`). « Élément » est vague pour MilFister. « Seul embed : rien à déplacer. » ou « Seul champ : rien à déplacer. » serait plus clair, comme les autres phrases qui nomment l'embed ou le champ.
-3. **Paramètre inutile** : dans `ChampEmbed.vue`, `agir(e, ok, nomEvent)` reçoit `$event` sans s'en servir.
+1. **Erreur invisible sur un champ replié.** Après un rechargement, les champs restaurés sont repliés (`ouvertDepart` n'est vrai que pour les champs créés pendant la session). Imaginons un nom ou une valeur trop long : le résumé du champ (`details.fld > summary`) n'affiche rien de spécial. Seuls la puce « à corriger » de la carte d'embed et la raison d'envoi le signalent, et MilFister doit ouvrir les champs un par un pour trouver le bon. Il faudrait ajouter, dans le résumé du champ, la même puce « à corriger » que la carte d'embed (`chip er`) dès que `erreurNom` ou `erreurValeur` est rempli.
+2. **Lisibilité** : dans `EmbedsEditeur.vue`, `deplacer()` recompose à la main le nom de l'embed (`Embed ${j + 1}…« titre »`), alors que `nomEmbed(e, j)` fait déjà exactement cela. Il vaut mieux réutiliser la fonction.
 
 ## Remarques, sans correction demandée
 
-- La raison d'envoi grisé (`role="status"`, polie) est relue à chaque frappe tant qu'un dépassement est en cours, car le nombre de caractères change. C'est acceptable en mode poli, mais à surveiller lors d'un test au lecteur d'écran.
-- Sur mobile comme sur ordinateur, une seule des deux zones `#why-envoi` et `#why-envoi-bar` est visible (`.pv .sendbox` est masqué sous 768 px, `.bar` au-dessus). Il n'y a donc pas de double annonce.
-- La couleur libre passe par `:style` avec `--ec`. Vue l'applique par `style.setProperty` (CSSOM), ce que la CSP `style-src 'self'` permet. Il n'y a pas d'attribut `style` dans le HTML.
-- Le point d'avancement dit bien ce qui n'a pas pu être vérifié :
+- Une pastille choisie sur un embed laissé vide n'est pas gardée dans le brouillon (`embedSansSaisie` ignore la couleur). C'est voulu (« rien à perdre ») et sans conséquence.
+- Ce que le point d'avancement déclare non vérifié reste à faire par MilFister :
   - le rendu dans un vrai navigateur, de 320 à 1 440 px ;
-  - l'envoi réel d'embeds ;
+  - l'envoi réel d'embeds vers Discord ;
   - l'outil de comparaison ;
   - un vrai compte o2switch.

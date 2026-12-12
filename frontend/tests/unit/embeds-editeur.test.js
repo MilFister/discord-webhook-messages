@@ -322,7 +322,7 @@ describe('couleur, date et autres réglages', () => {
     expect(rg.findAll('b.vh').map((b) => b.text())).toEqual(['Orange', 'Rouge', 'Jaune', 'Vert', 'Bleu', 'Violet', 'Gris'])
     expect(radios[0].element.checked).toBe(true)
     expect(w.text()).toContain('Couleur choisie : Orange (#C2561A). La même barre apparaît dans l’aperçu.')
-    await radios[3].setValue(true)
+    await radios[1].setValue(true)
     expect(e.color).toBe('#c0392b')
     expect(w.text()).toContain('Couleur choisie : Rouge (#C0392B)')
     expect(w.find('summary .dot').attributes('data-couleur')).toBe('rouge')

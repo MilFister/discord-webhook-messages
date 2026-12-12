@@ -8,6 +8,7 @@ import { raisonEmbeds } from './embeds.js'
 import { raisonOptions } from './options.js'
 import { LIMITES, compter } from './limits.js'
 import { formaterMo, totalOctets } from './fichiers.js'
+import { masquerApercusLiens } from './liens.js'
 
 const HOTES = ['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com']
 const MOTIF_LIEN = /^https:\/\/([a-z.]+)\/api(?:\/v\d+)?\/webhooks\/(\d{17,20})\/([A-Za-z0-9_-]+)\/?$/i
@@ -116,7 +117,7 @@ export function secondes(n) {
  * problème, ou null si tout est prêt. `statut` : état de la vérification du lien.
  * Un échec réseau n'empêche pas de tenter l'envoi.
  */
-export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [], fichiers = [], fil = false, filId = '', forum = false, forumTitre = '' } = {}) {
+export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [], fichiers = [], fil = false, filId = '', forum = false, forumTitre = '', masquerLiens = false } = {}) {
   const lien = analyserLien(webhookUrl)
   if (!lien.ok) {
     return lien.raison === 'vide'
@@ -137,6 +138,18 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
       `Discord n’en accepte que ${LIMITES.contenu.toLocaleString('fr-FR')}. ` +
       'Raccourcissez-le : le bouton se réactive dès que la limite est respectée.'
     )
+  }
+  if (masquerLiens === true) {
+    // Les chevrons ajoutés autour des liens comptent : c'est ce texte-là que Discord reçoit.
+    const envoye = compter(masquerApercusLiens(content))
+    if (envoye > LIMITES.contenu) {
+      const ecart = envoye - LIMITES.contenu
+      return (
+        `✖ Avec les liens sans aperçu, le texte envoyé dépasse de ${ecart.toLocaleString('fr-FR')} caractère${ecart > 1 ? 's' : ''} : ` +
+        `Discord n’en accepte que ${LIMITES.contenu.toLocaleString('fr-FR')}. ` +
+        'Raccourcissez-le ou décochez « Masquer l’aperçu des liens ».'
+      )
+    }
   }
   if (fichiers.length > LIMITES.fichiers) {
     return `✖ Il y a ${fichiers.length} fichiers joints : Discord en accepte ${LIMITES.fichiers} au plus. Retirez-en pour envoyer.`

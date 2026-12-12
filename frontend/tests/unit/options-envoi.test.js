@@ -379,3 +379,20 @@ describe('écran d’envoi : cocher fil ou forum ne renvoie pas à l’éditeur'
     expect(bouton().attributes('aria-disabled')).toBe('true')
   })
 })
+
+describe('liens masqués : les chevrons comptent dans la limite', () => {
+  const base = { webhookUrl: LIEN, statut: 'ok' }
+  const texte = 'a'.repeat(1980) + ' https://exemple.fr'
+  it('1 999 caractères saisis, 2 001 envoyés : bloqué seulement si les liens sont masqués', () => {
+    expect([...texte].length).toBe(1999)
+    expect(raisonIndisponible({ ...base, content: texte })).toBeNull()
+    const r = raisonIndisponible({ ...base, content: texte, masquerLiens: true })
+    expect(r).toContain('dépasse de 1 caractère')
+    expect(r).toContain('Masquer l’aperçu des liens')
+  })
+  it('pile à la limite une fois les chevrons ajoutés : autorisé', () => {
+    const t = 'a'.repeat(1979) + ' https://exemple.fr'
+    expect([...masquerApercusLiens(t)].length).toBe(LIMITES.contenu)
+    expect(raisonIndisponible({ ...base, content: t, masquerLiens: true })).toBeNull()
+  })
+})

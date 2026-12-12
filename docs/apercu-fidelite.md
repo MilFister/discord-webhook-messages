@@ -259,6 +259,25 @@ La fonction de mise en forme de la date doit donc recevoir **le moment présent 
 
 ---
 
+## 11 bis. Comparer avec Discord
+
+**Ce qui est validé automatiquement.** `frontend/tests/unit/apercu-reference.test.js` rend les 10 messages (état issu de `corpsVersEtat`) en thème clair puis sombre, avec le fuseau fixé à Europe/Paris et « maintenant » fixé (§11.1), et vérifie : nombre de cartes et ordre des blocs, nombre de colonnes de chaque rangée de champs (`sp4`, `sp6`, `f`), miniature à droite du haut de carte, grande image sous les champs, pied et date (« Aujourd’hui à », « Hier à », date complète), mise en forme par zone (§9), barre de couleur ou barre grise, liens et images sûrs, aucun HTML injecté ; il garde aussi un instantané du rendu de chaque message dans chaque thème (`tests/unit/__snapshots__/`). Si une règle de ce document change, mettre à jour le code **puis** les instantanés (`npx vitest run -u`) en relisant la différence.
+
+**Ce qui ne l'est pas.** L'atelier n'a pas accès à Discord : seule une comparaison humaine, sur un vrai salon, peut déclarer l'aperçu « fidèle » (critère 3 du cahier). L'outil `tests/navigateur/apercu-reference.html` sert à cela. Il n'est **pas livré** (le dossier `tests/` ne part pas chez l'hébergeur).
+
+**Mode d'emploi.**
+1. Dans Discord, créer un salon de test et son webhook (Paramètres du salon › Intégrations › Webhooks).
+2. `cd frontend && npm run navigateur`, puis ouvrir `http://localhost:5174/tests/navigateur/apercu-reference.html` (sur un téléphone du même réseau : lancer `npm run navigateur -- --host` et ouvrir l'adresse de l'ordinateur).
+3. La page montre chaque message en **Discord clair** et en **Discord sombre**, avec les composants et les feuilles de style du site. Régler la largeur (320, 390, 768, 1 440 px) et le « moment présent » (§11.1) pour retrouver « Aujourd’hui » ou « Hier » comme dans les relevés.
+4. Coller le lien du webhook de test dans la zone prévue, puis « Envoyer ce message vers le webhook de test » sous chaque message ; ouvrir le salon dans Discord (clair puis sombre, sur téléphone et ordinateur) et comparer avec l'aperçu, message par message, à l'aide des points ⚠ du §12.
+5. Noter chaque écart, corriger ce document puis `apercu-discord.css`, et retirer la marque ⚠ réglée.
+
+**Garde-fous de l'outil.** Le lien reste en mémoire de la page : il n'est écrit ni dans le stockage du navigateur, ni dans l'adresse, ni dans un fichier, et il n'est jamais affiché en entier (seuls les 4 derniers caractères du jeton). La page ne sait que **poster** (`POST ?wait=true`, mentions jamais notifiées) : aucune suppression, aucune modification. Sa CSP est stricte (pas de script ni de style en ligne ; images en https ; envois vers Discord seulement). N'utiliser qu'un webhook de test, jamais celui d'un vrai serveur.
+
+**Contrôle visuel de l'aperçu de 320 à 1 440 px : non fait.** Aucun navigateur n'est installé dans l'atelier ; ni le rendu réel, ni l'absence de défilement horizontal, ni les deux thèmes n'ont donc été regardés à l'écran. Seuls ont été vérifiés : la structure (tests Vitest), la compilation des modules de l'outil par le serveur de développement et la CSP de la page. Ce contrôle reste à faire avec l'outil ci-dessus, à 320, 390, 768 et 1 440 px, dans les deux thèmes.
+
+---
+
 ## 12. Points à vérifier sur Discord (synthèse des ⚠)
 
 À faire **une fois**, sur un salon de test, avec le message de référence indiqué. Corriger ensuite ce document, puis `apercu-discord.css`, et retirer la marque.

@@ -419,3 +419,114 @@ describe('garde-fou : le lien du webhook d’un suivi n’apparaît jamais en cl
     fermerSuivi()
   })
 })
+
+/* ───────────────────────── CSP et rendu du contenu relu ───────────────────────── */
+
+/** CSP de production (public/.htaccess) : { directive: [sources] }. */
+function csp() {
+  const htaccess = readFileSync(resolve(process.cwd(), '..', 'public', '.htaccess'), 'utf8')
+  const m = /Header always set Content-Security-Policy "([^"]+)"/.exec(htaccess)
+  expect(m, 'CSP absente de public/.htaccess').not.toBeNull()
+  return Object.fromEntries(m[1].split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).map(([n, ...s]) => [n, s]))
+}
+/** Vrai si `url` est permise par les sources `sources` (sous-ensemble de CSP3 suffisant ici : 'self', schéma, hôte exact). */
+function permis(sources, url, origine = 'https://site.example') {
+  const u = new URL(url, origine)
+  return sources.some((s) => {
+    if (s === "'self'") return u.origin === origine
+    if (/^[a-z]+:$/.test(s)) return u.protocol === s
+    if (/^https?:\/\/[^/*]+$/.test(s)) return u.origin === s
+    return false
+  })
+}
+
+describe('garde-fou : la CSP permet la lecture et la modification sur discord.com, sans s’ouvrir davantage', () => {
+  const lien = 'https://discord.com/api/webhooks/1203947561820330099/jeton-factice_0123456789'
+  const ids = { messageId: '1203947561820334821', threadId: '1203947561820332216' }
+
+  it('connect-src : exactement notre site et https://discord.com ; chaque appel des suivis (GET et PATCH) y est permis', async () => {
+    const c = csp()
+    expect(c['connect-src']).toEqual(["'self'", 'https://discord.com'])
+    const appels = []
+    const f = vi.fn(async (url, opt) => {
+      appels.push([url, opt.method])
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: ids.messageId, webhook_id: '1203947561820330099', content: '', embeds: [] }) }
+    })
+    const { lireMessageSuivi, lireWebhookSuivi } = await import('../../src/discord/suivi.js')
+    await lireWebhookSuivi(lien, { fetch: f })
+    await lireMessageSuivi(lien, ids, { fetch: f })
+    await lireMessageSuivi(lien, { messageId: ids.messageId }, { fetch: f })
+    await modifierMessageSuivi(lien, ids, { content: 'x', embeds: [] }, { fetch: f })
+    expect(appels.map((a) => a[1])).toEqual(['GET', 'GET', 'GET', 'PATCH'])
+    for (const [url] of appels) expect(permis(c['connect-src'], url), url).toBe(true)
+    // La CSP ne s'ouvre pas à d'autres domaines de Discord ni à un tiers : un appel ailleurs serait bloqué.
+    for (const ailleurs of ['https://discordapp.com/api/v10/webhooks/1/2', 'https://cdn.discordapp.com/x', 'https://ptb.discord.com/api', 'https://evil.example/', 'http://discord.com/api']) {
+      expect(permis(c['connect-src'], ailleurs), ailleurs).toBe(false)
+    }
+    expect(c['default-src']).toEqual(["'self'"])
+    expect(c['script-src']).toEqual(["'self'"])
+    expect(c['form-action']).toEqual(["'self'"])
+  })
+
+  it('img-src : les images d’un message relu (CDN de Discord, adresses https des embeds) s’affichent, rien d’autre n’est chargé', async () => {
+    const c = csp()
+    expect(c['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https:'])
+    installer([suivi(7, 'Règlement')])
+    reponseDiscord = () => repJson(200, messageDiscord({
+      author: { id: WID, username: 'Forge Bot', avatar: 'a1b2c3d4e5f6' },
+      embeds: [{
+        type: 'rich', title: 'T', url: 'javascript:alert(1)', description: 'D',
+        image: { url: 'https://media.discordapp.net/attachments/1/2/image.png' },
+        thumbnail: { url: 'http://insecure.example/x.png' },
+        author: { name: 'A', url: 'javascript:alert(2)', icon_url: 'javascript:alert(3)' },
+        footer: { text: 'pied', icon_url: 'https://cdn.discordapp.com/icon.png' },
+      }],
+    }))
+    await chargerSuivis()
+    await ouvrirSuivi(7)
+    const w = mount(EcranModificationSuivi, { attachTo: document.body })
+    await flushPromises()
+    const images = [...document.querySelectorAll('img[src]')].map((i) => i.getAttribute('src'))
+    expect(images.length).toBeGreaterThan(0)
+    expect(images.some((s) => s.startsWith('https://media.discordapp.net/'))).toBe(true)
+    for (const s of images) {
+      expect(permis(c['img-src'], s), s).toBe(true)
+      expect(s).not.toMatch(/^(javascript|http):/i)
+    }
+    for (const a of document.querySelectorAll('[href]')) expect(a.getAttribute('href')).not.toMatch(/^\s*javascript:/i)
+    w.unmount()
+    fermerSuivi()
+  })
+})
+
+describe('garde-fou : le contenu relu depuis Discord est rendu comme du texte', () => {
+  it('aucun fichier du site n’injecte de HTML (v-html, innerHTML, insertAdjacentHTML, document.write)', () => {
+    for (const p of TOUS) {
+      expect(code(p), rel(p)).not.toMatch(/v-html|\binnerHTML\b|\bouterHTML\b|insertAdjacentHTML|document\.write|createContextualFragment|DOMParser/)
+    }
+  })
+
+  it('texte, embeds, nom et pièces jointes piégés restent du texte dans l’éditeur et dans l’aperçu', async () => {
+    const piege = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>'
+    window.__xss = 0
+    installer([suivi(7, 'Règlement')])
+    reponseDiscord = () => repJson(200, messageDiscord({
+      content: `${piege} **gras** [lien](javascript:alert(1))`,
+      author: { id: WID, username: piege, avatar: null },
+      embeds: [{ type: 'rich', title: piege, description: piege, fields: [{ name: piege, value: piege }], footer: { text: piege }, author: { name: piege } }],
+      attachments: [{ id: '1111111111111111111', filename: `${piege}.pdf`, size: 10 }],
+    }))
+    await chargerSuivis()
+    await ouvrirSuivi(7)
+    const w = mount(EcranModificationSuivi, { attachTo: document.body })
+    await flushPromises()
+    expect(w.find('#suivi-texte').element.value).toContain(piege)
+    expect(document.querySelectorAll('script')).toHaveLength(0)
+    expect(document.querySelector('img[src="x"], [onerror]')).toBeNull()
+    expect(document.body.textContent).toContain('<script>window.__xss=2</script>') // affiché, pas exécuté
+    expect(window.__xss).toBe(0)
+    for (const a of document.querySelectorAll('[href]')) expect(a.getAttribute('href')).not.toMatch(/^\s*javascript:/i)
+    w.unmount()
+    fermerSuivi()
+  })
+})

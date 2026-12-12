@@ -46,7 +46,7 @@ const aTexte = computed(() => props.texte.trim() !== '' || (cartes.value.length 
           <span class="bdg">APP</span>
           <span class="ts">Aujourd’hui à {{ heure }}</span>
         </div>
-        <TexteDiscord v-if="aTexte" :source="texte" />
+        <TexteDiscord v-if="aTexte" :source="texte" :maintenant="maintenant" />
         <ApercuEmbed v-for="(em, i) in cartes" :key="em.id ?? i" :embed="em" :maintenant="maintenant" />
         <template v-for="f in pieces" :key="f.id">
           <img v-if="f.url" class="pj-img" :src="f.url" :alt="f.nom" />

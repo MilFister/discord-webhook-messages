@@ -45,12 +45,12 @@ const LIEN = { target: '_blank', rel: 'noopener noreferrer nofollow' }
         <a v-if="lienTitre" :href="lienTitre" v-bind="LIEN"><TexteDiscord :source="texte(e.title)" en-ligne /></a>
         <TexteDiscord v-else :source="texte(e.title)" en-ligne />
       </div>
-      <div v-if="plein(e.description)" class="ed"><TexteDiscord :source="texte(e.description)" /></div>
+      <div v-if="plein(e.description)" class="ed"><TexteDiscord :source="texte(e.description)" :maintenant="maintenant" /></div>
       <div v-if="champs.length" class="fl">
         <template v-for="(r, i) in rangees" :key="i">
           <div v-for="(c, j) in r.champs" :key="i + '-' + j" :class="r.classe">
             <b><TexteDiscord :source="texte(c.name)" en-ligne /></b>
-            <TexteDiscord :source="texte(c.value)" />
+            <TexteDiscord :source="texte(c.value)" :maintenant="maintenant" />
           </div>
         </template>
       </div>

@@ -192,6 +192,28 @@ describe('mon compte', () => {
     expect(f.mock.calls[0][0]).toBe('api/index.php?route=compte-theme')
   })
 
+  it('si l’enregistrement du thème échoue, le bouton suit le thème appliqué et la note reste', async () => {
+    let applique = 'auto'
+    window.dwmTheme = { get: () => applique, set: vi.fn((t) => (applique = t)) }
+    utiliserFetchApi(vi.fn().mockResolvedValue(rep(500, { ok: false, error: { message: 'Erreur' } })))
+    route.value = 'compte'
+    const w = mount(EcranCompte)
+    const radios = () => w.findAll('input[name="theme-compte"]')
+    await radios()[2].setValue(true)
+    await flushPromises()
+    expect(window.dwmTheme.set).toHaveBeenCalledWith('dark')
+    expect(compte.utilisateur.theme).toBe('auto')
+    expect(radios()[2].element.checked).toBe(true)
+    expect(radios()[0].element.checked).toBe(false)
+    expect(w.text()).toContain('Thème non enregistré dans le compte')
+    // Un changement venu d'ailleurs (barre du haut) est suivi aussi.
+    applique = 'light'
+    window.dispatchEvent(new CustomEvent('dwm-theme'))
+    await flushPromises()
+    expect(radios()[1].element.checked).toBe(true)
+    w.unmount()
+  })
+
   it('changement de mot de passe : autocomplete, avertissement, confirmation côté client', async () => {
     route.value = 'compte-mot-de-passe'
     const w = mount(EcranCompte)

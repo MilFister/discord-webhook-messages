@@ -1,6 +1,6 @@
 <script setup>
 // « Mon compte » et ses panneaux : mot de passe, export, suppression (maquette compte-mobile.html).
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   THEMES,
   changerMotDePasse,
@@ -27,7 +27,15 @@ const creeLe = computed(() => {
     ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
     : ''
 })
-const themeCourant = computed(() => (compte.utilisateur && compte.utilisateur.theme) || 'auto')
+// Thème appliqué sur l'appareil (comme BarreHaute) : reste juste même si l'enregistrement échoue.
+const lireTheme = () => (window.dwmTheme ? window.dwmTheme.get() : 'auto')
+const themeCourant = ref(lireTheme())
+const relireTheme = () => (themeCourant.value = lireTheme())
+onMounted(() => {
+  relireTheme()
+  window.addEventListener('dwm-theme', relireTheme)
+})
+onBeforeUnmount(() => window.removeEventListener('dwm-theme', relireTheme))
 
 // Chaque panneau repart propre quand on change d'écran.
 const erreur = ref('')

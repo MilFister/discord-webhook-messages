@@ -5,6 +5,7 @@
  * ni le jeton dans un message d'erreur : les messages ci-dessous sont des textes fixes.
  */
 import { raisonEmbeds } from './embeds.js'
+import { raisonOptions } from './options.js'
 import { LIMITES, compter } from './limits.js'
 import { formaterMo, totalOctets } from './fichiers.js'
 
@@ -115,7 +116,7 @@ export function secondes(n) {
  * problème, ou null si tout est prêt. `statut` : état de la vérification du lien.
  * Un échec réseau n'empêche pas de tenter l'envoi.
  */
-export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [], fichiers = [] } = {}) {
+export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [], fichiers = [], fil = false, filId = '', forum = false, forumTitre = '' } = {}) {
   const lien = analyserLien(webhookUrl)
   if (!lien.ok) {
     return lien.raison === 'vide'
@@ -147,5 +148,7 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (!nom.ok) return nom.erreur
   const avatar = validerAvatar(avatar_url)
   if (!avatar.ok) return avatar.erreur
+  const options = raisonOptions({ fil, filId, forum, forumTitre })
+  if (options) return options
   return raisonEmbeds(embeds)
 }

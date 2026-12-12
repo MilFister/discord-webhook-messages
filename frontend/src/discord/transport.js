@@ -7,6 +7,9 @@
  */
 import { construireEmbeds, embedEstVide } from './embeds.js'
 import { MESSAGE_FICHIERS_LOURDS, attachements } from './fichiers.js'
+import { LIMITES } from './limits.js'
+import { masquerApercusLiens } from './liens.js'
+import { validerFil, validerTitreForum } from './options.js'
 import { MESSAGE_LIEN_INVALIDE, analyserLien, secondes, urlAvatarWebhook, validerAvatar, validerNom } from './webhook.js'
 
 const OPTIONS = Object.freeze({ credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-store' })
@@ -50,15 +53,24 @@ export async function verifierWebhook(lien, { signal, fetch: f = globalThis.fetc
   }
 }
 
-/** Corps JSON envoyé : nom et avatar seulement s'ils sont personnalisés, embeds au format Discord ; mentions notifiantes seulement si `proteger` est faux. */
-export function construireCorps({ content = '', username = '', avatar_url = '', embeds = [], proteger = true } = {}) {
-  const corps = { content }
+/** Corps JSON envoyé : `flags` (4096) si silencieux, `thread_name` si post de forum ; nom et avatar seulement s'ils sont personnalisés, embeds au format Discord ; mentions notifiantes seulement si `proteger` est faux. */
+export function construireCorps({
+  content = '', username = '', avatar_url = '', embeds = [], proteger = true,
+  silencieux = false, masquerLiens = false, fil = false, forum = false, forumTitre = '',
+} = {}) {
+  // Liens entre chevrons à l'envoi seulement : le texte de l'éditeur et le brouillon ne changent pas.
+  const corps = { content: masquerLiens === true ? masquerApercusLiens(content) : content }
   const nom = validerNom(username)
   if (nom.perso && nom.ok) corps.username = nom.nom
   const avatar = validerAvatar(avatar_url)
   if (avatar.perso && avatar.ok) corps.avatar_url = avatar.url
   const liste = construireEmbeds(embeds)
   if (liste.length) corps.embeds = liste
+  if (silencieux === true) corps.flags = LIMITES.drapeauSilencieux
+  if (forum === true && fil !== true) {
+    const titre = validerTitreForum(forumTitre)
+    if (titre.ok) corps.thread_name = titre.titre
+  }
   corps.allowed_mentions = proteger === false ? { parse: ['users', 'roles', 'everyone'] } : { parse: [] }
   return corps
 }
@@ -114,6 +126,16 @@ function tropLourd(corps) {
   return !!corps && (corps.code === 40005 || /too large/i.test(String(corps.message || '')))
 }
 
+/** Adresse d'envoi : `?wait=true`, plus `thread_id` quand un fil valide est demandé. */
+export function adresseEnvoi(url, message = {}) {
+  const params = new URLSearchParams({ wait: 'true' })
+  if (message.fil === true && message.forum !== true) {
+    const fil = validerFil(message.filId)
+    if (fil.ok) params.set('thread_id', fil.id)
+  }
+  return `${url}?${params}`
+}
+
 /**
  * En-têtes et corps de la requête. Sans fichier : JSON. Avec fichiers : FormData (`payload_json` + `files[i]`),
  * SANS en-tête Content-Type : le navigateur le fixe lui-même, avec la frontière multipart.
@@ -132,20 +154,27 @@ function requete(message) {
 }
 
 /**
- * Envoie le message (POST ?wait=true). Renvoie { ok: true } ou
- * { ok: false, erreur: 'refuse' | 'supprime' | 'lourd' | 'limite' | 'reseau' | 'autre', detail?, attente?, code? }.
+ * Envoie le message (POST ?wait=true, + thread_id pour un fil). Renvoie { ok: true, fil?, forum? } ou
+ * { ok: false, erreur: 'refuse' | 'supprime' | 'fil' | 'forumSansTitre' | 'pasForum' | 'filArchive' | 'lourd' | 'limite' | 'reseau' | 'autre', detail?, attente?, code? }.
  */
 export async function envoyerMessage(lien, message, { fetch: f = globalThis.fetch, signal } = {}) {
   const a = typeof lien === 'string' ? analyserLien(lien) : lien
   if (!a || !a.ok) return { ok: false, erreur: 'format' }
   const avecFichiers = fichiersJoints(message).length > 0
+  const dansFil = !!message && message.fil === true && message.forum !== true
+  const postForum = !!message && message.forum === true && !dansFil
   try {
-    const rep = await f(a.url + '?wait=true', { ...OPTIONS, method: 'POST', ...requete(message), signal })
-    if (rep.ok) return { ok: true }
-    if (rep.status === 401 || rep.status === 404) return { ok: false, erreur: 'supprime' }
+    const rep = await f(adresseEnvoi(a.url, message), { ...OPTIONS, method: 'POST', ...requete(message), signal })
+    if (rep.ok) return { ok: true, ...(dansFil ? { fil: true } : {}), ...(postForum ? { forum: true } : {}) }
     if (rep.status === 413) return { ok: false, erreur: 'lourd', fichiers: avecFichiers }
     const corps = await lireJson(rep)
+    const code = corps && typeof corps.code === 'number' ? corps.code : 0
     if (rep.status === 429) return { ok: false, erreur: 'limite', attente: attenteDemandee(corps, rep) }
+    if (rep.status === 401 || (rep.status === 404 && (!dansFil || code === 10015))) return { ok: false, erreur: 'supprime' }
+    if (code === 10003 || rep.status === 404) return { ok: false, erreur: 'fil' } // 404 avec thread_id : le fil, pas le webhook
+    if (code === 220001) return { ok: false, erreur: 'forumSansTitre' }
+    if (code === 220003) return { ok: false, erreur: 'pasForum' }
+    if (code === 50083) return { ok: false, erreur: 'filArchive' }
     if (rep.status === 400 && avecFichiers && tropLourd(corps)) return { ok: false, erreur: 'lourd', fichiers: true }
     if (rep.status === 400) return { ok: false, erreur: 'refuse', detail: premierMessageDiscord(corps, a.token), lieu: lieuErreurDiscord(corps, message && message.embeds) }
     return { ok: false, erreur: 'autre', code: rep.status }
@@ -160,8 +189,20 @@ export async function envoyerMessage(lien, message, { fetch: f = globalThis.fetc
  * française qui dit quoi faire ; il est affiché tel quel, comme du texte (jamais du HTML).
  */
 export function messageEnvoi(res) {
-  if (res.ok) return { role: 'status', niveau: 'ok', icone: '✔', titre: 'Message envoyé', texte: '', reessayer: false }
+  if (res.ok) {
+    const titre = res.forum ? 'Post de forum créé' : res.fil ? 'Message envoyé dans le fil' : 'Message envoyé'
+    return { role: 'status', niveau: 'ok', icone: '✔', titre, texte: '', reessayer: false }
+  }
+  const erreurOptions = (texte) => ({ role: 'alert', niveau: 'er', icone: '✖', titre: 'Envoi impossible.', texte, reessayer: false })
   switch (res.erreur) {
+    case 'fil':
+      return erreurOptions('Discord ne trouve pas ce fil, ou le webhook n’y a pas accès. Vérifiez l’identifiant du fil (appui long sur le fil › Copier l’identifiant du fil) : il doit venir du salon de ce webhook.')
+    case 'forumSansTitre':
+      return erreurOptions('Ce salon est un forum : Discord demande un titre pour créer un post, ou l’identifiant d’un fil existant. Activez « Créer un post de forum » et saisissez un titre, ou « Publier dans un fil ».')
+    case 'pasForum':
+      return erreurOptions('Un titre de post a été donné, mais ce salon n’est pas un forum. Décochez « Créer un post de forum » pour envoyer un message normal.')
+    case 'filArchive':
+      return erreurOptions('Ce fil est archivé : Discord n’y accepte plus de message. Rouvrez le fil dans Discord (ou envoyez un message dedans), puis réessayez.')
     case 'refuse':
       return {
         role: 'alert', niveau: 'er', icone: '✖', titre: 'Envoi impossible.',

@@ -37,6 +37,10 @@ export const LIMITES = Object.freeze({
   /** Identifiant Discord (« snowflake ») d'un rôle, d'un membre ou d'un salon : de 17 à 20 chiffres. */
   identifiantMin: 17,
   identifiantMax: 20,
+  /** Titre d'un post de forum (thread_name) : de 1 à 100 caractères. */
+  filTitre: 100,
+  /** Drapeau de message « envoi silencieux » (SUPPRESS_NOTIFICATIONS). Le bit 4 (SUPPRESS_EMBEDS) n'est jamais utilisé. */
+  drapeauSilencieux: 4096,
   /** Nombre de fichiers joints par message. */
   fichiers: 10,
   /** Taille des fichiers joints : environ 10 Mo (en octets). */

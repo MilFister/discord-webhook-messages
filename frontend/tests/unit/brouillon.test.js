@@ -69,7 +69,7 @@ describe('brouillon sur l’appareil', () => {
     expect(message).toMatchObject({ content: 'Salut 😀', username: 'Bot', avatar_url: 'https://a.fr/a.png', embeds: [] })
     ecrireBrouillon()
     expect(JSON.parse(localStorage.getItem(CLE_BROUILLON))).toEqual({
-      v: 3, content: 'Salut 😀', username: 'Bot', avatar_url: 'https://a.fr/a.png', embeds: [], proteger: true,
+      v: 3, content: 'Salut 😀', username: 'Bot', avatar_url: 'https://a.fr/a.png', embeds: [], proteger: true, silencieux: false, masquerLiens: false, fil: false, filId: '', forum: false, forumTitre: '',
     })
   })
 

@@ -1,6 +1,6 @@
 <script setup>
 // Écran « Envoyer le message » (#/envoi) : récapitulatif, compteurs, résultat de l'envoi.
-// Les options d'envoi viendront plus tard. Le lien n'est montré que tronqué.
+// Les options d'envoi (silencieux, liens, fil, forum, protection) sont celles de l'éditeur. Le lien n'est montré que tronqué.
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { message, reinitialiser } from '../state/message.js'
 import { effacerBrouillon } from '../state/brouillon.js'
@@ -13,6 +13,7 @@ import { aller } from '../state/route.js'
 import { lienTronque } from '../discord/webhook.js'
 import Compteurs from './Compteurs.vue'
 import Pastille from './Pastille.vue'
+import OptionsEnvoi from './OptionsEnvoi.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
 import { contientMentionGenerale } from '../discord/assistants.js'
 import { suivreHauteurBarre } from '../reserveBarre.js'
@@ -82,6 +83,8 @@ function effacer() {
       </p>
       <a class="btn full" href="#/editeur">‹ Modifier le message</a>
     </section>
+
+    <OptionsEnvoi variante="envoi" />
 
     <section v-if="fichiers.liste.length" class="sec" aria-labelledby="t-fic">
       <h2 id="t-fic">Fichier{{ fichiers.liste.length > 1 ? 's' : '' }} à joindre</h2>

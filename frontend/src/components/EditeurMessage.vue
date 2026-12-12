@@ -1,7 +1,7 @@
 <script setup>
 // Écran « Éditeur de message » : onglets Éditer/Aperçu (mobile), deux colonnes (≥ 768 px), sommaire (≥ 1 200 px).
 // Les deux colonnes restent dans le DOM : le CSS (mise-en-page.css) n'affiche que la bonne, donc la saisie
-// est conservée quand on change d'onglet. Les sections suivantes (options d'envoi, comptes…) viendront plus tard.
+// est conservée quand on change d'onglet. Les sections suivantes (comptes…) viendront plus tard.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LIMITES, compter } from '../discord/limits.js'
 import { estVide, message, reinitialiser } from '../state/message.js'
@@ -18,6 +18,7 @@ import ConfirmeNouveau from './ConfirmeNouveau.vue'
 import AssistantsEditeur from './AssistantsEditeur.vue'
 import EmbedsEditeur from './EmbedsEditeur.vue'
 import FichiersEditeur from './FichiersEditeur.vue'
+import OptionsEnvoi from './OptionsEnvoi.vue'
 import { fichiers } from '../state/fichiers.js'
 import { suivreHauteurBarre } from '../reserveBarre.js'
 
@@ -169,6 +170,7 @@ function verifierEtEnvoyer() {
       <a href="#s4" @click="aller($event, 's4')">4. Assistants</a>
       <a href="#s5" @click="aller($event, 's5')">5. Embeds</a>
       <a href="#s6" @click="aller($event, 's6')">6. Fichiers</a>
+      <a href="#s7" @click="aller($event, 's7')">7. Options d’envoi</a>
       <a href="#apercu" @click="aller($event, 'apercu')">Aperçu et envoi</a>
     </nav>
 
@@ -296,6 +298,8 @@ function verifierEtEnvoyer() {
       <EmbedsEditeur />
 
       <FichiersEditeur />
+
+      <OptionsEnvoi variante="editeur" />
     </div>
 
     <aside class="pv" id="apercu"

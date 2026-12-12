@@ -1,7 +1,8 @@
 /*
  * Brouillon sur l'appareil : sauvegarde automatique du message dans localStorage.
  *
- * Clé « dwm.brouillon », JSON versionné : { v: 3, content, username, avatar_url, embeds, proteger }.
+ * Clé « dwm.brouillon », JSON versionné : { v: 3, content, username, avatar_url, embeds, proteger, silencieux, masquerLiens, fil, filId, forum, forumTitre }.
+ * Les options d'envoi (lot 4) sont dans la même version 3 (non livrée avant) : un brouillon v1, v2 ou v3 sans options les relit à leur valeur par défaut.
  * Un brouillon v1 (v0.2 : sans embeds) ou v2 (v0.3 : sans `proteger`) est relu et migré : rien n'est perdu,
  * et la protection des notifications vaut vrai.
  * SÉCURITÉ : le lien du webhook (jeton secret) n'est JAMAIS enregistré ici : seuls les champs de
@@ -57,6 +58,12 @@ export function lireBrouillon() {
       avatar_url: t(d.avatar_url),
       embeds: d.v === 1 ? [] : nettoyerEmbeds(d.embeds),
       proteger: d.v === VERSION_BROUILLON ? d.proteger !== false : true,
+      silencieux: d.silencieux === true,
+      masquerLiens: d.masquerLiens === true,
+      fil: d.fil === true,
+      filId: t(d.filId),
+      forum: d.forum === true && d.fil !== true,
+      forumTitre: t(d.forumTitre),
     }
   } catch (e) {
     return null

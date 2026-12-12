@@ -59,3 +59,20 @@ describe('Aperçu défilant', () => {
     w.unmount()
   })
 })
+
+describe('raison d’envoi grisé : annonce polie', () => {
+  it('role="status" (jamais alert), relié au bouton par aria-describedby', async () => {
+    const w = mount(EditeurMessage, { attachTo: document.body })
+    message.webhookUrl = 'pas un lien'
+    message.content = 'Bonjour'
+    await w.vm.$nextTick()
+    for (const [bouton, id] of [['.sendbox button.pri', 'why-envoi'], ['.bar button.pri', 'why-envoi-bar']]) {
+      const b = w.find(bouton)
+      expect(b.attributes('aria-describedby')).toBe(id)
+      const why = w.find('#' + id)
+      expect(why.attributes('role')).toBe('status')
+    }
+    expect(w.find('.why[role=alert]').exists()).toBe(false)
+    w.unmount()
+  })
+})

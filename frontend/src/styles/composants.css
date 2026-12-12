@@ -178,7 +178,7 @@
 .chip.tag { padding: 2px 10px; font-weight: 800; }
 .chip.tag.ok { background: var(--oks); color: var(--oki); }
 
-/* Pourquoi le bouton est grisé : toujours juste sous lui (role="alert"). */
+/* Pourquoi le bouton est grisé : toujours juste sous lui (role="status", annonce polie). */
 .why {
   margin: 10px 0 0; padding: 8px 10px;
   border-radius: var(--r-champ); background: var(--bads); color: var(--badi); font-size: 13px;

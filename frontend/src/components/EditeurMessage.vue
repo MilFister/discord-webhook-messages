@@ -308,7 +308,7 @@ function verifierEtEnvoyer() {
         >
           Vérifier et envoyer ›
         </button>
-        <p v-if="raison" id="why-envoi" class="why" role="alert">{{ raison }}</p>
+        <p v-if="raison" id="why-envoi" class="why" role="status">{{ raison }}</p>
       </div>
     </aside>
   </div>
@@ -324,7 +324,7 @@ function verifierEtEnvoyer() {
     >
       Vérifier et envoyer ›
     </button>
-    <p v-if="raison" id="why-envoi-bar" class="why" role="alert">{{ raison }}</p>
+    <p v-if="raison" id="why-envoi-bar" class="why" role="status">{{ raison }}</p>
   </div>
 
   <ConfirmeNouveau v-if="confirmation" @annuler="fermer" @confirmer="effacer" />

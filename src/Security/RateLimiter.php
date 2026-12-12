@@ -57,6 +57,31 @@ final class RateLimiter
         $this->attempts->addLoginFailure($usernameKey, $this->ips->hash($ip), $now);
     }
 
+    /**
+     * Réserve un essai AVANT de vérifier le mot de passe : l'échec est noté d'avance, puis compté.
+     * Des requêtes simultanées ne peuvent donc pas passer toutes le contrôle « moins de 5 échecs »
+     * avant qu'aucune ne soit notée : la 6e voit les 5 premières et est refusée sans vérification.
+     * En cas de succès, clearLogin() efface la réservation avec les autres échecs de l'identifiant.
+     *
+     * @return \DateTimeImmutable|null date de déblocage si cette réservation dépasse la limite
+     */
+    public function reserveLogin(string $usernameKey, string $ip): ?\DateTimeImmutable
+    {
+        $this->recordLoginFailure($usernameKey, $ip);
+        $since = $this->clock->now()->modify('-' . self::LOGIN_WINDOW . ' seconds');
+        $until = null;
+        foreach ([
+            $this->attempts->loginFailuresByUser($usernameKey, $since),
+            $this->attempts->loginFailuresByIp($this->ips->hash($ip), $since),
+        ] as $times) {
+            if (count($times) > self::LOGIN_MAX) {
+                $until = self::later($until, self::unblockAt($times, self::LOGIN_MAX, self::LOGIN_WINDOW));
+            }
+        }
+
+        return $until;
+    }
+
     public function clearLogin(string $usernameKey): void
     {
         $this->attempts->deleteLoginFor($usernameKey);
@@ -74,6 +99,20 @@ final class RateLimiter
         $now = $this->clock->now();
         $this->attempts->purgeSignup($now->modify('-2 days'));
         $this->attempts->addSignup($this->ips->hash($ip), $now);
+    }
+
+    /**
+     * Réserve une inscription AVANT de créer le compte (même raison que reserveLogin) ; une réservation
+     * qui dépasse la limite reste comptée.
+     *
+     * @return \DateTimeImmutable|null date de déblocage si cette réservation dépasse la limite
+     */
+    public function reserveSignup(string $ip): ?\DateTimeImmutable
+    {
+        $this->recordSignup($ip);
+        $times = $this->attempts->signupTimes($this->ips->hash($ip), $this->clock->now()->modify('-' . self::SIGNUP_WINDOW . ' seconds'));
+
+        return count($times) > self::SIGNUP_MAX ? self::unblockAt($times, self::SIGNUP_MAX, self::SIGNUP_WINDOW) : null;
     }
 
     /**

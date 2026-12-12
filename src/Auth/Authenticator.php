@@ -98,6 +98,11 @@ final class Authenticator
         if ($blocked !== null) {
             throw $this->blocked('too_many_attempts', $blocked); // sans vérifier le mot de passe
         }
+        // L'essai est noté AVANT la vérification : des requêtes simultanées ne dépassent pas 5 essais.
+        $blocked = $this->limiter->reserveLogin($key, $ip);
+        if ($blocked !== null) {
+            throw $this->blocked('too_many_attempts', $blocked);
+        }
 
         $user = $this->users->findByKey($key);
         $ok = false;
@@ -105,7 +110,7 @@ final class Authenticator
             $ok = $user !== null ? $this->hasher->verify($password, $user['password_hash']) : $this->hasher->verifyDummy($password);
         }
         if (!$ok || $user === null) {
-            $this->limiter->recordLoginFailure($key, $ip);
+            // L'échec est déjà noté par la réservation.
             $blocked = $this->limiter->loginBlockedUntil($key, $ip);
             if ($blocked !== null) {
                 throw $this->blocked('too_many_attempts', $blocked); // le 5e échec répond directement 429
@@ -254,10 +259,14 @@ final class Authenticator
         if ($blocked !== null) {
             throw $this->blocked('too_many_attempts', $blocked);
         }
+        $blocked = $this->limiter->reserveLogin($key, $ip); // noté avant la vérification, comme la connexion
+        if ($blocked !== null) {
+            throw $this->blocked('too_many_attempts', $blocked);
+        }
         if (strlen($password) <= 1024 && $this->hasher->verify($password, $user['password_hash'])) {
+            $this->limiter->clearLogin($key); // le titulaire a prouvé son mot de passe : comme une connexion réussie
             return;
         }
-        $this->limiter->recordLoginFailure($key, $ip);
         $blocked = $this->limiter->loginBlockedUntil($key, $ip);
         throw $blocked !== null ? $this->blocked('too_many_attempts', $blocked) : ApiError::of('wrong_password', ['field' => 'current_password']);
     }

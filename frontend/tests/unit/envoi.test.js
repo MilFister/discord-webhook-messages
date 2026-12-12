@@ -299,7 +299,7 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
   })
 
   it.each([
-    [400, { message: 'Invalid Form Body', errors: { content: { _errors: [{ message: 'Message vide.' }] } } }, 'er', '✖Envoi impossible. Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez. Détail donné par Discord : Message vide.'],
+    [400, { message: 'Invalid Form Body', errors: { content: { _errors: [{ message: 'Message vide.' }] } } }, 'er', '✖Envoi impossible. Discord a refusé le message. Vérifiez le texte, le nom, l’avatar et les embeds, puis réessayez. Détail donné par Discord : Message vide.'],
     [404, { message: 'Unknown Webhook' }, 'er', '✖Envoi impossible. Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
     [401, {}, 'er', '✖Envoi impossible. Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.'],
     [413, undefined, 'wa', '⚠Message trop lourd. Discord refuse un envoi de cette taille. Réduisez le message, puis réessayez.'],

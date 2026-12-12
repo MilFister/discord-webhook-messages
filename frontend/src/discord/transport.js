@@ -5,7 +5,7 @@
  * SÉCURITÉ : le lien contient un jeton secret. Rien ici ne l'écrit dans la console, dans un message
  * d'erreur ni dans le stockage ; le texte renvoyé par Discord est expurgé du jeton avant affichage.
  */
-import { construireEmbeds } from './embeds.js'
+import { construireEmbeds, embedEstVide } from './embeds.js'
 import { MESSAGE_LIEN_INVALIDE, analyserLien, secondes, urlAvatarWebhook, validerAvatar, validerNom } from './webhook.js'
 
 const OPTIONS = Object.freeze({ credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-store' })
@@ -78,6 +78,34 @@ export function premierMessageDiscord(corps, jeton = '') {
   return texte.slice(0, 300)
 }
 
+const NOMS_CHAMPS = {
+  title: 'le titre', description: 'la description', url: 'l’adresse du titre', color: 'la couleur', timestamp: 'la date',
+  author: 'l’auteur', footer: 'le pied', image: 'l’image', thumbnail: 'la miniature', name: 'le nom', value: 'la valeur',
+  text: 'le texte', icon_url: 'l’icône',
+}
+
+/**
+ * Où Discord a trouvé le problème, en français (« l’embed 2, champ 1, la valeur »), ou ''.
+ * `embeds` : les embeds de l'éditeur ; Discord compte sans les embeds vides, on retrouve le rang affiché.
+ */
+export function lieuErreurDiscord(corps, embeds = []) {
+  const e = corps && corps.errors
+  if (!e || typeof e !== 'object' || !e.embeds || typeof e.embeds !== 'object') return ''
+  const rangs = []
+  embeds.forEach((x, i) => { if (!embedEstVide(x)) rangs.push(i) })
+  const cle = Object.keys(e.embeds).find((k) => /^\d+$/.test(k))
+  if (cle === undefined) return 'dans les embeds'
+  const parts = ['l’embed ' + ((rangs[Number(cle)] ?? Number(cle)) + 1)]
+  let o = e.embeds[cle]
+  for (let n = 0; o && typeof o === 'object' && n < 4; n++) {
+    const k = Object.keys(o).find((x) => x !== '_errors')
+    if (k === undefined) break
+    if (k !== 'fields') parts.push(/^\d+$/.test(k) ? 'champ ' + (Number(k) + 1) : NOMS_CHAMPS[k] || 'un réglage')
+    o = o[k]
+  }
+  return parts.join(', ')
+}
+
 /**
  * Envoie le message (POST ?wait=true). Renvoie { ok: true } ou
  * { ok: false, erreur: 'refuse' | 'supprime' | 'lourd' | 'limite' | 'reseau' | 'autre', detail?, attente?, code? }.
@@ -98,7 +126,7 @@ export async function envoyerMessage(lien, message, { fetch: f = globalThis.fetc
     if (rep.status === 413) return { ok: false, erreur: 'lourd' }
     const corps = await lireJson(rep)
     if (rep.status === 429) return { ok: false, erreur: 'limite', attente: attenteDemandee(corps, rep) }
-    if (rep.status === 400) return { ok: false, erreur: 'refuse', detail: premierMessageDiscord(corps, a.token) }
+    if (rep.status === 400) return { ok: false, erreur: 'refuse', detail: premierMessageDiscord(corps, a.token), lieu: lieuErreurDiscord(corps, message && message.embeds) }
     return { ok: false, erreur: 'autre', code: rep.status }
   } catch {
     return { ok: false, erreur: 'reseau' }
@@ -116,7 +144,8 @@ export function messageEnvoi(res) {
     case 'refuse':
       return {
         role: 'alert', niveau: 'er', icone: '✖', titre: 'Envoi impossible.',
-        texte: 'Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez.' +
+        texte: 'Discord a refusé le message. Vérifiez le texte, le nom, l’avatar et les embeds, puis réessayez.' +
+          (res.lieu ? ' Le problème se trouve dans ' + res.lieu + '.' : '') +
           (res.detail ? ' Détail donné par Discord : ' + res.detail : ''),
         reessayer: false,
       }

@@ -64,7 +64,7 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur réel, ni accè
 - **Pas de message préalable avant la suppression d'un compte inactif** : le site n'a pas d'e-mail pour prévenir. Le texte légal l'annonce.
 - **Les purges ne tournent que si quelqu'un ouvre le site** (pas de tâche planifiée chez o2switch). Sans risque : la première visite rattrape le retard.
 - **Le site est désormais indexable** : le passage à 1.0.0 a retiré `X-Robots-Tag` et remplacé `robots.txt` (`docs/securite.md` §9 et §12.5). Un site de test doit être protégé par mot de passe (`INSTALLATION.md`, partie C). Les textes légaux restent à faire relire avant le lancement public.
-- **Mise à jour depuis la v0.6** : les informations légales ne se saisissent qu'à l'installation ; après une mise à jour, il faut les ajouter à la main dans la table `settings` (`INSTALLATION.md`, B.5).
+- **Mise à jour depuis la v0.6** : les informations légales (nom d'éditeur, adresse de contact) sont déjà enregistrées par l'installeur depuis la v0.1 : une mise à jour les conserve. `INSTALLATION.md`, B.5, demande seulement de les vérifier dans les pages légales et, si besoin (adresse affichée en texte à cause de `?`, `&`, `=` ou `%`, ou changement voulu), de modifier la ligne existante (`contact_email` ou `publisher_name`) de `settings` avec « Modifier » ; aucune insertion (la clé `name` est primaire, une insertion échouerait en #1062).
 - Risques acceptés inchangés (`docs/securite.md` §10.4, §11.4, §12.6) : par exemple, le lien complet d'un webhook passe par le navigateur le temps d'un envoi.
 - Aucun autre écart au cahier des charges connu.
 

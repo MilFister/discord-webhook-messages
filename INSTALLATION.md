@@ -90,7 +90,7 @@ Tu as déjà installé la v0.6 ? Pas besoin de tout refaire, et **rien n'est per
 2. **Ne relance pas `install.php`** : cette archive ne le contient pas.
 3. Supprime le ZIP.
 4. Ouvre la page d'accueil (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 1.0.0** en bas de page et les liens légaux.
-5. **Renseigne tes informations légales** : une installation faite en v0.6 n'a pas saisi ton nom d'éditeur ni ton adresse de contact ; les pages légales affichent alors « l'éditeur du site » et pas d'adresse. Dans **phpMyAdmin**, ouvre la table `settings` (colonnes `name`, `value`) et ajoute deux lignes (onglet **Insérer**) : `publisher_name` avec ton nom ou pseudonyme d'éditeur, et `contact_email` avec ton adresse de contact. Recharge ensuite les pages légales pour vérifier.
+5. **Vérifie tes informations légales** : ouvre **Mentions légales** et **Contact** en bas de page ; ton nom et ton adresse (bouton ✉) doivent apparaître. Si l'adresse apparaît en texte (« l'adresse de contact de l'éditeur… ») parce qu'elle contient `?`, `&`, `=` ou `%`, ou si tu veux changer une valeur : dans **phpMyAdmin**, table `settings`, clique sur **Modifier** sur la ligne `contact_email` (ou `publisher_name`) et remplace la valeur par une adresse simple (lettres, chiffres, `.` `_` `+` `-` avant le `@`).
 
 **Ce qui est conservé, et pourquoi**
 - **Ta configuration et ta clé de chiffrement** : l'archive ne contient **ni `config/config.local.php`, ni `install.php`, ni le dossier `storage/`**. Ces fichiers ne sont donc ni remplacés ni effacés (les fichiers de `storage/` et de `public/uploads/` ne sont jamais touchés).

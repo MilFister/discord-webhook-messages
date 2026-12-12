@@ -44,6 +44,10 @@ Dans cPanel, **« Gestionnaire de fichiers »** :
 
 Dans cPanel, **« Statut du certificat SSL/TLS »** : choisis ton sous-domaine, clique sur **« Exécuter AutoSSL »** (Let's Encrypt), attends 1 à 2 minutes, puis vérifie que `https://test.ton-domaine.fr/` s'ouvre avec le cadenas.
 
+Ensuite, dans cPanel, **« Domaines »** : active **« Forcer la redirection HTTPS »** pour ton sous-domaine. Vérifie que `http://test.ton-domaine.fr/` (sans « s ») te renvoie bien vers `https://`. Sans cela, quelqu'un qui tape l'adresse en `http://` enverrait son mot de passe en clair. Si l'option n'existe pas dans ton cPanel, retire le `#` des trois lignes « Redirection HTTP → HTTPS » au début de `public/.htaccess` (à refaire après chaque archive « mise à jour », qui remplace ce fichier).
+
+> **Site de test** : tu peux le protéger par un mot de passe (cPanel → **« Confidentialité des répertoires »**) pour que personne d'autre ne le voie. L'auto-test de l'étape 4 affiche alors des points orange, non bloquants : c'est normal.
+
 ## 5. Lancer l'installation
 
 1. Ouvre **`https://test.ton-domaine.fr/install.php`**.

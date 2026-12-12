@@ -429,6 +429,17 @@ describe('écran de modification', () => {
     w.unmount()
   })
 
+  it('en mise en page large, un enregistrement bloqué donne le focus à la raison de la colonne d’aperçu', async () => {
+    const { w } = await ouvrir()
+    await w.find('#suivi-texte').setValue('x'.repeat(2001))
+    await bouton(w, 'Enregistrer la modification').trigger('click')
+    await flushPromises()
+    expect(w.find('#why-suivi').text()).not.toBe('')
+    expect(document.activeElement).toBe(w.find('#why-suivi').element)
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('nom et avatar ne sont pas modifiables', async () => {
     const { w } = await ouvrir()
     const nom = w.find('#suivi-nom-affiche')

@@ -103,7 +103,7 @@ const erreurRepli = ref('')
 
 function enregistrer() {
   if (occupe.value) return
-  if (raison.value) return document.getElementById('why-suivi-bar')?.focus()
+  if (raison.value) return document.getElementById(large.value ? 'why-suivi' : 'why-suivi-bar')?.focus()
   demanderEnregistrement()
 }
 async function recharger() {
@@ -351,7 +351,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
         <div class="sendbox">
           <Compteurs :limites="compteurs" variante="box" />
           <button type="button" class="btn pri full" :aria-disabled="raison || occupe ? 'true' : 'false'" :aria-describedby="raison ? 'why-suivi' : undefined" @click="enregistrer">Enregistrer la modification</button>
-          <div id="why-suivi" role="status" aria-live="polite" aria-atomic="true"><p v-if="raison" class="why">{{ raison }}</p></div>
+          <div id="why-suivi" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"><p v-if="raison" class="why">{{ raison }}</p></div>
         </div>
       </aside>
     </template>

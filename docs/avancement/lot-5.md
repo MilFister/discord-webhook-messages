@@ -31,10 +31,10 @@
 
 ### Empreintes des archives (SHA-256)
 
-- Installation complète : `discord-webhook-messages-v0.5.0.zip` (197300 octets)
-  - `2fa52314fceabbf546a3629c1f773ae521a4c931f4611fce5c43347b59851d3b`
-- Mise à jour depuis la v0.4 : `discord-webhook-messages-v0.5.0-mise-a-jour.zip` (196418 octets)
-  - `569498f831d079756e1e5fb02834f6ecbd1f36a3a47288b4ed36de2996f715ee`
+- Installation complète : `discord-webhook-messages-v0.5.0.zip` (197435 octets)
+  - `b85794fae45c278a2df738db2c2a5acd0f8aa97ae61e7434de28bf3b7402dc56`
+- Mise à jour depuis la v0.4 : `discord-webhook-messages-v0.5.0-mise-a-jour.zip` (196553 octets)
+  - `02e45c8a0f3d9cc416d465ec2b4fbbefc365a82a7ea7b8ed71311bd9ae953029`
 
 Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 
@@ -75,9 +75,9 @@ MilForge t'envoie ces fichiers :
 
 - Installation complète : `discord-webhook-messages-v0.5.0.zip`
   - empreinte : `discord-webhook-messages-v0.5.0.zip.sha256`
-  - `2fa52314fceabbf546a3629c1f773ae521a4c931f4611fce5c43347b59851d3b`
+  - `b85794fae45c278a2df738db2c2a5acd0f8aa97ae61e7434de28bf3b7402dc56`
 - Mise à jour depuis la v0.4 : `discord-webhook-messages-v0.5.0-mise-a-jour.zip`
   - empreinte : `discord-webhook-messages-v0.5.0-mise-a-jour.zip.sha256`
-  - `569498f831d079756e1e5fb02834f6ecbd1f36a3a47288b4ed36de2996f715ee`
+  - `02e45c8a0f3d9cc416d465ec2b4fbbefc365a82a7ea7b8ed71311bd9ae953029`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.4 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

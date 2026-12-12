@@ -1675,7 +1675,11 @@ WHERE t.user_id = :u
 ORDER BY t.name, t.id
 ```
 
-`suivi-lien` utilise la même jointure (`INNER JOIN`, plus `AND t.id = :i`) et lit `w.url_ciphertext`, `w.url_nonce`. Une ligne présente mais sans webhook donne `409 tracked_webhook_missing`.
+`suivi-lien` (`revealRow`) utilise la même jointure (`LEFT JOIN webhooks w ON w.id = t.webhook_id AND w.user_id = t.user_id`, plus `AND t.id = :i`) et lit `w.url_ciphertext`, `w.url_nonce`. Le `LEFT JOIN` est indispensable : un `INNER JOIN` ne renverrait rien pour un suivi dont le webhook a été supprimé, qu'on ne pourrait plus distinguer d'un suivi absent. Ainsi :
+
+- aucune ligne (suivi inexistant ou d'un autre compte) → `404 not_found` ;
+- une ligne dont `url_ciphertext` et `url_nonce` sont `NULL` (webhook supprimé, `webhook_id` remis à `NULL` par la cascade) → `409 tracked_webhook_missing`, renvoyé avant tout accès à la clé de chiffrement ;
+- sinon, le lien est déchiffré.
 
 #### 18.3.5 Export
 

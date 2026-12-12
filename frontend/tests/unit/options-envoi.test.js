@@ -54,6 +54,19 @@ describe('masquerApercusLiens', () => {
     expect(masquerApercusLiens('[le site](https://a.fr/x)')).toBe('[le site](<https://a.fr/x>)')
     expect(masquerApercusLiens('[https://a.fr](https://a.fr)')).toBe('[https://a.fr](<https://a.fr>)')
   })
+  it('parenthèses dans l’adresse', () => {
+    expect(masquerApercusLiens('voir https://fr.wikipedia.org/wiki/Paris_(France) ici')).toBe('voir <https://fr.wikipedia.org/wiki/Paris_(France)> ici')
+    expect(masquerApercusLiens('voir https://fr.wikipedia.org/wiki/Paris_(France).')).toBe('voir <https://fr.wikipedia.org/wiki/Paris_(France)>.')
+    expect(masquerApercusLiens('(voir https://x.fr)')).toBe('(voir <https://x.fr>)')
+    expect(masquerApercusLiens('(voir https://x.fr/a_(b))')).toBe('(voir <https://x.fr/a_(b)>)')
+    expect(masquerApercusLiens('[plan](https://fr.wikipedia.org/wiki/X_(Y))')).toBe('[plan](<https://fr.wikipedia.org/wiki/X_(Y)>)')
+  })
+  it('marqueurs de mise en forme', () => {
+    expect(masquerApercusLiens('https://x.fr/*a*')).toBe('<https://x.fr/*a*>')
+    expect(masquerApercusLiens('**https://x.fr**')).toBe('**<https://x.fr>**')
+    expect(masquerApercusLiens('||https://x.fr||')).toBe('||<https://x.fr>||')
+    expect(masquerApercusLiens('_https://x.fr_')).toBe('_<https://x.fr>_')
+  })
   it('déjà entre chevrons : inchangé', () => {
     const t = 'Voir <https://a.fr> et [x](<https://b.fr>)'
     expect(masquerApercusLiens(t)).toBe(t)

@@ -9,15 +9,40 @@
 // Bloc de code : ``` … ``` (jusqu'à la fin du texte s'il n'est pas refermé), ou code en ligne : une suite de ` refermée par la même suite.
 const RE_CODE = /```[\s\S]*?(?:```|$)|(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g
 // 1 : lien déjà entre chevrons ; 2-4 : lien masqué ; 5 : lien brut.
-const RE_LIEN = /(<https?:\/\/[^\s>]*>)|(\[[^\]\n]*\]\()(https?:\/\/[^\s)]+)(\))|(https?:\/\/[^\s<>]+)/gi
-const FIN_PONCTUATION = /[.,;:!?)\]'"*_~|]+$/
+const RE_LIEN = /(<https?:\/\/[^\s>]*>)|(\[[^\]\n]*\]\()(https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)(\))|(https?:\/\/[^\s<>]+)/gi
+const PONCTUATION = '.,;:!?\'"'
+const MARQUEURS = '*_~|'
+
+const compter = (t, c) => t.split(c).length - 1
+
+/** Longueur de la fin d'un lien brut à laisser hors des chevrons (ponctuation, marqueurs, « ) » qui ne ferme rien). */
+function longueurFin(brut) {
+  let fin = brut.length
+  while (fin > 0) {
+    const c = brut[fin - 1]
+    const coeur = brut.slice(0, fin)
+    if (PONCTUATION.includes(c) || c === ']') fin--
+    else if (c === ')') {
+      if (compter(coeur, ')') > compter(coeur, '(')) fin--
+      else break
+    } else if (MARQUEURS.includes(c)) {
+      let debut = fin
+      while (debut > 0 && brut[debut - 1] === c) debut--
+      // marqueur isolé : il ferme une mise en forme sauf s'il referme un marqueur ouvert dans l'adresse
+      if (fin - debut === 1 && compter(brut.slice(0, debut), c) % 2 === 1) break
+      fin = debut
+    } else break
+  }
+  return brut.length - fin
+}
 
 function chevronnerHorsCode(texte) {
   return texte.replace(RE_LIEN, (tout, deja, debut, url, fin, brut) => {
     if (deja) return tout
     if (url) return `${debut}<${url}>${fin}`
-    const fin2 = (brut.match(FIN_PONCTUATION) || [''])[0]
-    const coeur = brut.slice(0, brut.length - fin2.length)
+    const n = longueurFin(brut)
+    const fin2 = brut.slice(brut.length - n)
+    const coeur = brut.slice(0, brut.length - n)
     return coeur ? `<${coeur}>${fin2}` : tout
   })
 }

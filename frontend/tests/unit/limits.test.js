@@ -18,3 +18,14 @@ describe('comptage des caractères', () => {
     expect(LIMITES.embedsTotal).toBe(6000)
   })
 })
+
+describe('limites des embeds', () => {
+  it('expose les limites d’embed (dont l’adresse) au même endroit', () => {
+    expect(LIMITES.embeds).toBe(10)
+    expect(LIMITES.embedChamps).toBe(25)
+    expect(LIMITES.embedTitre).toBe(256)
+    expect(LIMITES.embedDescription).toBe(4096)
+    expect(LIMITES.champValeur).toBe(1024)
+    expect(LIMITES.adresse).toBe(2048)
+  })
+})

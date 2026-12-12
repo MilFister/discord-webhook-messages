@@ -210,7 +210,7 @@ describe('compteurs', () => {
     await monter()
     for (const zone of ['.bar', '.sendbox']) {
       const libelles = w.findAll(`${zone} .lim .r > span:first-child`).map((e) => e.text())
-      expect(libelles).toEqual(['Texte', 'Nom'])
+      expect(libelles).toEqual(['Texte', 'Nom', 'Embeds', 'Total embeds'])
     }
     expect(sansInsecable(w.find('.bar .lim .cnt').text())).toBe('0 / 2 000')
     await w.find('#texte').setValue('a'.repeat(2001))
@@ -230,7 +230,7 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     await monter()
     await saisirLien(LIEN)
     await verifier()
-    expect(w.find('.bar .why').text()).toBe('Écrivez un texte : Discord refuse un message vide.')
+    expect(w.find('.bar .why').text()).toBe('Écrivez un texte ou ajoutez un embed : Discord refuse un message vide.')
     await w.find('.bar button.pri').trigger('click')
     expect(route.value).toBe('editeur') // indisponible : rien ne se passe
     await w.find('#texte').setValue('Bonjour')

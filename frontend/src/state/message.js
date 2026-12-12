@@ -6,12 +6,13 @@
  * listés dans CHAMPS_BROUILLON peuvent être enregistrés.
  */
 import { reactive } from 'vue'
+import { embedSansSaisie, embedsEnregistrables, nettoyerEmbeds } from '../discord/embeds.js'
 
 /** Les seuls champs qui peuvent quitter la mémoire (brouillon sur l'appareil). Jamais webhookUrl. */
-export const CHAMPS_BROUILLON = Object.freeze(['content', 'username', 'avatar_url'])
+export const CHAMPS_BROUILLON = Object.freeze(['content', 'username', 'avatar_url', 'embeds'])
 
 function vide() {
-  return { content: '', username: '', avatar_url: '', webhookUrl: '' }
+  return { content: '', username: '', avatar_url: '', embeds: [], webhookUrl: '' }
 }
 
 export const message = reactive(vide())
@@ -20,19 +21,27 @@ export const message = reactive(vide())
 export function donneesBrouillon(etat = message) {
   const out = {}
   for (const k of CHAMPS_BROUILLON) out[k] = etat[k]
+  out.embeds = embedsEnregistrables(etat.embeds)
   return out
 }
 
-/** Vrai si rien n'est à perdre : aucun texte, nom ni avatar (le lien du webhook ne compte pas). */
+/**
+ * Vrai si rien n'est à perdre : aucun texte, nom, avatar ni embed saisi (le lien du webhook ne compte pas).
+ * Un embed ajouté mais resté vierge (seule sa couleur par défaut) ne compte pas.
+ */
 export function estVide(etat = message) {
-  return CHAMPS_BROUILLON.every((k) => String(etat[k] ?? '').trim() === '')
+  return (
+    CHAMPS_BROUILLON.filter((k) => k !== 'embeds').every((k) => String(etat[k] ?? '').trim() === '') &&
+    (etat.embeds ?? []).every(embedSansSaisie)
+  )
 }
 
 /** Remplit le message depuis un brouillon (champs connus et textuels seulement). */
 export function appliquer(donnees, etat = message) {
   for (const k of CHAMPS_BROUILLON) {
-    if (typeof donnees[k] === 'string') etat[k] = donnees[k]
+    if (k !== 'embeds' && typeof donnees[k] === 'string') etat[k] = donnees[k]
   }
+  etat.embeds = nettoyerEmbeds(donnees.embeds)
 }
 
 /** Repart d'un message vide, lien du webhook compris. */

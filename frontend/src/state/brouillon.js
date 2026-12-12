@@ -1,17 +1,19 @@
 /*
  * Brouillon sur l'appareil : sauvegarde automatique du message dans localStorage.
  *
- * Clé « dwm.brouillon », JSON versionné : { v: 1, content, username, avatar_url }.
+ * Clé « dwm.brouillon », JSON versionné : { v: 2, content, username, avatar_url, embeds }.
+ * Un brouillon v1 (v0.2 : sans embeds) est relu et migré : rien n'est perdu.
  * SÉCURITÉ : le lien du webhook (jeton secret) n'est JAMAIS enregistré ici : seuls les champs de
  * CHAMPS_BROUILLON passent (voir message.js).
  * Un brouillon illisible ou d'une version inconnue est ignoré sans erreur. Si localStorage est
  * indisponible (navigation privée…), l'éditeur marche quand même : on le signale seulement.
  */
 import { watch } from 'vue'
+import { nettoyerEmbeds } from '../discord/embeds.js'
 import { appliquer, donneesBrouillon, estVide, message } from './message.js'
 
 export const CLE_BROUILLON = 'dwm.brouillon'
-export const VERSION_BROUILLON = 1
+export const VERSION_BROUILLON = 2
 export const DELAI_ECRITURE = 400 // ms
 
 function stockage() {
@@ -36,14 +38,24 @@ export function stockageDisponible() {
   }
 }
 
-/** Lit le brouillon : renvoie les champs, ou null (absent, illisible, version inconnue). */
+/**
+ * Lit le brouillon : renvoie { v: 2, content, username, avatar_url, embeds } nettoyé (types, longueurs,
+ * embeds et champs bornés), ou null (absent, illisible, version inconnue). Un brouillon v1 est migré.
+ */
 export function lireBrouillon() {
   try {
     const brut = stockage()?.getItem(CLE_BROUILLON)
     if (!brut) return null
     const d = JSON.parse(brut)
-    if (!d || typeof d !== 'object' || Array.isArray(d) || d.v !== VERSION_BROUILLON) return null
-    return d
+    if (!d || typeof d !== 'object' || Array.isArray(d) || (d.v !== 1 && d.v !== VERSION_BROUILLON)) return null
+    const t = (v) => (typeof v === 'string' ? v : '')
+    return {
+      v: VERSION_BROUILLON,
+      content: t(d.content),
+      username: t(d.username),
+      avatar_url: t(d.avatar_url),
+      embeds: d.v === 1 ? [] : nettoyerEmbeds(d.embeds),
+    }
   } catch (e) {
     return null
   }

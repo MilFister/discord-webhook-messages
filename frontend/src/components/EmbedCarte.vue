@@ -177,13 +177,17 @@ const noteAnnulation = computed(() => {
         <button
           :id="id('monter')" type="button" class="btn"
           :aria-disabled="index === 0 ? 'true' : 'false'"
+          :aria-describedby="index === 0 ? id('monter-info') : undefined"
           @click="agir(index > 0, 'monter')"
         >↑ Monter</button>
+        <span v-if="index === 0" :id="id('monter-info')" class="vh">Déjà en première position.</span>
         <button
           :id="id('descendre')" type="button" class="btn"
           :aria-disabled="index >= nombre - 1 ? 'true' : 'false'"
+          :aria-describedby="index >= nombre - 1 ? id('descendre-info') : undefined"
           @click="agir(index < nombre - 1, 'descendre')"
         >↓ Descendre</button>
+        <span v-if="index >= nombre - 1" :id="id('descendre-info')" class="vh">Déjà en dernière position.</span>
       </div>
       <p v-if="!peutDupliquer" :id="idLimite" class="hint">
         Limite atteinte : {{ LIMITES.embeds }} embeds au plus par message. Supprimez un embed pour en dupliquer un autre.

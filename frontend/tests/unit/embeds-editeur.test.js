@@ -109,6 +109,23 @@ describe('actions sur les embeds', () => {
     fin()
   })
 
+  it('Monter et Descendre expliquent leur indisponibilité aux bornes (embed)', async () => {
+    monter()
+    await deuxEmbeds()
+    const [a, b] = message.embeds.map((e) => e.id)
+    const bouton = (id) => w.find(`#emb-${id}`)
+    const monterA = bouton(`${a}-monter`)
+    expect(monterA.attributes('aria-describedby')).toBe(`emb-${a}-monter-info`)
+    expect(w.find(`#emb-${a}-monter-info`).text()).toBe('Déjà en première position.')
+    expect(bouton(`${a}-descendre`).attributes('aria-describedby')).toBeUndefined()
+    expect(w.find(`#emb-${a}-descendre-info`).exists()).toBe(false)
+    expect(bouton(`${b}-descendre`).attributes('aria-describedby')).toBe(`emb-${b}-descendre-info`)
+    expect(w.find(`#emb-${b}-descendre-info`).text()).toBe('Déjà en dernière position.')
+    expect(bouton(`${b}-monter`).attributes('aria-describedby')).toBeUndefined()
+    expect(monterA.attributes('disabled')).toBeUndefined()
+    fin()
+  })
+
   it('Dupliquer place la copie juste après, avec de nouveaux identifiants, et la met au focus', async () => {
     monter()
     await deuxEmbeds()
@@ -217,6 +234,27 @@ describe('champs de l’embed', () => {
       '↑ Monter', '↓ Descendre', '⧉ Dupliquer', '✕ Supprimer le champ',
     ])
     expect(f.find('label[for$="-nom"]').text()).toBe('Nom du champ')
+    fin()
+  })
+
+  it('Monter et Descendre expliquent leur indisponibilité aux bornes (champ)', async () => {
+    monter()
+    const e = await avecEmbed()
+    for (const n of ['A', 'B']) {
+      await clic(w.find(`#emb-${e.id}-ajouter-champ`))
+      e.fields[e.fields.length - 1].name = n
+      e.fields[e.fields.length - 1].value = n.toLowerCase()
+    }
+    await flush()
+    const [a, b] = e.fields
+    const p = (c) => `#emb-${e.id}-c-${c.id}`
+    expect(w.find(`${p(a)}-monter`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${a.id}-monter-info`)
+    expect(w.find(`${p(a)}-monter-info`).text()).toBe('Déjà en première position.')
+    expect(w.find(`${p(a)}-descendre`).attributes('aria-describedby')).toBeUndefined()
+    expect(w.find(`${p(a)}-descendre-info`).exists()).toBe(false)
+    expect(w.find(`${p(b)}-descendre`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${b.id}-descendre-info`)
+    expect(w.find(`${p(b)}-descendre-info`).text()).toBe('Déjà en dernière position.')
+    expect(w.find(`${p(b)}-monter`).attributes('aria-describedby')).toBeUndefined()
     fin()
   })
 

@@ -169,6 +169,29 @@ return [
         assertTrue(!str_contains($out, 'hote-secret.exemple'), 'DB_HOST affiché');
         assertTrue(!str_contains($out, 'base_secrete_xyz'), 'DB_NAME affiché');
     },
+    'installeur, base injoignable (critère 23) : message clair, aucun identifiant affiché, pas de plantage' => function (): void {
+        $root = makeTempRoot();
+        mkdir($root . '/src');
+        mkdir($root . '/storage/sessions', 0700);
+        $env = ' putenv("DB_HOST=127.0.0.1"); putenv("DB_PORT=1"); putenv("DB_NAME=nom_secret_xyz"); putenv("DB_USER=util_secret_xyz"); putenv("DB_PASSWORD=mdp_secret_xyz");';
+        $boot = '<?php define("APP_ROOT", ' . var_export(APP_ROOT, true) . '); require APP_ROOT . "/src/bootstrap.php"; ini_set("error_log", "/dev/null");';
+        // Premier accès : le contrôle du verrou ne peut pas lire la base ; l'étape 1 s'affiche quand même.
+        $out = runIsolated($boot . $env . ' $_SERVER["REQUEST_METHOD"] = "GET";'
+            . ' App\Install\Installer::run(' . var_export($root, true) . ', App\Http\SecurityHeaders::newNonce()); echo "\nCODE=" . (int) http_response_code();');
+        assertTrue(str_contains($out, 'Étape 1 sur 6'), 'étape 1 non rendue : ' . substr($out, 0, 200));
+        assertTrue(str_contains($out, 'CODE=0') || str_contains($out, 'CODE=200'), 'code HTTP d’erreur : ' . substr($out, -20)); // 0 : aucun code posé (200)
+        // Étape 2, « Tester la connexion » : message en français, sans aucun des accès.
+        $sid = bin2hex(random_bytes(16));
+        file_put_contents($root . '/storage/sessions/sess_' . $sid, 'csrf|s:4:"abcd";done|i:1;');
+        $out = runIsolated($boot . $env . ' $_SERVER["REQUEST_METHOD"] = "POST"; $_GET["etape"] = "2";'
+            . ' $_COOKIE["dwm_install"] = ' . var_export($sid, true) . '; $_POST = ["csrf" => "abcd", "action" => "test"];'
+            . ' App\Install\Installer::run(' . var_export($root, true) . ', App\Http\SecurityHeaders::newNonce());');
+        assertTrue(str_contains($out, 'Le serveur de base de données ne répond pas'), 'message de base injoignable absent : ' . substr($out, 0, 300));
+        assertTrue(str_contains($out, 'Étape 2 sur 6'), 'l’étape 2 n’est pas réaffichée');
+        foreach (['nom_secret_xyz', 'util_secret_xyz', 'mdp_secret_xyz', 'SQLSTATE', 'Fatal', 'Warning'] as $s) {
+            assertTrue(!str_contains($out, $s), "« $s » apparaît dans la page");
+        }
+    },
     'installeur étape 5 : une adresse de contact qui détournerait le lien mailto: est refusée (revue v1.0)' => function (): void {
         // FILTER_VALIDATE_EMAIL admet « ? », « & », « = » et « % » avant le @ : « mailto:contact?bcc=… »
         // ajouterait un destinataire caché à chaque e-mail écrit depuis les pages légales.

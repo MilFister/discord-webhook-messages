@@ -1,0 +1,1285 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`aperçu : les 10 messages de référence > champs-en-ligne — Champs en ligne, avec et sans miniature > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Deux embeds : A sans miniature (3 par rangée), B avec miniature (2 par rangée).</p>
+      </div>
+      <div class="em" style="--ec: #2563b8;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">A — sans miniature</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Rangée de 3, un champ non en ligne, rangée de 2, puis un champ non en ligne.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp4"><b><span class="tx">Lundi</span></b>
+              <div class="tx">
+                <p>Fermé</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">Mardi</span></b>
+              <div class="tx">
+                <p>9 h – 18 h</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">Mercredi</span></b>
+              <div class="tx">
+                <p>9 h – 18 h</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Note au milieu</span></b>
+              <div class="tx">
+                <p>Ce champ n’est pas en ligne : il prend toute la largeur et coupe la rangée.</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Jeudi</span></b>
+              <div class="tx">
+                <p>9 h – 20 h</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Vendredi</span></b>
+              <div class="tx">
+                <p>9 h – 22 h</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Pour finir</span></b>
+              <div class="tx">
+                <p>Un dernier champ non en ligne.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #1b7f4b;">
+        <div class="top3"><img src="https://placehold.co/160x160.png" alt="Miniature de l’embed" class="th" referrerpolicy="no-referrer" loading="lazy">
+          <!--v-if-->
+          <div class="et nl"><span class="tx">B — avec miniature</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>La miniature est à droite du haut de carte ; les champs en ligne se rangent par 2.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp6"><b><span class="tx">Points</span></b>
+              <div class="tx">
+                <p>1 250</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Rang</span></b>
+              <div class="tx">
+                <p>3e</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Série</span></b>
+              <div class="tx">
+                <p>7 jours</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Détail</span></b>
+              <div class="tx">
+                <p>Champ non en ligne, sous la miniature ou à côté selon sa hauteur.</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Victoires</span></b>
+              <div class="tx">
+                <p>12</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Défaites</span></b>
+              <div class="tx">
+                <p>4</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > champs-en-ligne — Champs en ligne, avec et sans miniature > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Deux embeds : A sans miniature (3 par rangée), B avec miniature (2 par rangée).</p>
+      </div>
+      <div class="em" style="--ec: #2563b8;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">A — sans miniature</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Rangée de 3, un champ non en ligne, rangée de 2, puis un champ non en ligne.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp4"><b><span class="tx">Lundi</span></b>
+              <div class="tx">
+                <p>Fermé</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">Mardi</span></b>
+              <div class="tx">
+                <p>9 h – 18 h</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">Mercredi</span></b>
+              <div class="tx">
+                <p>9 h – 18 h</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Note au milieu</span></b>
+              <div class="tx">
+                <p>Ce champ n’est pas en ligne : il prend toute la largeur et coupe la rangée.</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Jeudi</span></b>
+              <div class="tx">
+                <p>9 h – 20 h</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Vendredi</span></b>
+              <div class="tx">
+                <p>9 h – 22 h</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Pour finir</span></b>
+              <div class="tx">
+                <p>Un dernier champ non en ligne.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #1b7f4b;">
+        <div class="top3"><img src="https://placehold.co/160x160.png" alt="Miniature de l’embed" class="th" referrerpolicy="no-referrer" loading="lazy">
+          <!--v-if-->
+          <div class="et nl"><span class="tx">B — avec miniature</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>La miniature est à droite du haut de carte ; les champs en ligne se rangent par 2.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp6"><b><span class="tx">Points</span></b>
+              <div class="tx">
+                <p>1 250</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Rang</span></b>
+              <div class="tx">
+                <p>3e</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Série</span></b>
+              <div class="tx">
+                <p>7 jours</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Détail</span></b>
+              <div class="tx">
+                <p>Champ non en ligne, sous la miniature ou à côté selon sa hauteur.</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Victoires</span></b>
+              <div class="tx">
+                <p>12</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Défaites</span></b>
+              <div class="tx">
+                <p>4</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > code-et-spoiler — Code et spoiler > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Tapez <code>npm install</code> puis <code>npm test</code>. Avec un accent grave dedans : <code>a\`b</code>.<br>Un bloc sans langage :</p><pre><code>première ligne
+  deuxième ligne, indentée
+**pas de gras ici**</code></pre>
+        <p>Un bloc json :</p><pre><code data-langage="json">{ "salon": "Jeux", "heure": "20:00", "places": 24 }</code></pre>
+        <p>Un bloc js :</p><pre><code data-langage="js">const salut = (nom) =&gt; \`Bonjour \${nom}\`
+console.log(salut("la Forge"))</code></pre>
+        <p>Le jeu surprise est <span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">un secret bien gardé</span>, et la réponse est <span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler"><b>en gras, cachée</b></span>.<br><span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">Un spoiler sur toute la ligne.</span></p>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > code-et-spoiler — Code et spoiler > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Tapez <code>npm install</code> puis <code>npm test</code>. Avec un accent grave dedans : <code>a\`b</code>.<br>Un bloc sans langage :</p><pre><code>première ligne
+  deuxième ligne, indentée
+**pas de gras ici**</code></pre>
+        <p>Un bloc json :</p><pre><code data-langage="json">{ "salon": "Jeux", "heure": "20:00", "places": 24 }</code></pre>
+        <p>Un bloc js :</p><pre><code data-langage="js">const salut = (nom) =&gt; \`Bonjour \${nom}\`
+console.log(salut("la Forge"))</code></pre>
+        <p>Le jeu surprise est <span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">un secret bien gardé</span>, et la réponse est <span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler"><b>en gras, cachée</b></span>.<br><span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">Un spoiler sur toute la ligne.</span></p>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > dix-embeds — Dix embeds (la limite) > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Dix embeds dans un seul message.</p>
+      </div>
+      <div class="em" style="--ec: #c2561a;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea">
+            <!--v-if--><span>Le premier</span>
+          </div>
+          <div class="et nl"><span class="tx">Embed 1 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 1.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #c0392b;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 2 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 2.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #b7791f;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 3 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 3.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #1b7f4b;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 4 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 4.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp6"><b><span class="tx">Champ</span></b>
+              <div class="tx">
+                <p>Valeur</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Autre</span></b>
+              <div class="tx">
+                <p>Valeur</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #2563b8;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 5 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 5.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #7a3fc4;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 6 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 6.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #5a6070;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 7 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 7.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 8 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 8.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #c0392b;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 9 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 9.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #b7791f;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 10 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 10.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <div class="ft"><span class="ftx"><span class="ftt">Le dernier</span><span class="sep" aria-hidden="true">•</span><time datetime="2026-12-18T19:00:00.000Z">Aujourd’hui à 20:00</time></span></div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > dix-embeds — Dix embeds (la limite) > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Dix embeds dans un seul message.</p>
+      </div>
+      <div class="em" style="--ec: #c2561a;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea">
+            <!--v-if--><span>Le premier</span>
+          </div>
+          <div class="et nl"><span class="tx">Embed 1 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 1.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #c0392b;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 2 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 2.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #b7791f;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 3 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 3.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #1b7f4b;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 4 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 4.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp6"><b><span class="tx">Champ</span></b>
+              <div class="tx">
+                <p>Valeur</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Autre</span></b>
+              <div class="tx">
+                <p>Valeur</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #2563b8;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 5 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 5.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #7a3fc4;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 6 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 6.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #5a6070;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 7 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 7.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 8 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 8.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #c0392b;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 9 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 9.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #b7791f;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Embed 10 sur 10</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Contenu court de l’embed 10.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <div class="ft"><span class="ftx"><span class="ftt">Le dernier</span><span class="sep" aria-hidden="true">•</span><time datetime="2026-12-18T19:00:00.000Z">Aujourd’hui à 20:00</time></span></div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > embed-complet — Un embed complet > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>La soirée jeux est confirmée !</p>
+      </div>
+      <div class="em" style="--ec: #c2561a;">
+        <div class="top3"><img src="https://placehold.co/160x160.png" alt="Miniature de l’embed" class="th" referrerpolicy="no-referrer" loading="lazy">
+          <div class="ea"><img src="https://placehold.co/64x64.png" alt="Icône de l’auteur" class="ic" referrerpolicy="no-referrer" loading="lazy"><a href="https://example.com/club" target="_blank" rel="noopener noreferrer nofollow">Club Jeux de la Forge</a></div>
+          <div class="et"><a href="https://example.com/soiree-jeux" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Soirée jeux de décembre</span></a></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Au programme : <b>tournoi de Mario Kart</b>, jeux de société et quiz.</p>
+              <ul>
+                <li>Entrée libre</li>
+                <li>Boissons offertes</li>
+              </ul>
+              <blockquote>
+                <p>Venez en équipe ou en solo.</p>
+              </blockquote>
+              <p>Plan d’accès : <a href="https://example.com/plan" target="_blank" rel="noopener noreferrer nofollow">voir la carte</a></p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp6"><b><span class="tx">Date</span></b>
+              <div class="tx">
+                <p>Vendredi 18 déc.</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Lieu</span></b>
+              <div class="tx">
+                <p>Salon vocal Jeux</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Inscription</span></b>
+              <div class="tx">
+                <p>Répondez avec ✅ sous ce message</p>
+              </div>
+            </div>
+          </div>
+        </div><img src="https://placehold.co/800x300.png" alt="Image de l’embed" class="im" referrerpolicy="no-referrer" loading="lazy">
+        <div class="ft"><span class="ftx"><span class="ftt">Club Jeux</span><span class="sep" aria-hidden="true">•</span><time datetime="2026-12-18T19:00:00.000Z">Aujourd’hui à 20:00</time></span></div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > embed-complet — Un embed complet > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>La soirée jeux est confirmée !</p>
+      </div>
+      <div class="em" style="--ec: #c2561a;">
+        <div class="top3"><img src="https://placehold.co/160x160.png" alt="Miniature de l’embed" class="th" referrerpolicy="no-referrer" loading="lazy">
+          <div class="ea"><img src="https://placehold.co/64x64.png" alt="Icône de l’auteur" class="ic" referrerpolicy="no-referrer" loading="lazy"><a href="https://example.com/club" target="_blank" rel="noopener noreferrer nofollow">Club Jeux de la Forge</a></div>
+          <div class="et"><a href="https://example.com/soiree-jeux" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Soirée jeux de décembre</span></a></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Au programme : <b>tournoi de Mario Kart</b>, jeux de société et quiz.</p>
+              <ul>
+                <li>Entrée libre</li>
+                <li>Boissons offertes</li>
+              </ul>
+              <blockquote>
+                <p>Venez en équipe ou en solo.</p>
+              </blockquote>
+              <p>Plan d’accès : <a href="https://example.com/plan" target="_blank" rel="noopener noreferrer nofollow">voir la carte</a></p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp6"><b><span class="tx">Date</span></b>
+              <div class="tx">
+                <p>Vendredi 18 déc.</p>
+              </div>
+            </div>
+            <div class="sp6"><b><span class="tx">Lieu</span></b>
+              <div class="tx">
+                <p>Salon vocal Jeux</p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Inscription</span></b>
+              <div class="tx">
+                <p>Répondez avec ✅ sous ce message</p>
+              </div>
+            </div>
+          </div>
+        </div><img src="https://placehold.co/800x300.png" alt="Image de l’embed" class="im" referrerpolicy="no-referrer" loading="lazy">
+        <div class="ft"><span class="ftx"><span class="ftt">Club Jeux</span><span class="sep" aria-hidden="true">•</span><time datetime="2026-12-18T19:00:00.000Z">Aujourd’hui à 20:00</time></span></div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > embeds-empiles — Trois embeds empilés, dont un sans couleur > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Trois embeds empilés :</p>
+      </div>
+      <div class="em" style="--ec: #c2561a;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Premier embed, orange</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Une description courte avec du <b>gras</b>.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #2563b8;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Deuxième embed, bleu</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Il porte un champ non en ligne.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="f"><b><span class="tx">Champ</span></b>
+              <div class="tx">
+                <p>Valeur du champ</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et"><a href="https://example.com/sans-couleur" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Troisième embed, sans couleur</span></a></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Pas de propriété color : la barre reste neutre, en clair comme en sombre.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > embeds-empiles — Trois embeds empilés, dont un sans couleur > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Trois embeds empilés :</p>
+      </div>
+      <div class="em" style="--ec: #c2561a;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Premier embed, orange</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Une description courte avec du <b>gras</b>.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #2563b8;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Deuxième embed, bleu</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Il porte un champ non en ligne.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="f"><b><span class="tx">Champ</span></b>
+              <div class="tx">
+                <p>Valeur du champ</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et"><a href="https://example.com/sans-couleur" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Troisième embed, sans couleur</span></a></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Pas de propriété color : la barre reste neutre, en clair comme en sombre.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > embeds-minimaux — Embeds minimaux : description seule, auteur seul, titre seul > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <!--v-if-->
+      <div class="em">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <!--v-if-->
+          <div class="ed">
+            <div class="tx">
+              <p>Un embed minimal : seulement une description.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #c0392b;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea"><img src="https://placehold.co/64x64.png" alt="Icône de l’auteur" class="ic" referrerpolicy="no-referrer" loading="lazy"><a href="https://example.com/bot" target="_blank" rel="noopener noreferrer nofollow">Bot de la Forge</a></div>
+          <!--v-if-->
+          <!--v-if-->
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #5a6070;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Un titre seul, sans lien</span></div>
+          <!--v-if-->
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > embeds-minimaux — Embeds minimaux : description seule, auteur seul, titre seul > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <!--v-if-->
+      <div class="em">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <!--v-if-->
+          <div class="ed">
+            <div class="tx">
+              <p>Un embed minimal : seulement une description.</p>
+            </div>
+          </div>
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #c0392b;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea"><img src="https://placehold.co/64x64.png" alt="Icône de l’auteur" class="ic" referrerpolicy="no-referrer" loading="lazy"><a href="https://example.com/bot" target="_blank" rel="noopener noreferrer nofollow">Bot de la Forge</a></div>
+          <!--v-if-->
+          <!--v-if-->
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div class="em" style="--ec: #5a6070;">
+        <div class="top3">
+          <!--v-if-->
+          <!--v-if-->
+          <div class="et nl"><span class="tx">Un titre seul, sans lien</span></div>
+          <!--v-if-->
+          <!--v-if-->
+        </div>
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > lien-mentions-et-zones — Lien masqué, mentions écrites et mise en forme par zone > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Un <a href="https://example.com/exemple" target="_blank" rel="noopener noreferrer nofollow">lien masqué vers un site d’exemple</a> dans une phrase, et un lien brut : <a href="https://example.org/page" target="_blank" rel="noopener noreferrer nofollow">https://example.org/page</a><br>Un lien masqué en gras : <a href="https://example.org/lire" target="_blank" rel="noopener noreferrer nofollow"><b>à lire</b></a><br>Mentions écrites (elles ne notifient personne) : &lt;@123456789012345678&gt; pour un membre, &lt;@&amp;234567890123456789&gt; pour un rôle, &lt;#345678901234567890&gt; pour un salon, puis @everyone et @here.</p>
+      </div>
+      <div class="em" style="--ec: #7a3fc4;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea">
+            <!--v-if--><span>Auteur **sans mise en forme** [ni lien](https://example.com/auteur)</span>
+          </div>
+          <div class="et"><a href="https://example.com/titre" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Titre avec <i>italique</i>, <u>souligné</u> et <s>barré</s></span></a></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Description : <b>gras</b>, <i>italique</i>, <a href="https://example.com/description" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a>, <code>code</code> et &lt;@123456789012345678&gt;.</p>
+              <div class="h1">Un titre dans la description</div>
+              <ul>
+                <li>une liste</li>
+                <li>de deux éléments</li>
+              </ul>
+              <blockquote>
+                <p>une citation</p>
+              </blockquote><pre><code data-langage="js">const x = 1</code></pre>
+              <p>Un <span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">spoiler</span> pour finir.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="f"><b><span class="tx">Nom avec <b>gras</b> et <i>italique</i></span></b>
+              <div class="tx">
+                <p>Valeur : <b>gras</b>, <a href="https://example.com/valeur" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a> et <code>code</code></p>
+                <ul>
+                  <li>une liste</li>
+                </ul>
+                <blockquote>
+                  <p>une citation</p>
+                </blockquote>
+                <p><span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">spoiler</span></p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Nom avec [un lien masqué](https://example.com/nom)</span></b>
+              <div class="tx">
+                <p>Le lien masqué du nom ci-dessus reste écrit tel quel (à vérifier sur Discord).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <div class="ft"><span class="ftx"><span class="ftt">Pied **brut** [sans lien](https://example.com/pied)</span>
+          <!--v-if-->
+          <!--v-if--></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > lien-mentions-et-zones — Lien masqué, mentions écrites et mise en forme par zone > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Un <a href="https://example.com/exemple" target="_blank" rel="noopener noreferrer nofollow">lien masqué vers un site d’exemple</a> dans une phrase, et un lien brut : <a href="https://example.org/page" target="_blank" rel="noopener noreferrer nofollow">https://example.org/page</a><br>Un lien masqué en gras : <a href="https://example.org/lire" target="_blank" rel="noopener noreferrer nofollow"><b>à lire</b></a><br>Mentions écrites (elles ne notifient personne) : &lt;@123456789012345678&gt; pour un membre, &lt;@&amp;234567890123456789&gt; pour un rôle, &lt;#345678901234567890&gt; pour un salon, puis @everyone et @here.</p>
+      </div>
+      <div class="em" style="--ec: #7a3fc4;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea">
+            <!--v-if--><span>Auteur **sans mise en forme** [ni lien](https://example.com/auteur)</span>
+          </div>
+          <div class="et"><a href="https://example.com/titre" target="_blank" rel="noopener noreferrer nofollow"><span class="tx">Titre avec <i>italique</i>, <u>souligné</u> et <s>barré</s></span></a></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Description : <b>gras</b>, <i>italique</i>, <a href="https://example.com/description" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a>, <code>code</code> et &lt;@123456789012345678&gt;.</p>
+              <div class="h1">Un titre dans la description</div>
+              <ul>
+                <li>une liste</li>
+                <li>de deux éléments</li>
+              </ul>
+              <blockquote>
+                <p>une citation</p>
+              </blockquote><pre><code data-langage="js">const x = 1</code></pre>
+              <p>Un <span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">spoiler</span> pour finir.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="f"><b><span class="tx">Nom avec <b>gras</b> et <i>italique</i></span></b>
+              <div class="tx">
+                <p>Valeur : <b>gras</b>, <a href="https://example.com/valeur" target="_blank" rel="noopener noreferrer nofollow">lien masqué</a> et <code>code</code></p>
+                <ul>
+                  <li>une liste</li>
+                </ul>
+                <blockquote>
+                  <p>une citation</p>
+                </blockquote>
+                <p><span class="spo" role="button" tabindex="0" aria-pressed="false" aria-label="Spoiler masqué : activer pour le révéler">spoiler</span></p>
+              </div>
+            </div>
+            <div class="f"><b><span class="tx">Nom avec [un lien masqué](https://example.com/nom)</span></b>
+              <div class="tx">
+                <p>Le lien masqué du nom ci-dessus reste écrit tel quel (à vérifier sur Discord).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <div class="ft"><span class="ftx"><span class="ftt">Pied **brut** [sans lien](https://example.com/pied)</span>
+          <!--v-if-->
+          <!--v-if--></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > listes-et-citation — Listes et citation > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Le programme de la soirée :</p>
+        <ul>
+          <li>Accueil à 20 h</li>
+          <li>Jeux<ul>
+              <li>Mario Kart</li>
+              <li>Jeux de société</li>
+            </ul>
+          </li>
+          <li>Quiz de fin de soirée</li>
+        </ul>
+        <p>Pour venir :</p>
+        <ol>
+          <li>Arriver</li>
+          <li>Choisir un jeu</li>
+          <li>S’amuser</li>
+        </ol>
+        <p>Et une liste avec des étoiles :</p>
+        <ul>
+          <li>Premier point</li>
+          <li>Second point en <b>gras</b></li>
+        </ul>
+        <blockquote>
+          <p>Une citation sur une seule ligne.</p>
+        </blockquote>
+        <p>Le texte reprend normalement ici.</p>
+        <blockquote>
+          <p>Une citation sur plusieurs lignes,<br>qui continue jusqu’à la fin du message,<br>avec du <b>gras</b> et de l’<i>italique</i> dedans.</p>
+        </blockquote>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > listes-et-citation — Listes et citation > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>Le programme de la soirée :</p>
+        <ul>
+          <li>Accueil à 20 h</li>
+          <li>Jeux<ul>
+              <li>Mario Kart</li>
+              <li>Jeux de société</li>
+            </ul>
+          </li>
+          <li>Quiz de fin de soirée</li>
+        </ul>
+        <p>Pour venir :</p>
+        <ol>
+          <li>Arriver</li>
+          <li>Choisir un jeu</li>
+          <li>S’amuser</li>
+        </ol>
+        <p>Et une liste avec des étoiles :</p>
+        <ul>
+          <li>Premier point</li>
+          <li>Second point en <b>gras</b></li>
+        </ul>
+        <blockquote>
+          <p>Une citation sur une seule ligne.</p>
+        </blockquote>
+        <p>Le texte reprend normalement ici.</p>
+        <blockquote>
+          <p>Une citation sur plusieurs lignes,<br>qui continue jusqu’à la fin du message,<br>avec du <b>gras</b> et de l’<i>italique</i> dedans.</p>
+        </blockquote>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > texte-mis-en-forme — Texte seul mis en forme > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <div class="h1">Grand titre du message</div>
+        <div class="h2">Un sous-titre</div>
+        <div class="h3">Un petit titre</div>
+        <p>Du texte en <b>gras</b>, en <i>italique</i>, en <u>souligné</u> et <s>barré</s>.<br>Les mélanges : <b><i>gras et italique</i></b>, <u><b>souligné et gras</b></u>, <s><i>barré et italique</i></s>, <u><i>souligné et italique</i></u>.<br>Une étoile échappée : *ceci n’est pas en italique*, et un tiret_bas_au_milieu_d’un_mot.</p><small class="sm">Petit texte : une précision discrète, plus petite et plus pâle.</small>
+        <p>Après une ligne vide, un nouveau paragraphe.<br>Et une ligne juste en dessous, sans ligne vide.</p>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > texte-mis-en-forme — Texte seul mis en forme > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <div class="h1">Grand titre du message</div>
+        <div class="h2">Un sous-titre</div>
+        <div class="h3">Un petit titre</div>
+        <p>Du texte en <b>gras</b>, en <i>italique</i>, en <u>souligné</u> et <s>barré</s>.<br>Les mélanges : <b><i>gras et italique</i></b>, <u><b>souligné et gras</b></u>, <s><i>barré et italique</i></s>, <u><i>souligné et italique</i></u>.<br>Une étoile échappée : *ceci n’est pas en italique*, et un tiret_bas_au_milieu_d’un_mot.</p><small class="sm">Petit texte : une précision discrète, plus petite et plus pâle.</small>
+        <p>Après une ligne vide, un nouveau paragraphe.<br>Et une ligne juste en dessous, sans ligne vide.</p>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > textes-longs-et-emojis — Textes longs et émojis > dark : instantané 1`] = `
+"<div class="dc" data-d-theme="dark" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>🎲 Soirée jeux 🔥 ce vendredi ! ✅ 🇫🇷 ❤️ 👨‍👩‍👧‍👦 🧑‍🍳 👍🏽<br>Une longue ligne sans retour forcé : Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.<br><br>Après une ligne vide.<br>Mot très long : anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement<br>Adresse très longue : <a href="https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin" target="_blank" rel="noopener noreferrer nofollow">https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin</a></p>
+      </div>
+      <div class="em" style="--ec: #b7791f;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea">
+            <!--v-if--><span>🧑‍🍳 Atelier cuisine très très très très très très très très très très long</span>
+          </div>
+          <div class="et nl"><span class="tx">🛠️ Un titre assez long pour passer à la ligne dans la carte, avec un mot interminable : anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Une description sur plusieurs lignes avec des émojis 🎉✨🚀.<br>Deuxième ligne.<br><br>Un mot de 100 caractères : anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement<br>Une adresse de 183 caractères : <a href="https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin" target="_blank" rel="noopener noreferrer nofollow">https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin</a><br>Et une longue phrase : Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, ut enim ad minim veniam, quis nostrud exercitation.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp4"><b><span class="tx">📅 Date</span></b>
+              <div class="tx">
+                <p>Vendredi</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">📍 Lieu</span></b>
+              <div class="tx">
+                <p>anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">👥 Places</span></b>
+              <div class="tx">
+                <p>24</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <div class="ft"><span class="ftx"><span class="ftt">Un pied de page long, avec un émoji 🌟 et beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup de texte</span>
+          <!--v-if-->
+          <!--v-if--></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;
+
+exports[`aperçu : les 10 messages de référence > textes-longs-et-emojis — Textes longs et émojis > light : instantané 1`] = `
+"<div class="dc" data-d-theme="light" role="group" aria-label="Aperçu du message">
+  <div class="msg">
+    <div class="av" aria-hidden="true">W</div>
+    <div class="mb">
+      <div class="who"><b>Webhook</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 13:00</span></div>
+      <div class="tx">
+        <p>🎲 Soirée jeux 🔥 ce vendredi ! ✅ 🇫🇷 ❤️ 👨‍👩‍👧‍👦 🧑‍🍳 👍🏽<br>Une longue ligne sans retour forcé : Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.<br><br>Après une ligne vide.<br>Mot très long : anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement<br>Adresse très longue : <a href="https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin" target="_blank" rel="noopener noreferrer nofollow">https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin</a></p>
+      </div>
+      <div class="em" style="--ec: #b7791f;">
+        <div class="top3">
+          <!--v-if-->
+          <div class="ea">
+            <!--v-if--><span>🧑‍🍳 Atelier cuisine très très très très très très très très très très long</span>
+          </div>
+          <div class="et nl"><span class="tx">🛠️ Un titre assez long pour passer à la ligne dans la carte, avec un mot interminable : anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement</span></div>
+          <div class="ed">
+            <div class="tx">
+              <p>Une description sur plusieurs lignes avec des émojis 🎉✨🚀.<br>Deuxième ligne.<br><br>Un mot de 100 caractères : anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement<br>Une adresse de 183 caractères : <a href="https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin" target="_blank" rel="noopener noreferrer nofollow">https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin</a><br>Et une longue phrase : Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, ut enim ad minim veniam, quis nostrud exercitation.</p>
+            </div>
+          </div>
+          <div class="fl">
+            <div class="sp4"><b><span class="tx">📅 Date</span></b>
+              <div class="tx">
+                <p>Vendredi</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">📍 Lieu</span></b>
+              <div class="tx">
+                <p>anticonstitutionnellementanticonstitutionnellementanticonstitutionnellementanticonstitutionnellement</p>
+              </div>
+            </div>
+            <div class="sp4"><b><span class="tx">👥 Places</span></b>
+              <div class="tx">
+                <p>24</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--v-if-->
+        <div class="ft"><span class="ftx"><span class="ftt">Un pied de page long, avec un émoji 🌟 et beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup beaucoup de texte</span>
+          <!--v-if-->
+          <!--v-if--></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>"
+`;

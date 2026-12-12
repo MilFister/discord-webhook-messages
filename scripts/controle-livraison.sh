@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Contrôle final de livraison : les chiffres du point d'avancement correspondent-ils aux archives ?
 # À lancer en DERNIER, après construire-archive.sh et la mise à jour du document.
-# Vérifie : empreintes (document = fichiers .sha256 = archives réelles), fichiers compilés
+# Vérifie : chaque fichier livré (extraction des ZIP, somme de contrôle contre le commit HEAD, selon
+# scripts/fichiers-livres.txt : changé, manquant ou en trop = échec), empreintes (document = fichiers .sha256 = archives réelles), fichiers compilés
 # (ceux de public/assets/ sont dans les deux ZIP), nombre de tests (document = résultat réel),
 # dépôt propre (aucun changement non enregistré).
 # Usage : bash scripts/controle-livraison.sh docs/avancement/lot-N.md
 set -uo pipefail
 RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RACINE"
+# shellcheck source=scripts/lib-livraison.sh
+. scripts/lib-livraison.sh
 DOC="${1:-}"
 [ -f "$DOC" ] || { echo "Usage : bash scripts/controle-livraison.sh docs/avancement/lot-N.md" >&2; exit 2; }
 
@@ -23,6 +26,38 @@ bash scripts/verifier-assets.sh && ok "public/assets/ complet dans les deux arch
 
 echo "==> Dépôt"
 [ -z "$(git status --porcelain)" ] && ok "aucun changement non enregistré" || ko "changements non enregistrés (git status)"
+
+echo "==> Contenu des archives comparé au dépôt (HEAD), fichier par fichier"
+TMPC="$(mktemp -d)"; trap 'rm -rf "$TMPC"' EXIT
+comparer() { # $1 = zip, $2 = complet|maj
+    local zip="$1" type="$2" dossier f attendu reel n=0 mauvais=0
+    [ -f "$zip" ] || { ko "$zip manque"; return; }
+    dossier="$TMPC/$type"; mkdir -p "$dossier"
+    unzip -q "$zip" -d "$dossier" || { ko "$(basename "$zip") : extraction impossible"; return; }
+    declare -A attendus=() reels=()
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        attendus["$f"]="$(git cat-file blob "HEAD:$f" | sha256sum | cut -d' ' -f1)"
+    done < <(fichiers_attendus "$type")
+    while IFS= read -r -d '' f; do
+        f="${f#"$dossier/"}"
+        case "$f" in vendor/*) continue ;; esac   # vendor/ vient de composer, pas de git
+        reels["$f"]="$(sha256sum "$dossier/$f" | cut -d' ' -f1)"
+    done < <(find "$dossier" -type f -print0)
+    [ -f "$dossier/vendor/autoload.php" ] || { ko "$(basename "$zip") : vendor/autoload.php manque"; mauvais=1; }
+    for f in "${!attendus[@]}"; do
+        n=$((n + 1))
+        if [ -z "${reels[$f]:-}" ]; then ko "$(basename "$zip") : fichier MANQUANT : $f"; mauvais=1
+        elif [ "${reels[$f]}" != "${attendus[$f]}" ]; then ko "$(basename "$zip") : fichier CHANGÉ (≠ dépôt) : $f"; mauvais=1; fi
+    done
+    for f in "${!reels[@]}"; do
+        [ -n "${attendus[$f]:-}" ] || { ko "$(basename "$zip") : fichier EN TROP : $f"; mauvais=1; }
+    done
+    [ "$mauvais" = 0 ] && ok "$(basename "$zip") : les $n fichiers livrés sont identiques au dépôt, aucun manquant, aucun en trop (vendor/ exclu)"
+    unset attendus reels
+}
+comparer "dist/$NOM.zip" complet
+comparer "dist/$NOM-mise-a-jour.zip" maj
 
 echo "==> Archives et empreintes"
 for zip in "dist/$NOM.zip" "dist/$NOM-mise-a-jour.zip"; do

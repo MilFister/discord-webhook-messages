@@ -16,7 +16,7 @@
 #   Pour un correctif de revue (frontend/src/, src/, tests, public/) laissé NON enregistré dans le dossier
 #   de travail. Même enchaînement (compilation, tests, archives, chiffres), puis UN SEUL commit qui contient
 #   le correctif, public/ recompilé et les chiffres. C'est le seul chemin autorisé pour modifier
-#   frontend/src/ ou src/ : .githooks/pre-commit refuse tout autre commit qui les touche.
+#   frontend/src/, src/ et tout fichier livré (scripts/fichiers-livres.txt, INSTALLATION.md compris) : .githooks/pre-commit refuse tout autre commit qui les touche.
 set -euo pipefail
 
 RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

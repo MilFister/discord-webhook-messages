@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Barrière avant commit : refuse un commit qui touche frontend/src/ ou src/ si public/ n'est pas
+# Barrière avant commit : refuse un commit qui touche le code ou un fichier LIVRÉ (liste unique :
+# scripts/fichiers-livres.txt, INSTALLATION.md compris ; plus frontend/src/) hors de « livrer.sh --corriger »,
+# et, s'il touche le code, si public/ n'est pas
 # recompilé. On compile l'interface dans un dossier temporaire et on compare, fichier par fichier,
 # avec ce qui est ENREGISTRÉ (index git) dans public/ : index.html, theme-init.js et assets/.
 # Installation : bash scripts/installer-hooks.sh   (contournement d'urgence : git commit --no-verify)
@@ -7,15 +9,21 @@ set -uo pipefail
 RACINE="$(git rev-parse --show-toplevel)"
 cd "$RACINE"
 
-touche="$(git diff --cached --name-only --diff-filter=ACDMRT | grep -E '^(frontend/src/|src/)' || true)"
+# shellcheck source=scripts/lib-livraison.sh
+. scripts/lib-livraison.sh
+touche=""
+while IFS= read -r f; do
+    if [[ "$f" == frontend/src/* ]] || est_livre "$f"; then touche+="$f"$'\n'; fi
+done < <(git diff --cached --name-only --diff-filter=ACDMRT)
+touche="${touche%$'\n'}"
 [ -z "$touche" ] && exit 0
 
 # Gel du code : seul « bash scripts/livrer.sh --corriger … » (qui compile, teste, reconstruit les archives et
-# fait UN commit) peut modifier frontend/src/ ou src/. Il pose LIVRER_CORRIGER=1 pour son unique commit.
+# fait UN commit) peut modifier le code ou un fichier livré (frontend/src/, src/, public/, INSTALLATION.md… : scripts/fichiers-livres.txt). Il pose LIVRER_CORRIGER=1 pour son unique commit.
 if [ "${LIVRER_CORRIGER:-}" != "1" ]; then
     {
         echo
-        echo "COMMIT REFUSÉ : ce commit modifie le code (frontend/src/ ou src/) en dehors de « livrer.sh --corriger »."
+        echo "COMMIT REFUSÉ : ce commit modifie le code ou un fichier livré (scripts/fichiers-livres.txt, frontend/src/) en dehors de « livrer.sh --corriger »."
         echo
         echo "$touche" | sed 's/^/  - /'
         echo
@@ -33,7 +41,7 @@ fi
 refus() {
     {
         echo
-        echo "COMMIT REFUSÉ : tu modifies le code (frontend/src/ ou src/) mais public/ n'est pas à jour."
+        echo "COMMIT REFUSÉ : tu modifies le code (frontend/src/ ou un fichier livré) mais public/ n'est pas à jour."
         echo
         echo "$1"
         echo

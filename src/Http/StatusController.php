@@ -14,8 +14,11 @@ use PDOException;
 /** GET api/?route=etat : décrit l'état du site, n'échoue jamais (toujours 200). */
 final class StatusController
 {
-    public function __construct(private readonly Config $config)
+    private readonly Config $config;
+
+    public function __construct(Context $context)
     {
+        $this->config = $context->config;
     }
 
     public function show(): JsonResponse

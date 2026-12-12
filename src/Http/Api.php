@@ -5,15 +5,27 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Config;
+use App\Security\Csrf;
 
-/** Routeur minimal de l'API : api/?route=nom (ou PATH_INFO), sans réécriture d'URL. */
+/**
+ * Routeur minimal de l'API : api/?route=nom (ou PATH_INFO), sans réécriture d'URL.
+ * Chaque route déclare son contrôleur, son action et son garde (docs/architecture.md, § 17.9.2).
+ */
 final class Api
 {
-    /** @return array<string, array<string, callable(Config): JsonResponse>> route → méthode → gestionnaire */
+    /** @return array<string, array<string, array{class-string, string, Guard}>> route → méthode → [contrôleur, action, garde] */
     private static function routes(): array
     {
         return [
-            'etat' => ['GET' => static fn (Config $c): JsonResponse => (new StatusController($c))->show()],
+            'etat' => ['GET' => [StatusController::class, 'show', Guard::PUBLIC]],
+            'moi' => ['GET' => [AccountController::class, 'me', Guard::DATABASE_SOFT]],
+            'compte-inscription' => ['POST' => [AccountController::class, 'register', Guard::ANONYMOUS_WRITE]],
+            'compte-connexion' => ['POST' => [AccountController::class, 'login', Guard::ANONYMOUS_WRITE]],
+            'compte-deconnexion' => ['POST' => [AccountController::class, 'logout', Guard::OPTIONAL_USER_WRITE]],
+            'compte-mot-de-passe' => ['POST' => [AccountController::class, 'changePassword', Guard::USER]],
+            'compte-theme' => ['POST' => [AccountController::class, 'theme', Guard::USER]],
+            'compte-export' => ['POST' => [ExportController::class, 'export', Guard::USER]],
+            'compte-suppression' => ['POST' => [AccountController::class, 'delete', Guard::USER]],
         ];
     }
 
@@ -26,14 +38,15 @@ final class Api
                 $route = trim((string) ($_SERVER['PATH_INFO'] ?? ''), '/');
             }
             $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-            self::dispatch($method, $route, Config::load(APP_ROOT))->send();
+            $head = $method === 'HEAD';
+            self::dispatch($head ? 'GET' : $method, $route, Config::load(APP_ROOT))->send(!$head);
         } catch (\Throwable $e) {
             error_log('Erreur API : ' . get_class($e) . ' dans ' . basename($e->getFile()) . ':' . $e->getLine());
             self::internalError()->send();
         }
     }
 
-    public static function dispatch(string $method, string $route, Config $config): JsonResponse
+    public static function dispatch(string $method, string $route, Config $config, ?Context $context = null): JsonResponse
     {
         $routes = self::routes();
         if (preg_match('/^[a-z0-9-]{1,40}$/', $route) !== 1 || !isset($routes[$route])) {
@@ -47,13 +60,64 @@ final class Api
                 ['Allow' => implode(', ', array_keys($routes[$route]))],
             );
         }
+        [$class, $action, $guard] = $routes[$route][$method];
         try {
-            return $routes[$route][$method]($config);
+            $context ??= Context::fromGlobals($config);
+            self::applyGuard($guard, $method, $context);
+
+            return (new $class($context))->$action();
+        } catch (ApiError $e) {
+            return $e->toResponse();
         } catch (\Throwable $e) {
             // Seuls la classe et la position sont journalisées : le message pourrait contenir un secret.
             error_log('Erreur API : ' . get_class($e) . ' dans ' . basename($e->getFile()) . ':' . $e->getLine());
 
             return self::internalError();
+        }
+    }
+
+    /** @throws ApiError */
+    private static function applyGuard(Guard $guard, string $method, Context $context): void
+    {
+        if ($guard === Guard::PUBLIC) {
+            return;
+        }
+        $isWrite = $method === 'POST';
+        if ($isWrite) {
+            if (!$context->request->isJsonContentType()) {
+                throw ApiError::of('unsupported_media_type');
+            }
+            if (!Csrf::originAllowed($context->request->server())) {
+                throw ApiError::of('csrf_failed');
+            }
+        }
+
+        if ($guard === Guard::DATABASE_SOFT) {
+            try {
+                $context->services();
+            } catch (ApiError $e) {
+                $context->setUnavailable($e); // « moi » répond 200 « comptes indisponibles »
+            }
+
+            return;
+        }
+        $context->services();
+
+        if ($guard === Guard::OPTIONAL_USER_WRITE) {
+            $auth = $context->authenticator();
+            if ($auth->hasSession() && !$auth->csrfValid($context->request->header('x-csrf-token'))) {
+                throw ApiError::of('csrf_failed');
+            }
+        } elseif ($guard === Guard::USER) {
+            $auth = $context->authenticator();
+            $user = $auth->currentUser() ?? throw ApiError::of('not_authenticated');
+            $context->setUser($user);
+            if ($isWrite && !$auth->csrfValid($context->request->header('x-csrf-token'))) {
+                throw ApiError::of('csrf_failed');
+            }
+            if (!$isWrite) {
+                $context->session()->close(); // lecture : libère le verrou de fichier de session (§ 17.2)
+            }
         }
     }
 

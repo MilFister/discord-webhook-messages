@@ -21,7 +21,7 @@ return [
     },
     'schema.sql réel : idempotent et crée settings' => function (): void {
         $sql = (string) file_get_contents(APP_ROOT . '/database/schema.sql');
-        assertSame(1, SchemaMigrator::version($sql));
+        assertSame(2, SchemaMigrator::version($sql));
         $parts = SchemaMigrator::split($sql);
         assertTrue(count($parts) >= 1);
         foreach ($parts as $p) {
@@ -31,7 +31,10 @@ return [
             );
             assertTrue(preg_match('/\b(DROP|TRUNCATE)\b/i', $p) !== 1, 'DROP/TRUNCATE interdit');
         }
-        assertTrue(str_contains($sql, 'CREATE TABLE IF NOT EXISTS settings'));
+        foreach (['settings', 'users', 'webhooks', 'messages', 'login_attempts', 'signup_attempts'] as $table) {
+            assertTrue(str_contains($sql, 'CREATE TABLE IF NOT EXISTS ' . $table), 'table manquante : ' . $table);
+        }
+        assertTrue(substr_count($sql, 'ON DELETE CASCADE') === 2, 'webhooks et messages : cascade depuis users');
     },
     'rejeu deux fois sur une vraie base (DB_*)' => function (): void {
         $name = getenv('DB_NAME');

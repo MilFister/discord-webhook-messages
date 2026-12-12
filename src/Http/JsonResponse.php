@@ -15,6 +15,7 @@ final class JsonResponse
         public readonly int $status,
         public readonly array $body,
         public readonly array $headers = [],
+        public readonly ?string $raw = null,
     ) {
     }
 
@@ -24,18 +25,38 @@ final class JsonResponse
         return new self($status, ['ok' => true, 'data' => $data]);
     }
 
-    /** @param array<string, string> $headers */
-    public static function error(int $status, string $code, string $message, array $headers = []): self
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed> $extra champs ajoutés à « error » (field, remaining_attempts, retry_at…)
+     */
+    public static function error(int $status, string $code, string $message, array $headers = [], array $extra = []): self
     {
-        return new self($status, ['ok' => false, 'error' => ['code' => $code, 'message' => $message]], $headers);
+        return new self($status, ['ok' => false, 'error' => ['code' => $code, 'message' => $message] + $extra], $headers);
+    }
+
+    /** Fichier à télécharger (export) : le corps est envoyé tel quel, sans enveloppe. */
+    public static function download(string $json, string $filename): self
+    {
+        return new self(200, [], [
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ], $json);
+    }
+
+    public function withHeader(string $name, string $value): self
+    {
+        return new self($this->status, $this->body, [$name => $value] + $this->headers, $this->raw);
     }
 
     public function json(): string
     {
+        if ($this->raw !== null) {
+            return $this->raw;
+        }
+
         return (string) json_encode($this->body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
-    public function send(): void
+    public function send(bool $withBody = true): void
     {
         http_response_code($this->status);
         header('Content-Type: application/json; charset=utf-8');
@@ -44,6 +65,8 @@ final class JsonResponse
         foreach ($this->headers as $name => $value) {
             header($name . ': ' . $value);
         }
-        echo $this->json();
+        if ($withBody) {
+            echo $this->json();
+        }
     }
 }

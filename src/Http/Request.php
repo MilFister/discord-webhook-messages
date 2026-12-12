@@ -10,6 +10,99 @@ namespace App\Http;
  */
 final class Request
 {
+    public const MAX_BODY = 131072; // 128 Kio (§ 17.7.1)
+
+    /** @var array<string, mixed>|null */
+    private ?array $json = null;
+
+    /**
+     * @param array<string, mixed> $server $_SERVER
+     * @param array<string, mixed> $query $_GET
+     * @param string|null $body corps brut ; null = lu dans php://input, borné
+     */
+    public function __construct(
+        private readonly array $server = [],
+        private readonly array $query = [],
+        private ?string $body = null,
+    ) {
+    }
+
+    public static function fromGlobals(): self
+    {
+        return new self($_SERVER, $_GET);
+    }
+
+    /** @return array<string, mixed> */
+    public function server(): array
+    {
+        return $this->server;
+    }
+
+    public function method(): string
+    {
+        return strtoupper(is_string($this->server['REQUEST_METHOD'] ?? null) ? $this->server['REQUEST_METHOD'] : 'GET');
+    }
+
+    public function query(string $name): ?string
+    {
+        $value = $this->query[$name] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /** En-tête HTTP (nom en minuscules avec tirets : « x-csrf-token »). */
+    public function header(string $name): ?string
+    {
+        $value = $this->server['HTTP_' . strtoupper(str_replace('-', '_', $name))] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    public function isJsonContentType(): bool
+    {
+        $type = $this->server['CONTENT_TYPE'] ?? ($this->server['HTTP_CONTENT_TYPE'] ?? '');
+
+        return is_string($type) && strtolower(trim(explode(';', $type)[0])) === 'application/json';
+    }
+
+    /**
+     * IP du client : REMOTE_ADDR seulement, validée. X-Forwarded-For est ignoré : n'importe qui peut l'écrire (§ 17.5).
+     */
+    public function clientIp(): string
+    {
+        $ip = $this->server['REMOTE_ADDR'] ?? '';
+
+        return is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '0.0.0.0';
+    }
+
+    /**
+     * Corps JSON, lu une seule fois : un objet, profondeur 16 au plus.
+     *
+     * @return array<string, mixed>
+     * @throws ApiError 413 trop gros, 400 illisible ou pas un objet
+     */
+    public function json(): array
+    {
+        if ($this->json !== null) {
+            return $this->json;
+        }
+        $this->body ??= (string) file_get_contents('php://input', false, null, 0, self::MAX_BODY + 1);
+        if (strlen($this->body) > self::MAX_BODY) {
+            throw ApiError::of('body_too_large');
+        }
+        try {
+            $data = json_decode($this->body, true, 16, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw ApiError::of('invalid_json');
+        }
+        // Un objet JSON vide « {} » donne [] : acceptable ; une liste ou un scalaire est refusé.
+        if (!is_array($data) || ($data !== [] && array_is_list($data))) {
+            throw ApiError::of('invalid_json');
+        }
+
+        return $this->json = $data;
+    }
+
     /**
      * Connexion HTTPS vue par le visiteur : HTTPS du serveur, ou X-Forwarded-Proto d'un proxy
      * (aperçu MilForge). Ne sert qu'à durcir (cookie Secure, HSTS), jamais à relâcher une protection.

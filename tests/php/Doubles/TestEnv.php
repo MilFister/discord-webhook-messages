@@ -40,6 +40,7 @@ final class TestEnv
             new MemoryAttemptRepository($store),
             new MemoryWebhookRepository($store),
             new MemoryMessageRepository($store),
+            new MemoryTrackedMessageRepository($store),
             $clock,
             $cipher,
             self::cheapHasher(),
@@ -58,7 +59,7 @@ final class TestEnv
         $services = Services::fromPdo($pdo, $config, null, self::cheapHasher());
         if ($services->cipher === null) {
             $services = new Services(
-                $services->users, $services->attempts, $services->webhooks, $services->messages, $services->clock,
+                $services->users, $services->attempts, $services->webhooks, $services->messages, $services->trackedMessages, $services->clock,
                 WebhookCipher::fromBase64(base64_encode(random_bytes(32))), $services->hasher, $services->transaction(),
             );
         }
@@ -160,6 +161,7 @@ final class TestEnv
                 'users' => isset($this->store->users[$userId]) ? 1 : 0,
                 'webhooks' => $this->services->webhooks->count($userId),
                 'messages' => $this->services->messages->count($userId),
+                'tracked_messages' => $this->services->trackedMessages->count($userId),
             };
         }
         $column = $table === 'users' ? 'id' : 'user_id';

@@ -1,0 +1,123 @@
+/*
+ * Messages suivis (lot 6, v0.6) : styles de l'aide illustrée AideLienMessage.vue (architecture §18.8.6).
+ * Aucune couleur en dur, aucun style en ligne (CSP style-src 'self') : les schémas SVG se colorent par les classes
+ * .svg-* ci-dessous, qui n'utilisent que les variables de la charte (variables.css) et currentColor.
+ * Les deux thèmes (clair, sombre) sont donc suivis sans règle supplémentaire.
+ */
+
+/* ───────── Ouverture et fermeture de l'aide : zone tactile d'au moins 44 px (ici 48 px, comme details.sub) ───────── */
+details.aide-lien > summary { min-height: 48px; padding: 0; }
+details.aide-lien > .limite { margin: 4px 0 10px; }
+
+/* ───────── Blocs : un par situation (téléphone, ordinateur, identifiant, fil) ───────── */
+.aide-lien { display: block; }
+.aide-lien > .aide-bloc { margin: 0 0 10px; padding: 10px 12px 6px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-btn); }
+.aide-bloc h3 { margin: 0 0 6px; font: 700 15px/1.3 var(--font-texte); color: var(--ink); }
+.aide-bloc .steps { margin: 0 0 8px; padding-left: 22px; font-size: 14px; }
+.aide-bloc .steps li { margin-bottom: 4px; overflow-wrap: anywhere; }
+.aide-bloc .aide-lb { margin: 10px 0 4px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.aide-fig { margin: 4px 0 8px; text-align: center; }
+.aide-fig svg { display: block; width: 100%; max-width: 240px; height: auto; margin: 0 auto; color: var(--ink); }
+.aide-fig figcaption { margin-top: 4px; font-size: 13px; color: var(--mut); }
+
+/* ───────── Couleurs des schémas : variables de la charte seulement ───────── */
+.svg-trait { stroke: currentColor; }
+.svg-sf { fill: var(--sf); }
+.svg-accs { fill: var(--accs); stroke: var(--acc); }
+.svg-acc { fill: var(--acc); }
+.svg-doux { fill: var(--bd); }            /* traits qui figurent du texte : --bd, 3:1 sur --sf (charte §3.1) */
+.svg-point { fill: currentColor; }
+.svg-toucher { fill: var(--acc); fill-opacity: .25; stroke: var(--acc); stroke-width: 2; }
+.svg-piste { fill: var(--acc); }
+.svg-bouton { fill: var(--onacc); }
+.svg-fleche { stroke: var(--acc); }
+.svg-num { fill: var(--onacc); font: 700 13px/1 var(--font-texte); }
+
+
+/* ───────── Écrans des messages suivis (lot 6) : liste, déclaration, modification ─────────
+ * Mêmes règles : variables de la charte seulement, aucun style en ligne. Cibles tactiles d'au moins 44 px. */
+
+/* Liste : la carte, ses métadonnées et l'état « erreur » (bordure rouge, comme la maquette) */
+.item.suivi .chip { margin-left: 6px; vertical-align: middle; }
+.item.suivi.bad { border: 2px solid var(--bad); }
+.meta { list-style: none; margin: 4px 0 12px; padding: 0; font-size: 13px; color: var(--mut); }
+.meta li { margin: 2px 0; overflow-wrap: anywhere; }
+.lnk { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--sf2); color: var(--ink); font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+.item.suivi .acts .btn { min-height: 44px; }
+.item.suivi .acts .btn.big { min-height: 52px; font-size: 16px; }
+.item.suivi .hint { margin: 8px 0 0; }
+.item.suivi .note { margin: 0 0 10px; }
+.biblio .resume-suivis .m { margin-bottom: 10px; }
+.biblio .resume-suivis .cnt { font-size: 13px; font-weight: 600; color: var(--mut); }
+
+/* Compteur et jauge de l'en-tête de l'onglet */
+.suivis-col > .sec { margin: 12px; }
+.suivis-col > .sec.lim h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.suivis-col > .sec.lim p { margin: 10px 0; }
+.suivis-col > .sec.lim .note { margin: 0; }
+.suivis-col > .item.vide { margin: 0 12px 10px; }
+
+/* Déclaration */
+.decl > .state-h { margin: 18px 12px 8px; font-size: 20px; }
+.decl > .sec { margin: 0 12px 12px; }
+.decl .l { margin-top: 12px; }
+.decl .l:first-child { margin-top: 0; }
+.decl .hint { margin: 4px 0 0; }
+.decl .note { margin: 12px 0 0; }
+.decl .note.ok > div { min-width: 0; }
+.decl .choix-webhook { margin-top: 12px; }
+.decl .paste { margin-top: 6px; }
+.decl .found { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: 14px; }
+.decl .found dt { font-weight: 700; }
+.decl .found dd { margin: 0; overflow-wrap: anywhere; }
+.decl .btn.grand { min-height: 54px; margin-top: 14px; font-size: 17px; }
+.decl .decl-h { margin: 14px 0 4px; font-size: 20px; }
+.decl .row { margin-top: 12px; }
+.decl .dc { margin: 10px 0; }
+.spin { display: inline-block; flex: none; width: 18px; height: 18px; border: 3px solid var(--bd); border-top-color: var(--acc); border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) { .spin { animation: suivi-tourne 1s linear infinite; } }
+@keyframes suivi-tourne { to { transform: rotate(360deg); } }
+
+/* Écran de modification */
+.suivi-haut > .note { margin: 12px; }
+.suivi-haut .sans-marge { margin: 0 0 8px; }
+.suivi-haut .row { margin-top: 8px; }
+.suivi-haut .note > div { min-width: 0; flex: 1 1 auto; }
+.suivi-haut > .sec { margin: 12px; }
+.suivi-haut > .sec .btn { margin-top: 8px; }
+.suivi-haut .repli h2 { margin: 14px 0 4px; }
+.suivi-haut .repli .liste-biblio { margin: 0; }
+.suivi-haut .repli .liste-biblio li { margin-bottom: 6px; }
+.suivi-modif .sec > .note { margin: 0 0 10px; }
+.suivi-modif .col-ed > .note { margin: 12px; }
+.lockrow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg); border: 1px dashed var(--bd); border-radius: var(--r-btn); }
+.lockrow .grow { flex: 1; min-width: 0; }
+.lockrow label { display: block; font-size: 14px; font-weight: 600; }
+.lockrow input[readonly] { margin-top: 2px; background: var(--sf2); color: var(--ink); cursor: default; }
+.pj-liste { list-style: none; margin: 0; padding: 0; }
+.file { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-btn); }
+.file > span:nth-child(2) { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+
+/* Confirmation : « Ce qui change » */
+.diff { margin: 0 0 10px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-champ); font-size: 14px; color: var(--ink); }
+.diff p { margin: 0 0 4px; font-weight: 700; }
+.diff p.hint { font-weight: 400; }
+.diff-liste { margin: 0; padding-left: 18px; }
+.diff-liste li { margin: 2px 0; overflow-wrap: anywhere; }
+.diff dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 2px 0 0; }
+.diff dt { font-weight: 700; color: var(--mut); }
+.diff dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Barre collante : réserve de place pour l'écran de modification (comme l'éditeur) */
+.app[data-ecran='suivi']:has(.bar:not(.demo)) { padding-bottom: calc(var(--h-bar, 190px) + 12px); }
+@media (min-width: 768px) {
+  .app[data-ecran='suivi']:has(.bar:not(.demo)) { padding-bottom: 0; }
+  /* Liste et déclaration côte à côte (maquette suivis-ordinateur.html) */
+  main.page.large { max-width: 1480px; }
+  .suivis-grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; padding: 0 16px; }
+  .suivis-grille > .skip { grid-column: 1 / -1; }
+  .suivis-col { min-width: 0; }
+  .suivis-col > .sec, .suivis-col > .item, .decl > .sec, .decl > .state-h { margin-left: 0; margin-right: 0; }
+  .suivis-col > .item.vide { margin-left: 0; margin-right: 0; }
+  .decl > .state-h { margin-top: 12px; }
+}

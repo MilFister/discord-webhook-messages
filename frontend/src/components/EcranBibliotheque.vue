@@ -1,6 +1,6 @@
 <script setup>
-// « Ma bibliothèque » (maquette bibliotheque-mobile.html) : quotas, messages enregistrés, webhooks enregistrés.
-// Les messages suivis sont l'affaire du lot suivant : ni onglet ni liste ici (architecture §17.10.1).
+// « Ma bibliothèque » (maquette bibliotheque-mobile.html) : quotas, messages enregistrés, messages suivis (onglet
+// « Suivis », architecture §18.8), webhooks enregistrés.
 // SÉCURITÉ : un webhook ne s'affiche que par son nom et la fin de son lien (« …a1b2 ») ; le lien complet n'arrive jamais ici.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
@@ -22,8 +22,10 @@ import { dateCourte, dateModification, formaterKo, libelleEmbeds } from '../stat
 import { fichiers } from '../state/fichiers.js'
 import { demanderNouveau } from '../state/message.js'
 import { aller, route } from '../state/route.js'
+import { chargerSuivis, suivis } from '../state/suivis.js'
 import DialogueConfirmation from './DialogueConfirmation.vue'
 import NoteErreur from './NoteErreur.vue'
+import OngletSuivis from './OngletSuivis.vue'
 
 // « Nouveau message » passe par le flux de l'éditeur (confirmation si le message a du contenu).
 function nouveauMessage() {
@@ -31,7 +33,7 @@ function nouveauMessage() {
   demanderNouveau()
 }
 
-const onglet = computed(() => (route.value === 'bibliotheque-webhooks' ? 'webhooks' : 'messages'))
+const onglet = computed(() => (route.value === 'bibliotheque-webhooks' ? 'webhooks' : route.value === 'bibliotheque-suivis' ? 'suivis' : 'messages'))
 const nom = computed(() => (compte.utilisateur ? compte.utilisateur.username : ''))
 const initiale = computed(() => nom.value.slice(0, 1).toUpperCase())
 
@@ -92,7 +94,8 @@ function focusTitre() {
 
 async function charger() {
   erreurChargement.value = ''
-  const [m, w] = await Promise.all([chargerMessages(), chargerWebhooks()])
+  // La liste des suivis sert au résumé et à la phrase de suppression d'un webhook ; son erreur ne s'affiche que dans l'onglet « Suivis ».
+  const [m, w] = await Promise.all([chargerMessages(), chargerWebhooks(), chargerSuivis()])
   const echec = [m, w].find((r) => !r.ok)
   if (echec) erreurChargement.value = echec.message
 }
@@ -216,6 +219,14 @@ async function validerSuppressionWebhook(w) {
   } else erreur.value = r.message
 }
 
+// Messages suivis rattachés à un webhook : ils resteront dans la liste, sans pouvoir être modifiés.
+const suivisDuWebhook = (w) => suivis.liste.filter((x) => x.webhook && x.webhook.id === w.id)
+function phraseSuivis(w) {
+  const l = suivisDuWebhook(w)
+  const noms = l.map((x) => `« ${x.name} »`).join(', ')
+  return l.length === 1 ? `1 message suivi (${noms}) ne pourra plus être modifié.` : `${l.length} messages suivis (${noms}) ne pourront plus être modifiés.`
+}
+
 const pourcent = (q) => (q && q.max ? Math.min(100, Math.round((q.used / q.max) * 100)) : 0)
 const plein = (q) => !!q && q.used >= q.max
 function barre(el, q) {
@@ -238,6 +249,7 @@ function barre(el, q) {
 
     <nav class="biblio-onglets" aria-label="Sections de la bibliothèque">
       <a href="#/bibliotheque" :aria-current="onglet === 'messages' ? 'page' : undefined">Messages</a>
+      <a href="#/bibliotheque/suivis" :aria-current="onglet === 'suivis' ? 'page' : undefined">Suivis</a>
       <a href="#/bibliotheque/webhooks" :aria-current="onglet === 'webhooks' ? 'page' : undefined">Webhooks</a>
       <a href="#/compte">Compte</a>
     </nav>
@@ -245,7 +257,7 @@ function barre(el, q) {
     <div class="vh" role="status" aria-live="polite" aria-atomic="true">{{ annonce }}</div>
     <NoteErreur :texte="erreurChargement" />
 
-    <section class="sec lim" aria-labelledby="t-quotas" :class="{ over: plein(quotas.messages) || plein(quotas.webhooks) }">
+    <section v-if="onglet !== 'suivis'" class="sec lim" aria-labelledby="t-quotas" :class="{ over: plein(quotas.messages) || plein(quotas.webhooks) }">
       <h2 id="t-quotas">Vos quotas</h2>
       <template v-if="quotas.messages">
         <div class="r"><span>Messages enregistrés</span><span class="cnt" :class="{ over: plein(quotas.messages) }">{{ plein(quotas.messages) ? '✖ ' : '' }}{{ quotas.messages.used }} / {{ quotas.messages.max }}</span></div>
@@ -302,11 +314,16 @@ function barre(el, q) {
           </div>
         </li>
       </ul>
+      <section v-if="suivis.quota" class="item resume-suivis" aria-labelledby="t-resume-suivis">
+        <h3 id="t-resume-suivis">Messages suivis <small class="cnt">{{ suivis.quota.used }} / {{ suivis.quota.max }}</small></h3>
+        <p class="m">Modifiez sur place un message déjà publié sur Discord.</p>
+        <a class="btn full" href="#/bibliotheque/suivis">Gérer les messages suivis ›</a>
+      </section>
       <p class="note wa avert-fichiers"><span aria-hidden="true">⚠</span><span><b>Les fichiers joints ne sont pas enregistrés</b> avec un message : il faudra les rajouter au moment de l’envoi.</span></p>
     </template>
 
     <!-- ───── Webhooks ───── -->
-    <template v-else>
+    <template v-else-if="onglet === 'webhooks'">
       <p v-if="!compte.webhooksDisponibles" id="webhooks-indispo" class="note wa" role="note">
         <span aria-hidden="true">⚠</span><span>{{ MESSAGE_WEBHOOKS_INDISPONIBLES }}</span>
       </p>
@@ -334,6 +351,7 @@ function barre(el, q) {
           <div v-if="estOuvert('webhook', 'supprimer', w.id)" :id="`pnl-webhook-supprimer-${w.id}`" class="pnl">
             <div class="cf" role="alertdialog" tabindex="-1" :aria-label="`Supprimer le webhook « ${w.name} »`">
               <p><b>Supprimer le webhook « {{ w.name }} » ?</b> Les messages déjà envoyés restent sur Discord. Vos messages enregistrés ne sont pas touchés.</p>
+              <p v-if="suivisDuWebhook(w).length" class="hint">{{ phraseSuivis(w) }}</p>
               <div class="row">
                 <button type="button" class="btn" @click="annulerPanneau">Annuler</button>
                 <button type="button" class="btn dng" :aria-disabled="occupe ? 'true' : undefined" @click="validerSuppressionWebhook(w)">Oui, supprimer</button>
@@ -364,6 +382,9 @@ function barre(el, q) {
       </div>
       <p class="note in"><span aria-hidden="true">🔒</span><span>Les liens sont chiffrés et ne s’affichent jamais en entier.</span></p>
     </template>
+
+    <!-- ───── Suivis ───── -->
+    <OngletSuivis v-else />
   </div>
 
   <DialogueConfirmation

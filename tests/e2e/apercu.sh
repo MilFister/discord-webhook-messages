@@ -25,16 +25,22 @@ ENTETE='^cache-control:.*no-store'; verif "API moi : no-store" 1 "$(entete_api "
 ENTETE='^set-cookie:'; verif "API moi : aucun cookie pour un anonyme" 0 "$(entete_api "${api}moi")"
 ENTETE='^access-control-allow-origin:'; verif "API moi : aucun en-tête CORS" 0 "$(entete_api "${api}moi")"
 refus() { case "$1" in 401|503) echo refus;; *) echo "$1";; esac; } # 503 : comptes indisponibles (site non installé)
-for r in webhooks messages 'message&id=1'; do
+for r in webhooks messages suivis 'message&id=1'; do
   verif "API GET $r sans session : refus (401, ou 503 si non installé)" refus "$(refus "$(code "$api$r")")"
   ENTETE='^cache-control:.*no-store'; verif "API GET $r : no-store" 1 "$(entete_api "$api$r")"; done
 json=(-X POST -H 'Content-Type: application/json' --data '{}')
 autre=(-H 'Origin: https://site-malveillant.example' -H 'Sec-Fetch-Site: cross-site')
-for r in compte-theme compte-export compte-suppression webhook-ajout webhook-lien message-creation message-suppression; do
+# Lot 6 : routes des messages suivis comprises.
+for r in compte-theme compte-export compte-suppression webhook-ajout webhook-lien message-creation message-suppression \
+         suivi-ajout suivi-renommage suivi-retrait suivi-verification suivi-lien; do
   verif "API POST $r sans session ni jeton : refus" refus "$(refus "$(code "${json[@]}" "$api$r")")"; done
 for r in compte-inscription compte-connexion compte-deconnexion compte-mot-de-passe compte-export compte-suppression \
-         webhook-ajout webhook-renommage webhook-suppression webhook-lien message-creation message-modification message-duplication message-renommage message-suppression; do
+         webhook-ajout webhook-renommage webhook-suppression webhook-lien message-creation message-modification message-duplication message-renommage message-suppression \
+         suivi-ajout suivi-renommage suivi-retrait suivi-verification suivi-lien; do
   verif "API POST $r depuis un autre site : 403" 403 "$(code "${json[@]}" "${autre[@]}" "$api$r")"; done
 ENTETE='^cache-control:.*no-store'; verif "API POST refusé : no-store" 1 "$(entete_api "${json[@]}" "${autre[@]}" "${api}webhook-lien")"
+ENTETE='^cache-control:.*no-store'; verif "API POST suivi-lien refusé : no-store" 1 "$(entete_api "${json[@]}" "${autre[@]}" "${api}suivi-lien")"
+for r in suivi-ajout suivi-retrait suivi-lien; do verif "API GET $r : 405 (POST seulement)" 405 "$(code "$api$r")"; done
+for m in DELETE PATCH; do verif "API $m suivi-retrait : 405" 405 "$(code -X "$m" -H 'Content-Type: application/json' --data '{}' "${api}suivi-retrait")"; done
 verif "API POST en text/plain : 415" 415 "$(code -X POST -H 'Content-Type: text/plain' --data '{}' "${api}compte-connexion")"
 [ $ko -eq 0 ] && echo "Tous les tests réussis" || echo "$ko échec(s)"; exit $ko

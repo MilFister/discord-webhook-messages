@@ -2,6 +2,7 @@
 
 *Version 1.0 — 11 décembre 2026 — lot 0 (v0.1). Rédigée par l'architecte de l'équipe.*
 *Mise à jour du 12 décembre 2026 — lot 5 (v0.5) : comptes, webhooks et messages enregistrés (§17), avec retouches des §1 à §4, §6, §7, §14 et §16.*
+*Mise à jour du 12 décembre 2026 — lot 6 (v0.6) : messages suivis, modification seule (§18), avec retouches des §1, §12 et §17.1.6.*
 *Sources : cahier des charges v1.3 (§3 « Livraison et installation », §4, §5), `docs/cadrage/technique.md`, `docs/faisabilite.md` (P1, N1 à N7, M3), maquette `docs/maquettes/installation.html`, contraintes de l'atelier MilForge.*
 
 Ce document **fixe les décisions techniques** du socle. Les tâches suivantes les appliquent sans les rediscuter. Si une décision doit changer, on modifie d'abord ce document, dans un commit `docs:` séparé.
@@ -29,6 +30,7 @@ Quand ce document s'écarte de `docs/cadrage/technique.md` (par exemple `backend
 15. [Commandes](#15-commandes)
 16. [Points ouverts à confirmer](#16-points-ouverts-à-confirmer)
 17. [Lot 5 (v0.5) : comptes, webhooks et messages enregistrés](#17-lot-5-v05--comptes-webhooks-et-messages-enregistrés)
+18. [Lot 6 (v0.6) : messages suivis, modification seule](#18-lot-6-v06--messages-suivis-modification-seule)
 
 ---
 
@@ -51,6 +53,7 @@ Quand ce document s'écarte de `docs/cadrage/technique.md` (par exemple `backend
 | Sécurité | CSP stricte sans `unsafe-inline`, script anti-flash dans un fichier séparé, aucune ressource tierce. |
 | Comptes (lot 5) | Identifiant + mot de passe (Argon2id), session `dwm_session` dans `storage/sessions/`, écritures en `POST` JSON avec contrôle d'origine et jeton `X-CSRF-Token`, 5 échecs de connexion par quart d'heure. Détails : §17. |
 | Webhooks et messages enregistrés (lot 5) | Liens chiffrés (`sodium_crypto_secretbox`, `app.key`, copie de secours dans `storage/`), jamais affichés en entier ; lien complet remis au propriétaire par `POST webhook-lien` pour l'envoi direct. Messages au format du brouillon v3, sans lien ni fichiers. 50 webhooks, 200 messages, 64 Kio. Toute ressource d'un autre compte : `404`. Détails : §17. |
+| Messages suivis (lot 6) | Table `tracked_messages` (schéma v3) : nom, `webhook_id` (`ON DELETE SET NULL`) et identifiants Discord du message et du fil, **aucun contenu**. Webhook collé à la main enregistré d'office. 100 suivis par compte. Lecture `GET` et modification `PATCH` directement depuis le navigateur par `frontend/src/discord/suivi.js`, sans aucune fonction `POST` ni `DELETE` ; corps du `PATCH` limité à `content`, `embeds`, `allowed_mentions`. Détails : §18. |
 
 ---
 
@@ -641,13 +644,15 @@ worker-src 'self'
 - **Ce qui ne part jamais** : `docs/`, `tests/`, `frontend/`, `node_modules/`, fichiers cachés du dépôt (`.git`, `.editorconfig`…). `.gitattributes` les marque `export-ignore` pour `git archive`.
 - **Jamais touchés par une livraison** : `storage/` (verrou, journaux), `public/uploads/`, `config/config.local.php`. Une livraison ajoute et remplace des fichiers ; elle n'efface pas ces emplacements.
 - **Archives pour MilFister** (à partir de v0.2) : `discord-webhook-messages-vX.Y.Z.zip` pour une première installation ; `…-vX.Y.Z-mise-a-jour.zip` pour une mise à jour, **sans `public/install.php`** (N3). Le schéma se met à jour tout seul (§7.3). Le mode d'emploi conseille un export phpMyAdmin avant chaque mise à jour.
-- **Ordre de livraison d'un lot** (à suivre tel quel, sans le modifier ; les empreintes changent à chaque construction, donc tout ce qui cite des chiffres vient **après** les archives) :
-  1. **Dernières corrections de code** (et leurs tests), enregistrées dans git.
-  2. **Compilation de l'interface** (`cd frontend && npm ci && npm run build`), `public/` enregistré dans git.
-  3. **Tous les tests** : `php tests/run.php` et `cd frontend && npm test`. On note les chiffres réels.
-  4. **Archives ZIP et empreintes** : `bash scripts/construire-archive.sh` (c'est la dernière étape qui touche au code ou aux archives).
-  5. **Point d'avancement et guide de test** : `docs/avancement/lot-N.md` et `docs/livraisons/vX.Y-guide-de-test.md`, avec les chiffres des étapes 3 et 4.
-  6. **Contrôle final** : `bash scripts/controle-livraison.sh docs/avancement/lot-N.md`. Il compare le document aux archives réelles : empreintes, fichiers compilés présents dans les deux ZIP, nombre de tests, dépôt propre. S'il échoue, on corrige le document (ou on reprend à l'étape 1 si le code a bougé), on enregistre, et on **relance le contrôle**. Un lot n'est livré que si ce contrôle réussit.
+- **Règle de livraison : les archives sont construites une seule fois, en toute dernière étape, après la revue.** Les empreintes changent à chaque construction : toute archive construite avant la fin de la revue est périmée dès qu'un correctif arrive. **Tout correctif de revue (code, test ou `public/`) relance `scripts/livrer.sh` en entier** ; on ne reconstruit jamais « à la main » une partie des étapes, et on ne touche pas au code après le lancement.
+- **Commande unique** : `bash scripts/livrer.sh docs/avancement/lot-N.md`. Elle exige un dépôt propre (code et `public/` déjà enregistrés), puis enchaîne **dans cet ordre figé**, en s'arrêtant à la première erreur :
+  1. **Compilation de l'interface** (`cd frontend && npm ci && npm run build`) ; `public/` doit rester identique à ce qui est enregistré dans git.
+  2. **Tous les tests** : `php tests/run.php` puis `cd frontend && npm test`.
+  3. **Archives ZIP et empreintes** : `scripts/construire-archive.sh` (`dist/`, ignoré par git).
+  4. **Chiffres réels** (tests PHP et interface, empreintes SHA-256, tailles) écrits dans `docs/avancement/chiffres-vX.Y.Z.md`, puis repris **automatiquement** dans `docs/avancement/lot-N.md` entre les repères `<!-- CHIFFRES:DEBUT -->` / `<!-- CHIFFRES:FIN -->` et `<!-- EMPREINTES:DEBUT -->` / `<!-- EMPREINTES:FIN -->` (à placer une fois dans le document, jamais de recopie manuelle). Ces deux fichiers de documentation sont enregistrés dans git par le script ; les archives ne contiennent pas `docs/`, donc elles ne changent pas.
+  5. **Contrôle final** : `scripts/controle-livraison.sh docs/avancement/lot-N.md` compare le document aux archives réelles (empreintes, fichiers compilés dans les deux ZIP, nombre de tests, dépôt propre). Un lot n'est livré que si ce contrôle réussit.
+  Le texte du point d'avancement et le guide de test (`docs/livraisons/vX.Y-guide-de-test.md`) s'écrivent **avant** de livrer, sans chiffres : les chiffres viennent des repères.
+- **Barrière avant commit** : le hook Git versionné `.githooks/pre-commit` refuse un commit qui touche `frontend/src/` ou `src/` si `public/` n'est pas recompilé (il compile dans un dossier temporaire et compare avec `public/` enregistré). Installation, une fois après chaque clone : `bash scripts/installer-hooks.sh` (`core.hooksPath = .githooks`). En cas de refus, le message dit quoi faire : `cd frontend && npm ci && npm run build`, `git add public`, puis relancer le commit.
 - **Fichiers des visiteurs** : aucun en V1 (ils partent directement vers Discord). **Lot 4 (v0.4)** : les fichiers joints d'un message restent en mémoire du navigateur (`frontend/src/state/fichiers.js`) ; ils ne sont ni dans le brouillon, ni dans `localStorage`, ni envoyés à notre serveur. `envoyerMessage` les poste en `multipart/form-data` (`payload_json` avec `attachments`, puis `files[i]`) directement vers discord.com, sans fixer `Content-Type`. Les URL `blob:` de l'aperçu sont libérées au retrait et à « Nouveau message ». Si un lot en a un jour besoin : `storage/` (hors web), ou `public/uploads/` avec un `.htaccess` qui désactive PHP (`RemoveHandler .php .phtml` + `php_flag engine off`).
 
 ---
@@ -669,6 +674,8 @@ S'il est activé, il se branche ici et nulle part ailleurs :
 | Bascule côté interface | `frontend/src/discord/transport.js` expose `send`, `fetchMessage`, `editMessage` ; la constante `DISCORD_TRANSPORT` (`'direct'` ou `'relais'`) de `frontend/src/discord/config.js` choisit l'implémentation. Le reste de l'interface ne parle **qu'à `transport.js`**. |
 
 Dès le lot 1, même sans plan B, l'interface passe par `transport.js` : la bascule ne coûte alors que l'écriture du relais.
+
+**Précision du lot 6 (§18.6.1)** : la lecture (`GET`) et la modification (`PATCH`) d'un message suivi ne sont **pas** dans `transport.js`, qui reste le module de l'envoi, mais dans `frontend/src/discord/suivi.js`, qui n'a aucune fonction `POST` ni `DELETE`. En cas de plan B, la bascule de la lecture et de la modification se fera dans ce fichier.
 
 ---
 
@@ -930,6 +937,8 @@ L'identifiant Discord du webhook n'est pas stocké en clair : il n'est pas néce
 #### 17.1.6 Place réservée : `tracked_messages` (lot 6)
 
 La table n'est **pas** créée au lot 5. Le lot 6 l'ajoutera en `schema_version: 3`, avec au minimum `user_id BIGINT UNSIGNED NOT NULL` et `CONSTRAINT tracked_messages_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`. Ainsi la suppression du compte (`DELETE FROM users`, §17.8.3) n'aura **pas une ligne à changer**. Le lien avec `webhooks` (cascade, `SET NULL`…) sera décidé au lot 6. La maquette prévoit qu'un message suivi « ne pourra plus être modifié » si son webhook est supprimé.
+
+**Réglé au lot 6** (§18.1) : `webhook_id` est une clé vers `webhooks` avec `ON DELETE SET NULL`.
 
 ### 17.2 Sessions de compte
 
@@ -1482,3 +1491,644 @@ Il n'est donc plus nécessaire d'attendre une confirmation de MilForge. Le mode 
 - **Identifiants JSON** : seuls les entiers positifs sont acceptés (`"12"` ou `1.5` donnent `422 invalid_id`).
 - **Tri de la liste des webhooks** : fait par MariaDB (collation `utf8mb4_unicode_ci`) ; le double en mémoire utilise `strcasecmp`, ce qui suffit aux tests.
 - **Tests** : `tests/php/WebhookMessageTest.php`. Les scénarios de routes tournent en mémoire puis sur MariaDB (`DB_*`) ; les tests du chiffrement, de `WebhookUrl`, de `Name` et de `MessageContent` n'ont pas besoin de base. Les dépôts PDO de webhooks et de messages n'ont pas pu être exécutés dans l'atelier sans MariaDB : ils le seront dès qu'`DB_*` est défini.
+
+---
+
+## 18. Lot 6 (v0.6) : messages suivis, modification seule
+
+*Ajouté le 12 décembre 2026. Sources : cahier des charges v1.3 (§3 « Messages suivis — modification seule », §4 « Techniques », « Sécurité » et « RGPD », §6 critères 14 et 17 à 21, §7 risques), `docs/securite.md` §9 (lignes « 6 »), `docs/rapports/lot-0-tests-discord.md`, maquettes `suivis-mobile.html`, `suivis-ordinateur.html`, `modification-mobile.html`, `modification-ordinateur.html` et `bibliotheque-mobile.html` (validées par MilFister le 11 décembre 2026), `docs/maquettes/charte.md`, code de la v0.5.0.*
+
+Cette section **fixe** les décisions du lot 6. Elle complète les chapitres 1 à 17 sans les remettre en cause, sauf quand elle le dit (§12 : emplacement des fonctions de lecture et de modification ; §17.1.6 : place réservée, réglée ici). Les règles générales s'appliquent sans être répétées : routes `GET` / `POST` et gardes (§17.8.1, §17.9.2), isolation par `user_id` et `404` pour autrui (§17.8.1), chiffrement des webhooks (§17.6), noms de 1 à 80 caractères (§17.7.2), conventions (§14).
+
+**Principe directeur.** Un message suivi n'est qu'une **référence** : un nom, un webhook enregistré et deux identifiants Discord. Son contenu n'est **jamais** stocké par le site : il est relu depuis Discord à chaque ouverture et juste avant chaque modification. Le navigateur ne connaît, pour un message suivi, que deux opérations Discord : **lire** (`GET`) et **modifier** (`PATCH`). Le serveur ne contacte jamais Discord.
+
+### 18.0 Résumé
+
+| Sujet | Décision |
+|---|---|
+| Schéma | `-- schema_version: 3` : table `tracked_messages` ajoutée, rien d'autre ne change. `user_id` `ON DELETE CASCADE` ; `webhook_id` clé vers `webhooks`, `ON DELETE SET NULL`. Identifiants Discord en texte (chiffres). Aucun contenu de message. |
+| Webhook supprimé du site | Le suivi reste dans la liste, sans webhook : il ne peut plus être modifié (texte de la maquette). Seule action : le retirer. |
+| Webhook collé à la main | Il est **ajouté d'office aux webhooks enregistrés** (chiffré, quota de 50), dans la même transaction que le suivi. Un webhook déjà enregistré est réutilisé, sans doublon. |
+| Routes | `GET suivis` ; `POST suivi-ajout`, `suivi-renommage`, `suivi-retrait`, `suivi-verification`, `suivi-lien`. Quota de **100** (`Quotas::TRACKED_MESSAGES`). Clé `tracked_messages` dans l'export (`format_version` 1 inchangé). |
+| Discord | Lecture `GET` et modification `PATCH` directement depuis le navigateur, par le seul module `frontend/src/discord/suivi.js`, qui n'a **aucune** fonction `POST` ni `DELETE`. Plan B non activé, aucun relais serveur dans ce lot. |
+| Corps du `PATCH` | Exactement `{ content, embeds, allowed_mentions: { parse: [] } }`. Jamais `attachments`, `files`, `username`, `avatar_url`, `flags`, `thread_name`, `components`. Les pièces jointes restent en place. |
+| Lien de message | `https://discord.com/channels/<serveur>/<salon>/<message>` (variantes `ptb.`, `canary.`, `www.`, `discordapp.com`) ou identifiant seul. 17 à 20 chiffres. Le fil se déduit du lien en comparant le salon au salon du webhook. |
+| Éditeur | État **séparé** (`state/modificationSuivi.js`), en mémoire seulement : le brouillon `dwm.brouillon`, `dwm.ouvert` et le message de l'éditeur normal ne sont jamais touchés. Nom et avatar en lecture seule, pièces jointes listées en lecture seule. |
+| Interface | Onglet « Suivis » : `#/bibliotheque/suivis` (liste + déclaration) ; modification : `#/suivi/modification`. Ni lien, ni identifiant dans l'adresse. |
+| Version | `0.6.0`. Mise à jour depuis la v0.5 sans perte : schéma v3 automatique, clé `app.key` inchangée. |
+
+### 18.1 Schéma v3 (`database/schema.sql`)
+
+#### 18.1.1 Ce qui change dans le fichier
+
+1. La première ligne devient `-- schema_version: 3`.
+2. Le bloc ci-dessous est **ajouté à la fin** du fichier, après `signup_attempts`. Rien d'autre n'est modifié : les tables de la v2 restent identiques.
+
+```sql
+-- Lot 6 : messages suivis (modification seule). Aucun contenu de message : il reste sur Discord et y est relu à chaque fois.
+-- webhook_id passe à NULL si le webhook est supprimé du site : le suivi reste listé mais ne peut plus être modifié.
+CREATE TABLE IF NOT EXISTS tracked_messages (
+    id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id            BIGINT UNSIGNED NOT NULL,
+    webhook_id         BIGINT UNSIGNED NULL,
+    name               VARCHAR(80)     NOT NULL,
+    discord_message_id VARCHAR(20)     CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    discord_thread_id  VARCHAR(20)     CHARACTER SET ascii COLLATE ascii_bin NULL,
+    last_checked_at    DATETIME        NULL,
+    created_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY tracked_messages_user_message (user_id, discord_message_id),
+    KEY tracked_messages_webhook (webhook_id),
+    CONSTRAINT tracked_messages_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT tracked_messages_webhook_fk FOREIGN KEY (webhook_id) REFERENCES webhooks (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX IF NOT EXISTS tracked_messages_user_name ON tracked_messages (user_id, name);
+```
+
+Le fichier reste au format du §7.1 : seulement `CREATE TABLE IF NOT EXISTS` et `CREATE INDEX IF NOT EXISTS`, une instruction par `;` en fin de ligne, commentaires sur des lignes entières, ni `DROP`, ni donnée. Rejoué deux fois de suite, il ne fait rien la seconde fois. Aucun `ALTER TABLE` n'est nécessaire : la v3 n'ajoute qu'une table.
+
+#### 18.1.2 Colonnes
+
+| Colonne | Règle |
+|---|---|
+| `user_id` | Propriétaire. `ON DELETE CASCADE` : la suppression du compte (`DELETE FROM users`, §17.8.3) efface les suivis **sans une ligne de code en plus**. L'index de la clé unique (`user_id` en tête) sert aussi à la clé étrangère. |
+| `webhook_id` | Webhook enregistré qui a posté le message (§18.1.3). `NULL` = webhook supprimé du site. |
+| `name` | 1 à 80 caractères, `App\Validation\Name::clean` (§17.7.2). Doublons de nom permis. |
+| `discord_message_id` | Identifiant du message, **texte** de 17 à 20 chiffres (`^[0-9]{17,20}$`). Pas de `BIGINT` : un identifiant de 20 chiffres peut dépasser 2⁶⁴ − 1, et JavaScript perd la précision au-delà de 2⁵³. L'identifiant circule donc **toujours en chaîne**, en JSON comme en base, comme dans l'API Discord. |
+| `discord_thread_id` | Identifiant du fil ou du post de forum, même règle, ou `NULL` (message hors fil). Il peut être égal à `discord_message_id` : c'est le cas du premier message d'un post de forum. |
+| `last_checked_at` | « Dernière vérification » de la maquette : date UTC de la dernière lecture réussie du message depuis Discord, écrite par la route `suivi-verification` (§18.3). `NULL` = jamais vérifié (déclaration sans vérification, §18.6.4). |
+| `created_at`, `updated_at` | UTC, écrites par le code (`UTC_TIMESTAMP()` ou l'horloge injectée), comme au §17.1.1. `updated_at` ne change qu'au renommage, **pas** à la vérification. Pas d'`ON UPDATE CURRENT_TIMESTAMP`. |
+| Clé unique `(user_id, discord_message_id)` | Un même message ne peut être suivi qu'une fois par compte (`409 tracked_exists`). Les identifiants de message Discord sont uniques sur toute la plateforme : le fil n'entre pas dans la clé. |
+
+**Aucun contenu de message** : ni texte, ni embed, ni nom affiché, ni avatar, ni pièce jointe, ni copie « de secours ». C'est l'exigence de minimisation du cahier (§4 RGPD) : on garde le nom, le webhook associé et les identifiants Discord du message et du fil, rien d'autre. Le serveur ne stocke pas non plus le salon ni le serveur Discord, qui ne servent qu'à la déclaration (§18.5).
+
+#### 18.1.3 Lien avec le webhook : clé étrangère, `ON DELETE SET NULL`
+
+**Décision** : `webhook_id` est une clé vers `webhooks (id)`, avec `ON DELETE SET NULL`. On ne garde **pas** de lien chiffré propre au suivi.
+
+Pourquoi :
+- un seul endroit contient des liens de webhook (`webhooks`), chiffrés une seule fois, avec un seul chemin de lecture (`WebhookCipher`), déjà audité au lot 5. Un second lien chiffré doublerait la surface (export, clé perdue, rotation) sans rien apporter ;
+- la maquette `bibliotheque-mobile.html` annonce, à la suppression d'un webhook : « 1 message suivi (« Règlement ») ne pourra plus être modifié. » : c'est exactement `SET NULL`. Avec `CASCADE`, le suivi disparaîtrait ; avec un lien propre, il resterait modifiable, contrairement à ce que dit la maquette ;
+- le webhook collé à la main est enregistré d'office (§18.2) : tout suivi a donc un `webhook_id` à sa création.
+
+**Suivi sans webhook** (`webhook_id` `NULL`) :
+- il reste dans `GET suivis`, avec `"webhook": null` ;
+- l'interface affiche dans sa carte : « ✖ Webhook supprimé. Le webhook de ce message suivi a été supprimé de vos webhooks : il ne peut plus être modifié. Vous pouvez le retirer de la liste, puis le suivre de nouveau avec un webhook enregistré. », et « ✎ Modifier » est grisé (`aria-disabled`, décrit par cette note) ;
+- `suivi-lien` répond `409 tracked_webhook_missing` (§18.3.3) ;
+- renommer et retirer restent possibles. Il n'y a **pas** de « rattacher à un autre webhook » en v0.6 : retirer puis suivre de nouveau prend une minute et repasse par la vérification Discord, ce qui est plus sûr.
+
+**Propriétaire du webhook.** MariaDB ne peut pas garantir que `webhook_id` appartient au même compte que `user_id` (une clé composite empêcherait `SET NULL`, `user_id` étant `NOT NULL`). C'est donc le code qui le garantit : `suivi-ajout` ne lit le webhook que par `WebhookRepository::find($userId, $id)` (`404` sinon), et **toute** lecture d'un suivi qui touche le webhook fait la jointure avec `w.user_id = t.user_id` (§18.3.4). Un test le vérifie (§18.9.2).
+
+**Suppression du compte** : la cascade depuis `users` efface `webhooks` et `tracked_messages` dans la même instruction ; le `SET NULL` déclenché par l'effacement des webhooks porte sur des lignes effacées elles aussi. Le test MariaDB de suppression du compte (§17.9.3) est étendu à `tracked_messages`.
+
+#### 18.1.4 Migration v2 → v3
+
+- `SchemaMigrator::ensureUpToDate()` (§7.3, §17.11.1) voit 2 en base et 3 dans le fichier : verrou `dwm_schema`, rejeu complet (sans effet sur les tables v2, création de `tracked_messages`), écriture de `schema_version = 3`. Aucun code de migration particulier : **seule la première ligne du fichier et le bloc ajouté changent**.
+- Déclenchement inchangé : premier appel de `etat`, ou de toute route du garde `DATABASE`. Une route de suivi ne peut donc jamais tourner sur un schéma v2.
+- Une base v1 (v0.1 à v0.4 jamais mise à jour en v0.5) passe directement en v3 par le même rejeu.
+- Aperçu MilForge : MilForge applique `schema.sql` (la table est créée), puis le premier appel écrit 3.
+- Retour à la v0.5 (déconseillé) : le code v0.5 ignore `tracked_messages`, rien n'est perdu ; la clé étrangère `SET NULL` reste valable si la v0.5 supprime un webhook.
+
+### 18.2 Webhook collé à la main à la déclaration
+
+**Décision : un webhook collé à la main pour déclarer un message suivi est ajouté d'office aux webhooks enregistrés.** La maquette le dit sous le champ : « Il est chiffré avant d’être gardé : seuls les quatre derniers caractères (« …a1b2 ») s’affichent ensuite. »
+
+Règles, appliquées par `suivi-ajout` dans **une seule transaction** qui tient le verrou du compte (`WebhookRepository::lockOwner`, §17.7.1) :
+1. lien validé et normalisé par `App\Security\WebhookUrl::parse` (§17.6.5) ; sinon `422 invalid_webhook_url` ;
+2. clé de chiffrement utilisable (`Services::usableCipher()`), sinon `503 encryption_key_missing` ou `encryption_key_mismatch`. Le texte du lot 5 dit « Vous pouvez toujours coller un lien à la main » : c'est vrai pour l'envoi, pas pour un suivi, qui exige un webhook enregistré. L'interface remplace donc cette phrase, pour la déclaration, par « Les messages suivis sont indisponibles tant que la clé n'est pas restaurée. » ;
+3. si un webhook du compte a déjà la même empreinte (`url_lookup`), **il est réutilisé** : pas de doublon, pas de place prise dans le quota, son nom ne change pas ;
+4. sinon, quota des webhooks : s'il y en a déjà 50, `409 quota_exceeded` avec le texte « Vous avez atteint 50 webhooks enregistrés : le webhook collé ne peut pas être gardé, donc ce message ne peut pas être suivi. Supprimez un webhook, ou choisissez un webhook déjà enregistré. », et **rien** n'est écrit (ni webhook, ni suivi) ;
+5. sinon, le webhook est créé avec le nom envoyé dans `webhook_name` (le nom Discord du webhook, lu par le navigateur, §18.6.1), nettoyé par `Name::clean` ; si ce nom est absent ou invalide, « Webhook …a1b2 » (avec `url_hint`) ;
+6. puis le suivi est créé avec ce `webhook_id`. Si une étape du suivi échoue (`tracked_exists`, quota de 100), toute la transaction est annulée : **aucun webhook orphelin**.
+
+La réponse dit ce qui s'est passé (`webhook_created`), et l'interface l'annonce : « Le webhook « Forge Bot » a été ajouté à vos webhooks enregistrés. » ou, s'il existait déjà, « Ce webhook était déjà dans vos webhooks, sous le nom « Annonces ». ».
+
+### 18.3 Routes de l'API
+
+#### 18.3.1 Règles
+
+- Les règles du §17.8.1 s'appliquent toutes : adresse `api/index.php?route=<nom>`, `GET` pour lire, `POST` JSON pour toute écriture (ni `PUT`, ni `PATCH`, ni `DELETE` vers notre API), `id` interne en **nombre** JSON (`422 invalid_id` sinon), dates ISO 8601 UTC, erreurs au format du §6.3.
+- Gardes : **B** = base disponible, **O** = origine, **U** = utilisateur connecté, **J** = jeton `X-CSRF-Token`. Toutes les routes de ce lot sont `Guard::USER` : en `GET`, B U ; en `POST`, B O U J. Ordre des contrôles d'un `POST` : JSON (`415`), origine (`403`), base (`503`), utilisateur (`401`), jeton (`403`) (§17.13).
+- **Identifiants Discord** (`message_id`, `thread_id`) : **chaînes** de 17 à 20 chiffres, contrôlées par `App\Validation\DiscordId::clean(mixed): ?string` (`is_string` et `^[0-9]{17,20}$`, aucun `trim`, aucun nombre JSON accepté). C'est la règle existante côté navigateur (`validerIdentifiant`, `LIMITES.identifiantMin` et `identifiantMax`). `thread_id` absent, `null` ou `""` = pas de fil. Sinon : `422 invalid_discord_id` avec `field`.
+- **Propriétaire** : toute requête sur `tracked_messages` porte `AND user_id = ?`. Un suivi d'un autre compte et un suivi absent donnent la même réponse `404 not_found` : « Ce message suivi n'existe pas ou plus dans votre liste. ». Même règle pour un `webhook_id` d'autrui envoyé à `suivi-ajout` : `404 not_found` « Ce webhook n'existe pas ou plus. ».
+- Piège du nombre de lignes (§17.8.1) : renommage et vérification font `SELECT … FOR UPDATE` puis `UPDATE` dans une transaction ; le retrait peut se fier à `rowCount()`.
+- Le lien d'un webhook ne sort que par `suivi-lien` (et, comme avant, `webhook-lien` et `compte-export`). Aucune autre réponse de ce lot ne le contient.
+
+#### 18.3.2 Forme d'un suivi dans les réponses
+
+```json
+{
+  "id": 7,
+  "name": "Règlement",
+  "webhook": { "id": 3, "name": "Annonces", "hint": "a1b2" },
+  "message_id": "1203947561820334821",
+  "thread_id": null,
+  "last_checked_at": "2026-12-12T08:12:00Z",
+  "created_at": "2026-12-10T17:20:00Z",
+  "updated_at": "2026-12-10T17:20:00Z"
+}
+```
+
+`webhook` vaut `null` si le webhook a été supprimé du site. `last_checked_at` peut valoir `null`. Ni lien, ni contenu.
+
+#### 18.3.3 Table des routes
+
+| Route | Méthode, gardes | Corps / paramètres | Réponse (`data`) | Erreurs propres |
+|---|---|---|---|---|
+| `suivis` | `GET` · B U | — | `{ "suivis": [ suivi… ], "quota": { "used", "max": 100 } }`, triés par nom (collation `utf8mb4_unicode_ci`), puis `id` | — |
+| `suivi-ajout` | `POST` · B O U J | `{ "name", "message_id", "thread_id"?, "verified": true \| false }` **et** soit `"webhook_id": 3`, soit `"webhook_url": "https://discord.com/api/webhooks/…", "webhook_name"?` | `201 { "suivi", "quota", "webhook": { "id", "name", "hint" }, "webhook_created": true \| false, "webhooks_quota": { "used", "max": 50 } }`. `last_checked_at` = maintenant si `verified` est vrai, `null` sinon. | `422 invalid_name` · `422 invalid_discord_id` (`field` : `message_id` ou `thread_id`) · `422 invalid_webhook_choice` · `422 invalid_webhook_url` · `404 not_found` (webhook) · `409 tracked_exists` (+ `existing: { id, name }`) · `409 quota_exceeded` (suivis, ou webhooks pour un lien collé, §18.2) · `503 encryption_key_missing` / `encryption_key_mismatch` (lien collé seulement) |
+| `suivi-renommage` | `POST` · B O U J | `{ "id", "name" }` | `200 { "suivi" }`. `updated_at` est mis à jour. | `422 invalid_id`, `invalid_name` · `404 not_found` |
+| `suivi-retrait` | `POST` · B O U J | `{ "id" }` | `200 { "removed": true, "quota" }`. Seule la ligne de `tracked_messages` est effacée ; le webhook et le message Discord ne sont pas touchés. | `422 invalid_id` · `404 not_found` |
+| `suivi-verification` | `POST` · B O U J | `{ "id" }` | `200 { "suivi" }` avec `last_checked_at` = maintenant (horloge du serveur ; le client n'envoie jamais de date). `updated_at` ne change pas. | `422 invalid_id` · `404 not_found` |
+| `suivi-lien` | `POST` · B O U J | `{ "id" }` | `200 { "url", "message_id", "thread_id" }`, avec `Cache-Control: no-store, private` et `Pragma: no-cache`, comme `webhook-lien` (§17.6.6) | `422 invalid_id` · `404 not_found` · `409 tracked_webhook_missing` · `503 encryption_key_missing` / `encryption_key_mismatch` · `500 webhook_unreadable` |
+
+Textes des nouvelles erreurs (catalogue de `App\Http\ApiError`) :
+
+| Code interne | Statut, code public | Message |
+|---|---|---|
+| `tracked_not_found` | `404 not_found` | « Ce message suivi n'existe pas ou plus dans votre liste. » |
+| `tracked_exists` | `409 tracked_exists` | « Ce message est déjà suivi sous le nom « Règlement ». » (nom réel, comme `webhook_exists`) |
+| `invalid_discord_id` | `422 invalid_discord_id` | « L'identifiant Discord doit contenir uniquement des chiffres, de 17 à 20. » |
+| `invalid_webhook_choice` | `422 invalid_webhook_choice` | « Choisissez un webhook enregistré, ou collez le lien d'un webhook. » (aucun des deux, ou les deux à la fois) |
+| `tracked_webhook_missing` | `409 tracked_webhook_missing` | « Le webhook de ce message suivi a été supprimé de vos webhooks : ce message ne peut plus être modifié. Retirez-le de la liste, puis suivez-le de nouveau avec un webhook enregistré. » |
+| `quota_exceeded` (suivis) | `409 quota_exceeded` | « Vous suivez déjà 100 messages. Retirez-en un de la liste pour en suivre un nouveau : rien ne sera supprimé sur Discord. » |
+
+**Ordre dans `suivi-ajout`** : corps (nom, identifiants, choix du webhook : `422`), puis clé de chiffrement si un lien est collé (`503`), puis transaction : verrou du compte ; `tracked_exists` ; quota de 100 ; webhook (`find($userId, $id)` → `404`, ou empreinte / quota de 50 / création, §18.2) ; insertion du suivi. `sodium_memzero` sur le lien en clair dès qu'il est chiffré.
+
+#### 18.3.4 Routes existantes modifiées
+
+| Route | Changement |
+|---|---|
+| `moi` | `quotas` gagne `"tracked_messages": { "used", "max": 100 }`. |
+| `webhook-suppression` | Avant l'effacement, compte les suivis rattachés ; la réponse devient `{ "deleted": true, "quota", "detached_tracked": 1 }`. La cascade `SET NULL` fait le reste. |
+| `compte-export` | Clé `tracked_messages` ajoutée (§18.3.5). |
+| `compte-suppression` | Aucun changement de code : la cascade efface les suivis. |
+
+Requête de liste (modèle, dans `PdoTrackedMessageRepository`) :
+
+```sql
+SELECT t.id, t.name, t.discord_message_id, t.discord_thread_id, t.last_checked_at, t.created_at, t.updated_at,
+       w.id AS webhook_id, w.name AS webhook_name, w.url_hint
+FROM tracked_messages t
+LEFT JOIN webhooks w ON w.id = t.webhook_id AND w.user_id = t.user_id
+WHERE t.user_id = :u
+ORDER BY t.name, t.id
+```
+
+`suivi-lien` (`revealRow`) utilise la même jointure (`LEFT JOIN webhooks w ON w.id = t.webhook_id AND w.user_id = t.user_id`, plus `AND t.id = :i`) et lit `w.url_ciphertext`, `w.url_nonce`. Le `LEFT JOIN` est indispensable : un `INNER JOIN` ne renverrait rien pour un suivi dont le webhook a été supprimé, qu'on ne pourrait plus distinguer d'un suivi absent. Ainsi :
+
+- aucune ligne (suivi inexistant ou d'un autre compte) → `404 not_found` ;
+- une ligne dont `url_ciphertext` et `url_nonce` sont `NULL` (webhook supprimé, `webhook_id` remis à `NULL` par la cascade) → `409 tracked_webhook_missing`, renvoyé avant tout accès à la clé de chiffrement ;
+- sinon, le lien est déchiffré.
+
+#### 18.3.5 Export
+
+L'export (§17.8.4) gagne une clé, **après** `messages`. `format_version` reste `1` : c'est un ajout, qu'un lecteur de la v0.5 ignore.
+
+```json
+"tracked_messages": [
+  {
+    "name": "Règlement",
+    "webhook_name": "Annonces",
+    "message_id": "1203947561820334821",
+    "thread_id": null,
+    "last_checked_at": "2026-12-12T08:12:00Z",
+    "created_at": "…",
+    "updated_at": "…"
+  }
+]
+```
+
+- `webhook_name` est `null` si le webhook a été supprimé. Le lien n'est pas répété : il figure déjà, en entier, dans `webhooks`.
+- Aucun contenu de message : il n'est pas chez nous.
+- La phrase `notice` ne change pas.
+
+#### 18.3.6 Quota
+
+`App\Quotas::TRACKED_MESSAGES = 100`, à côté des constantes existantes. Le contrôle suit la méthode du §17.7.1 (verrou de la ligne `users`, `COUNT(*)`, insertion, dans la même transaction). L'interface lit le maximum dans `quota.max` et ne le recopie pas.
+
+### 18.4 Organisation du code PHP
+
+```
+src/
+├── Quotas.php                              + TRACKED_MESSAGES = 100
+├── Services.php                            + public readonly TrackedMessageRepository $trackedMessages
+├── Repository/
+│   ├── TrackedMessageRepository.php        Interface (int $userId toujours en premier)
+│   └── Pdo/PdoTrackedMessageRepository.php Implémentation MariaDB, requêtes préparées
+├── Validation/
+│   └── DiscordId.php                       clean(mixed): ?string, ^[0-9]{17,20}$
+└── Http/
+    ├── Api.php                             + 6 routes (§18.3.3), toutes Guard::USER
+    ├── ApiError.php                        + codes du §18.3.3
+    ├── TrackedMessageController.php        list, add, rename, remove, markChecked, reveal
+    ├── WebhookController.php               delete : + detached_tracked
+    ├── AccountController.php               me : + quota tracked_messages
+    └── ExportController.php                + tracked_messages
+```
+
+`TrackedMessageRepository` : `count(int $userId)`, `list(int $userId)`, `find(int $userId, int $id)`, `findByMessageId(int $userId, string $messageId)`, `create(int $userId, ?int $webhookId, string $name, string $messageId, ?string $threadId, ?\DateTimeImmutable $checkedAt, \DateTimeImmutable $now): int`, `rename(int $userId, int $id, string $name, \DateTimeImmutable $now): bool`, `markChecked(int $userId, int $id, \DateTimeImmutable $now): bool`, `remove(int $userId, int $id): bool`, `countByWebhook(int $userId, int $webhookId): int`, `revealRow(int $userId, int $id): ?array` (jointure, chiffré et nonce), `allForExport(int $userId): array`. **Aucune méthode « par id seul »** (§14). Aucune méthode ne s'appelle `send`, `post`, `execute`, `delete…Discord` ou approchant : le serveur ne parle pas à Discord.
+
+`TrackedMessageController::reveal()` journalise seulement l'identifiant numérique en cas de webhook illisible (`error_log('Webhook illisible : suivi ' . $id)`), comme `WebhookController::reveal()`.
+
+### 18.5 Analyse du lien de message et de l'identifiant
+
+Module **pur** `frontend/src/discord/lienMessage.js` (aucun réseau, aucun DOM, aucun stockage), testé seul.
+
+#### 18.5.1 `analyserLienMessage(saisie)`
+
+1. Saisie convertie en chaîne, **tous** les blancs retirés (`/\s+/g`), puis un `<` initial et un `>` final retirés (lien copié depuis un message où il était entre chevrons).
+2. Vide → `{ ok: false, raison: 'vide' }`.
+3. **Identifiant seul** : `^[0-9]{17,20}$` → `{ ok: true, type: 'identifiant', messageId }`.
+4. **Lien** (insensible à la casse) :
+   ```
+   ^(?:https?:\/\/)?(?:(?:www|ptb|canary)\.)?discord(?:app)?\.com\/channels\/(@me|[0-9]{17,20})\/([0-9]{17,20})\/([0-9]{17,20})\/?(?:[?#].*)?$
+   ```
+   Hôtes acceptés : `discord.com`, `www.discord.com`, `ptb.discord.com`, `canary.discord.com`, `discordapp.com` et les mêmes préfixes devant `discordapp.com`. Le schéma est facultatif ; `http://` est accepté (on n'ouvre jamais ce lien, on n'en lit que les chiffres). Une barre finale, une requête ou une ancre sont ignorées.
+   → `{ ok: true, type: 'lien', serveurId, salonId, messageId }`.
+5. Serveur `@me` (message privé) → `{ ok: false, raison: 'prive' }` : un webhook ne publie que dans un salon de serveur.
+6. Tout le reste → `{ ok: false, raison: 'format' }`, en particulier un lien de salon (deux séries de chiffres), un identifiant de 16 ou 21 chiffres, un lien d'un autre domaine.
+
+Le fil n'est **pas** décidé ici : dans un lien de message d'un fil ou d'un post de forum, Discord met **l'identifiant du fil à la place du salon** (`/channels/<serveur>/<fil>/<message>`), et rien dans le lien ne distingue un fil d'un salon. On le décide à la vérification, avec le salon du webhook (§18.5.2).
+
+L'aperçu immédiat sous le champ (maquette) n'affiche que la fin des identifiants : « ✔ Lien reconnu. Message …6615 », « Identifiant reconnu : …6615. Pas de fil indiqué. ». Fonction `finIdentifiant(id)` = `'…' + id.slice(-4)`.
+
+#### 18.5.2 Identifiant du fil : déduit, ou demandé
+
+`deduireFil(analyse, webhook, filSaisi)` (pure, même module) renvoie `{ threadId, source }` :
+
+| Saisie | Règle | Résultat |
+|---|---|---|
+| Lien, `salonId` = `channel_id` du webhook | Message dans le salon du webhook | `threadId = null`, `source: 'aucun'` |
+| Lien, `salonId` ≠ `channel_id` du webhook | Le « salon » du lien est un fil ou un post de forum (ou un autre salon, que Discord refusera, §18.6.2) | `threadId = salonId`, `source: 'lien'` |
+| Identifiant seul, champ « Identifiant du fil (facultatif) » vide | Message hors fil | `threadId = null` |
+| Identifiant seul, champ rempli | `validerFil` (`options.js`, 17 à 20 chiffres) ; erreur affichée sous le champ sinon | `threadId = filSaisi`, `source: 'saisie'` |
+
+- Le `channel_id` (et le `guild_id`) du webhook vient de la lecture du webhook (`lireWebhookSuivi`, §18.6.1), jamais d'une supposition.
+- Le champ « Identifiant du fil (facultatif) » n'est affiché que pour un **identifiant seul** (maquette « État possible : identifiant seul, sans fil »). Avec un lien, il est masqué : la maquette dit « Avec un lien, ce champ se remplit tout seul ».
+- Quand il faut **le demander** : seulement avec un identifiant seul, et l'interface le rappelle si Discord répond « introuvable » sans fil (texte `introuvable` du §18.6.3 : « … ou il se trouve dans un fil. Dans ce cas, collez le lien complet. »).
+- Affichage : « dans un fil » si `threadId !== messageId`, « post de forum » si `threadId === messageId` (premier message d'un post de forum, qui porte l'identifiant du post). Cette règle ne demande aucune donnée en plus ; un message qui n'est pas le premier d'un post de forum s'affiche « dans un fil », ce qui reste juste.
+
+Textes des erreurs d'analyse (sous le champ, `role="alert"`) :
+- `vide` : « Collez le lien du message, ou son identifiant. »
+- `format` : « **Ce lien n’est pas reconnu.** Un lien de message Discord contient trois séries de chiffres. Copiez-le avec « Copier le lien du message », ou collez seulement l’identifiant du message. » (maquette)
+- `prive` : « **Ce lien mène à un message privé.** Un webhook ne publie que dans les salons d’un serveur : copiez le lien d’un message de salon. »
+
+### 18.6 Lecture et modification depuis le navigateur
+
+#### 18.6.1 Le module `frontend/src/discord/suivi.js`
+
+Comme l'envoi (§5.7, §12), la lecture et la modification partent **directement du navigateur vers discord.com**. Le lot 0 a vérifié que Discord accepte le préliminaire CORS et la requête réelle pour `GET` et `PATCH`, avec et sans `thread_id` (`docs/rapports/lot-0-tests-discord.md`) ; la réponse `200` avec un vrai webhook reste **à confirmer par MilFister** sur son serveur de test (guide de test v0.6, §18.10.3).
+
+`suivi.js` est le **seul** fichier qui parle à Discord pour un message suivi. Il exporte exactement :
+
+| Fonction | Requête | Rôle |
+|---|---|---|
+| `lireWebhookSuivi(lien, { signal, fetch })` | `GET https://discord.com/api/v10/webhooks/{id}/{jeton}` | Nom, avatar, `channel_id`, `guild_id` du webhook. → `{ ok: true, id, nom, avatar, salonId, serveurId }` ou `{ ok: false, erreur }` |
+| `lireMessageSuivi(lien, { messageId, threadId }, { signal, fetch })` | `GET https://discord.com/api/v10/webhooks/{id}/{jeton}/messages/{messageId}[?thread_id={threadId}]` | Message tel qu'il est sur Discord. → `{ ok: true, message }` ou `{ ok: false, erreur, … }` |
+| `modifierMessageSuivi(lien, { messageId, threadId }, corps, { signal, fetch })` | `PATCH` même adresse, `Content-Type: application/json`, corps de `etatVersCorpsPatch` (§18.7.2) | Remplace texte et embeds à la même place. → `{ ok: true, message }` ou `{ ok: false, erreur, … }` |
+| `messageSuivi(res, contexte)` | — | Texte d'interface d'un résultat (§18.6.3) |
+| `ADRESSE_API` | — | `'https://discord.com/api/v10'` |
+
+Règles du module :
+- **Aucune fonction `POST` ni `DELETE`.** Les seules méthodes écrites dans le fichier sont `'GET'` et `'PATCH'`. Pas de `?wait=`, pas de `thread_name`, pas de `multipart`. Le fichier **n'importe pas** `transport.js` ni `state/envoi.js`, et ne réexporte rien qui envoie (test au §18.9.3).
+- L'adresse est construite depuis `analyserLien(lien)` (`webhook.js`) : identifiant et jeton seulement, hôte **toujours** `discord.com` (la CSP n'autorise que lui, `docs/securite.md` §2), version `v10` explicite (champ `webhook_id` du message, `thread_id` sur la lecture et la modification). `messageId` et `threadId` sont revalidés (`^[0-9]{17,20}$`) avant de construire l'adresse, avec `URLSearchParams` pour `thread_id`.
+- Options `fetch` : `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`, `mode: 'cors'`, `cache: 'no-store'`, comme l'envoi.
+- Le jeton n'apparaît dans aucun message d'erreur ni dans la console ; un détail renvoyé par Discord est expurgé du jeton (`premierMessageDiscord(corps, jeton)`).
+- Les aides communes de `transport.js` dont `suivi.js` a besoin (`OPTIONS`, `lireJson`, `attenteDemandee`, `premierMessageDiscord`, `lieuErreurDiscord`) sont **déplacées** dans un nouveau module pur `frontend/src/discord/reponsesDiscord.js`. `transport.js` les importe de là et les **réexporte** sous les mêmes noms : les tests et composants existants ne changent pas.
+- §12 est précisé : en cas de plan B, la bascule de la lecture et de la modification se fera dans `suivi.js` (et non dans `transport.js`, qui reste le module de l'envoi). La constante `DISCORD_TRANSPORT` n'est pas créée dans ce lot.
+
+#### 18.6.2 Vérification à la déclaration
+
+Déroulé (état `state/declarationSuivi.js`, §18.8.2), au bouton « Vérifier le message » :
+
+1. **Lien du webhook** : webhook enregistré choisi → `POST webhook-lien` (§17.6.6) ; lien collé → `analyserLien` (sinon `MESSAGE_LIEN_INVALIDE`). Le lien reste dans une variable du module, jamais dans un champ affiché ni dans le stockage.
+2. **`lireWebhookSuivi`**. Échec `supprime` (401, ou 404 / code 10015) → erreur `webhookSupprime`.
+3. **Contrôles locaux** :
+   - lien avec `serveurId` ≠ `guild_id` du webhook → erreur `autreServeur`, **sans** appeler Discord une deuxième fois ;
+   - fil déduit (§18.5.2).
+4. **`lireMessageSuivi`**, puis classement :
+
+| Réponse de Discord | Erreur retenue |
+|---|---|
+| `200` et `message.webhook_id` === identifiant du webhook | **Trouvé** : aperçu « C’est bien celui-ci ? » |
+| `200` et `message.webhook_id` absent ou différent | `autreAuteur` (garde-fou : Discord ne devrait pas renvoyer le message d'un autre auteur, mais on ne s'y fie pas) |
+| `200` et `message.flags & 32768` (composants « v2 ») | `nonModifiable` |
+| `401`, ou `404` avec code `10015` (Unknown Webhook) | `webhookSupprime` |
+| `404` avec code `10008` (Unknown Message), sans fil, saisie « identifiant seul » | `introuvable` |
+| `404` avec code `10008`, avec un lien ou avec un fil | `introuvablePourCeWebhook` : Discord ne montre à un webhook que ses propres messages ; un message d'une personne, d'un bot ou d'un autre webhook donne cette même réponse, qu'on ne peut pas distinguer d'un message supprimé |
+| `404` avec code `10003` (Unknown Channel), `403` avec code `50001` (Missing Access), ou `400` sur `thread_id`, quand un fil est demandé | `fil` |
+| `429` | `limite` (+ `attente`) |
+| Erreur réseau, CORS ou réponse illisible | `reseau` |
+| Autre | `autre` (+ statut) |
+
+Le critère 19 (« un message posté par une personne ou par un autre webhook est refusé à la déclaration, avec une explication en français ») est donc tenu dans tous les cas : soit Discord renvoie le message et `webhook_id` diffère (`autreAuteur`), soit il répond `10008` et le texte `introuvablePourCeWebhook` donne les deux explications. La réponse exacte de Discord pour un message d'un autre auteur est à noter pendant le test avec un vrai webhook (§18.10.3) ; les deux cas sont déjà couverts.
+
+5. **Trouvé** : bandeau « ✔ Message trouvé dans le fil …2216, posté par le webhook « Annonces ». » (sans « dans le fil … » hors fil ; « dans le post de forum … » si `threadId === messageId`), aperçu du message converti (§18.7.1) dans `ApercuDiscord` avec la mention « Aperçu indicatif », puis « Non, changer » (retour au formulaire, rien n'est écrit) et « Oui, le suivre » (`POST suivi-ajout`, `verified: true`). Phrase sous les boutons : « « Oui, le suivre » ajoute « Liste des rôles » à votre liste. Le message n’est pas modifié sur Discord. »
+6. Après `suivi-ajout` réussi (ou abandon), le lien du webhook en mémoire est **effacé**.
+
+#### 18.6.3 Textes des erreurs
+
+Affichés dans une note `.note.er` (`role="alert"`), la première phrase en gras. `messageSuivi(res, { phase: 'declaration' | 'ouverture' | 'modification', nom })` les produit ; ce sont des textes fixes (aucune donnée de Discord sauf le détail expurgé d'un `400`).
+
+| Clé | Phase | Texte exact |
+|---|---|---|
+| `autreAuteur` | déclaration | « **Ce message n’a pas été envoyé par ce webhook.** Discord ne permet de modifier que les messages postés par le webhook lui-même. Choisissez celui qui l’a posté, ou vérifiez le lien. » (maquette) |
+| `autreServeur` | déclaration | « **Ce message n’a pas été envoyé par ce webhook.** Le lien mène à un autre serveur Discord que celui de ce webhook. Choisissez le webhook qui a posté le message, ou vérifiez le lien. » |
+| `introuvable` | déclaration | « **Message introuvable ou supprimé.** Vérifiez le lien : le message a peut-être été supprimé dans Discord, ou il se trouve dans un fil. Dans ce cas, collez le lien complet. » (maquette) |
+| `introuvablePourCeWebhook` | déclaration | « **Message introuvable pour ce webhook.** Il a peut-être été supprimé dans Discord, ou il n’a pas été posté par ce webhook : Discord ne laisse un webhook lire et modifier que ses propres messages. Choisissez le webhook qui l’a posté, ou vérifiez le lien. » |
+| `fil` | déclaration, ouverture, modification | « **Fil introuvable.** Discord ne trouve pas ce fil ou ce post de forum, ou il n’est pas dans le salon de ce webhook. Vérifiez le lien du message, ou choisissez le webhook du bon salon. » |
+| `webhookSupprime` | déclaration | « **Ce webhook n’existe plus.** Il a peut-être été supprimé dans Discord. Vérifiez le lien du webhook, ou choisissez-en un autre. » |
+| `webhookSupprime` | ouverture, modification | « **Ce webhook n’existe plus sur Discord.** Le message « Règlement » ne peut plus être modifié. Vous pouvez le retirer de la liste : rien n’est supprimé sur Discord. » |
+| `introuvable` / `introuvablePourCeWebhook` | ouverture | « **Message introuvable ou supprimé.** Le message « Règlement » n’existe plus sur Discord : on ne peut pas le modifier. Vous pouvez le retirer de la liste des messages suivis. Rien n’est supprimé sur Discord. » (maquette) |
+| `introuvable` / `introuvablePourCeWebhook` / `autreAuteur` | modification | « **Modification impossible.** Ce message n’existe plus ou n’a pas été posté par ce webhook. Vos changements restent dans cet écran : copiez-les avant de quitter. » (maquette) |
+| `nonModifiable` | toutes | « **Ce message ne peut pas être modifié ici.** Il utilise une mise en page Discord récente (composants) que l’éditeur ne sait pas reproduire. » |
+| `refuse` (`400`) | modification | « **Modification refusée par Discord.** Vérifiez le texte et les embeds, puis réessayez. » + « Le problème se trouve dans l’embed 1, le titre. » (`lieuErreurDiscord`) + « Détail donné par Discord : … » |
+| `filArchive` (code `50083`) | modification | « **Ce fil est archivé.** Discord n’y accepte plus de modification. Rouvrez le fil dans Discord, puis réessayez. Vos changements sont gardés dans cet écran. » |
+| `limite` (`429`) | toutes | « **Discord demande de patienter.** Réessayez dans 5 secondes. » (`secondes()` de `webhook.js`) |
+| `reseau` | déclaration | « **Discord ne répond pas.** Vérifiez votre connexion, puis réessayez. » |
+| `reseau` | ouverture | Écran de repli (§18.6.4) |
+| `reseau` | modification | « **Discord ne répond pas.** La modification n’a pas été faite et le message est resté tel quel. Vos changements sont gardés dans cet écran : réessayez dans un instant. » (maquette) + bouton « ↻ Réessayer » |
+| `autre` | toutes | « **Discord a répondu par une erreur.** Code 500. Réessayez dans un instant. » |
+
+Une erreur `introuvable…`, `webhookSupprime` ou `fil` reçue à l'**ouverture** est aussi gardée en mémoire pour la carte du suivi dans la liste (maquette : « ✖ Message introuvable ou supprimé. Il a peut-être été supprimé dans Discord. Vous pouvez le retirer de la liste. », « ✎ Modifier » grisé). Elle n'est **pas** écrite en base, et disparaît au rechargement de la page.
+
+#### 18.6.4 Repli si la lecture échoue côté navigateur
+
+Le cahier prévoit que la fonction reste disponible si le navigateur ne peut pas relire un message. **Décision : aucun relais serveur dans ce lot.**
+
+Justification : le lot 0 montre que Discord autorise `GET` et `PATCH` en CORS ; l'envoi direct marche chez MilFister. Un relais demanderait des limites par IP et par compte, la vérification des hôtes côté serveur, une mise à jour de la politique de confidentialité (nos serveurs verraient les liens et les contenus), et contredirait la CSP actuelle. Si le test avec un vrai webhook (§18.10.3) montre un refus, c'est le plan B du §12 qui s'active pour **les trois** opérations ensemble, dans un lot à part, et le relais se branche dans `suivi.js`.
+
+Ce qui est fait dans ce lot, côté interface seulement, quand `lireMessageSuivi` répond `reseau` à l'**ouverture** :
+1. note `.note.wa` : « **Impossible de recharger le message depuis Discord.** Vérifiez votre connexion, puis réessayez. » et bouton « ↻ Réessayer le rechargement » ;
+2. deux choix sous la note :
+   - « Partir d’un message enregistré de ma bibliothèque » : liste des messages (`GET messages`), puis `GET message` ; seuls `content` et `embeds` sont repris dans l'état du suivi (jamais dans `message`). Note de la maquette : « ⚠ Impossible de recharger le message depuis Discord. Nous sommes partis de votre message enregistré « Règlement du serveur » (bibliothèque, dernière modification le 10 décembre à 18:20). Il peut différer de ce qui est publié : relisez-le avant d’enregistrer. Enregistrer remplacera le message sur Discord par ce contenu. » ;
+   - « Partir d’un éditeur vide » : note de la maquette : « ⚠ Impossible de recharger le message depuis Discord. Ce site ne garde pas le contenu des messages suivis et aucun message enregistré de votre bibliothèque n’a été choisi : l’éditeur est vide. Si vous enregistrez ainsi, le message sur Discord sera remplacé par ce que vous écrivez. Seules les pièces jointes restent en place. » ;
+3. en mode repli, nom et avatar affichés sont ceux du webhook (`lireWebhookSuivi` si elle répond, sinon « Webhook »), la liste des pièces jointes est remplacée par « Pièces jointes inconnues : elles restent en place sur Discord. », et la confirmation ajoute « Le contenu actuel n’a pas pu être relu : il sera remplacé sans comparaison. ». Le contrôle « modifié ailleurs » (§18.8.4) est impossible et n'est pas fait.
+
+À la **déclaration**, après une erreur `reseau`, un second bouton apparaît : « Suivre sans vérification », avec la note « ⚠ Le site n’a pas pu demander ce message à Discord. Il sera suivi sans vérification : s’il n’a pas été posté par ce webhook, la modification échouera. » ; `suivi-ajout` est alors appelé avec `verified: false` (`last_checked_at` `NULL`, carte « Jamais vérifié »).
+
+### 18.7 Conversion entre Discord et l'éditeur
+
+Module **pur** `frontend/src/discord/conversionSuivi.js`. Il réutilise `embedVide`, `construireEmbed`, `adresseHttps` et `dateVersIso` d'`embeds.js`, sans les modifier.
+
+#### 18.7.1 Message Discord → état : `messageVersEtatSuivi(message)`
+
+Renvoie `{ etat: { content, embeds }, identite: { nom, avatar }, piecesJointes, conserves, ignores, horodatage, modifieLe }` :
+
+| Donnée Discord | Dans l'éditeur |
+|---|---|
+| `content` | `etat.content`, tel quel (chaîne, sinon `''`). |
+| `embeds[]` de `type` **`rich`** (ou sans `type`) | `etat.embeds`, dans l'ordre, au plus 10. Pour chacun : `title`, `url`, `description`, `color` (entier → `#rrggbb`, absent → `''`), `author.name` / `url` / `icon_url`, `fields[]` (`name`, `value`, `inline`, 25 au plus), `thumbnail.url`, `image.url`, `footer.text`, `timestamp`. Les champs `proxy_url`, `proxy_icon_url`, `width`, `height`, `provider`, `video`, `content_scan_version` sont ignorés : Discord les calcule. |
+| `timestamp` d'un embed | `isoVersDateSuivi(iso)` : comme `isoVersDate` d'`embeds.js` (heure locale, format du champ `datetime-local`), **mais en gardant les secondes** quand elles ne sont pas nulles (`AAAA-MM-JJThh:mm:ss`), pour qu'un message non touché ne change pas d'heure. `dateVersIso` accepte déjà ce format. |
+| `footer.icon_url` | Pas dans le modèle de l'éditeur : gardé dans `conserves[idEmbed].footer_icon_url` et remis au `PATCH` si l'embed existe toujours et a un pied de page. |
+| `embeds[]` d'un autre `type` (`link`, `image`, `video`, `gifv`, `article`, `auto_moderation_message`, `poll_result`…) | **Ignorés** : ce sont des aperçus générés par Discord à partir des liens du texte. Ils ne sont ni dans l'éditeur ni dans le `PATCH` ; Discord les recrée lui-même à partir du texte. `ignores.apercus` = leur nombre ; s'il est > 0, note `.note.in` au-dessus des embeds : « Les aperçus de liens ajoutés par Discord ne sont pas modifiables ici : Discord les recrée lui-même à partir des liens du texte. » |
+| `author.username` (nom affiché) et `author.avatar` | `identite` : `nom` = `author.username` ; `avatar` = `https://cdn.discordapp.com/avatars/{author.id}/{avatar}.png?size=128` si `author.id` est en chiffres et `avatar` correspond à `^[A-Za-z0-9_]+$`, sinon l'avatar par défaut (`urlAvatarWebhook`). **Lecture seule** : jamais dans l'état modifiable, jamais dans le `PATCH`. |
+| `attachments[]` | `piecesJointes = [{ id, nom: filename, taille: size, type: content_type }]`, pour la liste « Pièces jointes 🔒 … conservée » et l'aperçu. Jamais renvoyées. |
+| `timestamp`, `edited_timestamp` du message | `horodatage`, `modifieLe` : pour l'en-tête de l'aperçu (« 03/12/2026 à 19:05 (modifié) »). |
+| `flags & 32768` | Conversion refusée (`nonModifiable`, §18.6.3). |
+| `components`, `poll`, `sticker_items`, `mentions`, `reactions` | Ignorés et jamais renvoyés : le `PATCH` ne les mentionne pas, Discord les laisse en place. |
+
+Tous les textes passent par `String` et sont bornés comme pour le brouillon (`nettoyerEmbeds`) ; il n'est produit **que du texte**, jamais de HTML.
+
+**Images d'embed qui viennent d'une pièce jointe.** Un embed envoyé avec `attachment://photo.png` revient avec une adresse `https://cdn.discordapp.com/attachments/<salon>/<idPièce>/photo.png?ex=…&is=…&hm=…` (ou `media.discordapp.net`), **signée et temporaire**. Renvoyer cette adresse casserait l'image quelques heures plus tard. Règle, pour `image.url`, `thumbnail.url`, `author.icon_url` et `footer.icon_url` :
+- si l'hôte est `cdn.discordapp.com` ou `media.discordapp.net`, que le chemin est `/attachments/<chiffres>/<idPièce>/<nom>` et que `<idPièce>` est l'`id` d'une pièce de `message.attachments`, l'adresse est notée dans `conserves[idEmbed].pieces[champ] = { affichee: <adresse reçue>, envoyee: 'attachment://' + filename }` ;
+- l'éditeur affiche l'adresse reçue (l'aperçu marche, `img-src https:`), avec, au-dessus des embeds, la note « Une image d’embed vient d’une pièce jointe du message : elle est conservée tant que vous ne changez pas son adresse. » ;
+- au `PATCH`, si le champ vaut toujours l'adresse reçue, on envoie `attachment://<filename>` ; s'il a été changé, on envoie la nouvelle valeur.
+Que Discord accepte `attachment://` vers une pièce **déjà publiée** dans un `PATCH` sans `attachments` est à confirmer avec un vrai webhook (point M3 du lot 0, §18.10.3). S'il le refuse, l'erreur `400` s'affiche avec l'embed en cause, rien n'est modifié en silence, et l'architecture sera mise à jour.
+
+#### 18.7.2 État → corps du `PATCH` : `etatVersCorpsPatch(etat, conserves)`
+
+**Corps exact**, et rien d'autre :
+
+```js
+{
+  content: etat.content,            // toujours présent, chaîne éventuellement vide (pour effacer le texte)
+  embeds: [ … ],                    // toujours présent, éventuellement [] (pour retirer tous les embeds)
+  allowed_mentions: { parse: [] },  // toujours : une modification ne notifie personne
+}
+```
+
+- `embeds` = `construireEmbeds(etat.embeds)` (embeds vides ignorés, couleur en entier, date ISO UTC, champs incomplets omis), puis, pour chaque embed, application de `conserves` (pied de page avec icône, adresses `attachment://`).
+- Le texte est envoyé **tel quel** : pas de chevrons (`masquerApercusLiens`), pas d'option « silencieux » ni de protection désactivable. La maquette le dit : « ni option de notification ».
+- **Interdits** dans ce corps, vérifiés par test : `attachments`, `files`, `payload_json`, `username`, `avatar_url`, `flags`, `thread_name`, `thread_id` (il va dans l'adresse), `components`, `poll`, `tts`, `wait`. Sans `attachments`, Discord **garde** les pièces jointes existantes (critère 18) ; sans `username` ni `avatar_url`, le nom et l'avatar ne changent pas (ils ne peuvent de toute façon pas changer).
+- Le `PATCH` est toujours en JSON (`Content-Type: application/json`), jamais en `multipart/form-data` : aucun fichier ne peut partir.
+- Blocage avant l'envoi (`raisonSuivi`, §18.8.3) : mêmes limites que l'éditeur (`LIMITES` : texte 2 000, 10 embeds, 6 000 caractères, champs), plus « message vide » si `content` est vide, qu'il n'y a aucun embed **et** aucune pièce jointe : « Le message serait vide : ajoutez du texte ou un embed. ».
+
+#### 18.7.3 Comparaison : « Ce qui change » et « modifié ailleurs »
+
+- `empreinteSuivi(etat)` = `JSON.stringify(etatVersCorpsPatch(etat, conserves))` sans `allowed_mentions`. Elle sert à savoir si l'éditeur diffère de l'origine (pastille « Modifications non enregistrées », confirmation avant de quitter) et si Discord a changé depuis l'ouverture (§18.8.4).
+- `resumerChangements(avant, apres)` (pure) produit les lignes de la confirmation (maquette « Ce qui change ») : « Texte du message modifié », « Titre de l’embed 1 : « Dernière mise à jour » → « Mise à jour du 10 décembre » », « Embed 2 ajouté », « Embed 3 retiré », « Champs de l’embed 1 modifiés », « Couleur de l’embed 1 modifiée »… au plus 6 lignes, puis « et 3 autres changements ». Textes rendus par interpolation.
+
+#### 18.7.4 Brouillon : état séparé
+
+Le message suivi n'utilise **jamais** l'état de l'éditeur normal :
+- `frontend/src/state/modificationSuivi.js` crée son propre objet `etatSuivi = reactive({ content: '', embeds: [] })` ; il n'importe pas `message`, et n'appelle jamais `appliquer()`, `reinitialiser()`, `ecrireBrouillon()`, `demarrerSauvegarde()` ni `viderFichiers()` ;
+- **rien n'est écrit dans le stockage local** : ni `dwm.brouillon`, ni `dwm.ouvert`, ni nouvelle clé. Les modifications en cours d'un suivi vivent en mémoire seulement : quitter l'écran ou recharger la page les perd, après une confirmation « Quitter sans enregistrer ? Vos changements sur « Règlement » seront perdus : ils ne sont gardés nulle part. » (navigation interne et `beforeunload`) ;
+- le brouillon de l'éditeur, `bibliotheque.ouvert`, `destination` et les fichiers joints de l'éditeur sont intacts à l'entrée comme à la sortie de l'écran de modification (test, §18.9.3) ;
+- les composants d'édition réutilisés reçoivent l'état en propriété (§18.8.1).
+
+### 18.8 Interface
+
+#### 18.8.1 Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `frontend/src/discord/lienMessage.js` | Analyse du lien et de l'identifiant, déduction du fil (§18.5). Pur. |
+| `frontend/src/discord/suivi.js` | `GET` webhook, `GET` message, `PATCH` message, textes d'erreur (§18.6). Seul accès réseau à Discord pour les suivis. |
+| `frontend/src/discord/conversionSuivi.js` | Conversion aller et retour, empreinte, « Ce qui change » (§18.7). Pur. |
+| `frontend/src/discord/reponsesDiscord.js` | Aides communes déplacées de `transport.js` (§18.6.1). Pur. |
+| `frontend/src/state/suivis.js` | Liste, quota, appels `suivis`, `suivi-ajout`, `suivi-renommage`, `suivi-retrait`, `suivi-verification` ; erreurs d'ouverture en mémoire par suivi. |
+| `frontend/src/state/declarationSuivi.js` | Formulaire de déclaration, vérification (§18.6.2), lien du webhook en mémoire. |
+| `frontend/src/state/modificationSuivi.js` | Suivi ouvert, `etatSuivi`, origine, conserves, pièces jointes, lien en mémoire, rechargement, confirmation, `PATCH` (§18.8.4). |
+| `frontend/src/components/OngletSuivis.vue` | Onglet « Suivis » de la bibliothèque : en-tête « Messages suivis 3 / 100 », jauge, note 🔒, liste, déclaration. |
+| `frontend/src/components/CarteSuivi.vue` | Une carte : nom (+ puce « dans un fil » / « post de forum »), « Webhook « Annonces » », « Message …4821 · fil …2216 », « Dernière vérification : aujourd’hui à 09:12 », boutons « ✎ Modifier », « Renommer », « Retirer de la liste », la mention et les deux panneaux de la maquette. |
+| `frontend/src/components/DeclarationSuivi.vue` | « Suivre un nouveau message » : nom, choix du webhook, lien collé, note ⚠ de la limite Discord, lien ou identifiant, identifiant du fil, aide, vérification, aperçu « C’est bien celui-ci ? ». |
+| `frontend/src/components/AideLienMessage.vue` | Aide illustrée (§18.8.6). |
+| `frontend/src/components/EcranModificationSuivi.vue` | Écran de modification (§18.8.3). |
+| `frontend/src/components/ConfirmeModificationSuivi.vue` | Boîte de dialogue « Modifier le message « Règlement » ? » (sur la base de `DialogueConfirmation.vue`). |
+| `frontend/src/components/PiecesJointesSuivi.vue` | Liste en lecture seule des pièces jointes (« 📄 reglement.pdf 0,3 Mo conservée »). |
+| `frontend/src/styles/suivis.css` | Styles de ces écrans, avec les variables existantes de la charte. |
+
+**Composants existants modifiés** :
+- `EmbedsEditeur.vue` et `AssistantsEditeur.vue` importent aujourd'hui `message` : ils reçoivent une propriété facultative `etat` (par défaut `message`) et ne lisent plus que `props.etat`. L'éditeur normal ne change pas ; l'écran de modification passe `etatSuivi`. `BarreOutils.vue`, `EmbedCarte.vue`, `ChampEmbed.vue`, `ApercuDiscord.vue` et `Compteurs.vue` travaillent déjà par propriétés.
+- `EcranBibliotheque.vue` : troisième onglet « Suivis » entre « Messages » et « Webhooks » (maquette : « Messages · Suivis · Webhooks · Compte ») ; dans l'onglet « Messages », un résumé « Messages suivis 3 / 100 » avec « Gérer les messages suivis › » (maquette `bibliotheque-mobile.html`) ; dans le panneau « Supprimer le webhook », la phrase de la maquette quand des suivis y sont rattachés : « 1 message suivi (« Règlement ») ne pourra plus être modifié. » (« 2 messages suivis (« Règlement », « Horaires ») ne pourront plus être modifiés. »), calculée depuis la liste des suivis, chargée avec celle des webhooks.
+- `EcranCompte.vue` : le panneau « Supprimer mon compte » dit « … vos webhooks, vos messages et votre liste de messages suivis. » (maquette).
+- `state/route.js`, `App.vue` : §18.8.2. `state/compte.js` : `quotas.tracked_messages` ; `oublierCompte()` appelle aussi l'oubli des suivis (§18.8.4).
+- `state/formatBibliotheque.js` : `dateVerification(iso, maintenant)` → « aujourd’hui à 09:12 », « hier à 18:40 », « le 03/12/2026 à 19:05 », et « Jamais vérifié » pour `null` (heure locale).
+
+#### 18.8.2 Écrans et routes par hash
+
+| Hash | Nom (`HASHS`) | Écran | Accès |
+|---|---|---|---|
+| `#/bibliotheque/suivis` | `bibliotheque-suivis` | `EcranBibliotheque.vue`, onglet « Suivis » (`OngletSuivis.vue`) : liste et déclaration. Sous 768 px, la déclaration suit la liste ; dès 768 px, elles sont côte à côte (maquette `suivis-ordinateur.html`). | connecté |
+| `#/suivi/modification` | `suivi-modification` | `EcranModificationSuivi.vue`, chargé à la demande (`defineAsyncComponent`). | connecté |
+
+- Les deux noms s'ajoutent à `ECRANS_CONNECTES`. Retour (barre du haut) : `#/bibliotheque/suivis`. Sous-titre : « Messages suivis » et « Modifier « Règlement » » (nom du suivi ouvert).
+- **L'adresse ne contient jamais** ni lien de webhook, ni identifiant de message ou de fil, ni identifiant interne. Le suivi ouvert est dans `state/modificationSuivi.js`, en mémoire. Arriver sur `#/suivi/modification` sans suivi ouvert (rechargement de la page, lien direct) mène à `#/bibliotheque/suivis` par `remplacer()`.
+- « ✎ Modifier » d'une carte appelle `ouvrirSuivi(id)` **puis** `aller('suivi-modification')`.
+- Une ancre « Aller à la déclaration » (lien d'évitement de la maquette ordinateur) cible `#declaration-suivi` **par `scrollIntoView` et focus**, sans changer le hash de routage.
+
+#### 18.8.3 Écran de modification
+
+Ordre et textes de `modification-mobile.html` et `modification-ordinateur.html` :
+1. Bandeau ✎ : « Vous modifiez le message suivi « Règlement » · Webhook « Annonces » · message …4821. Il sera mis à jour à sa place sur Discord : aucun nouveau message n’apparaîtra. »
+2. Note 🔒 : « Sur un message suivi, on peut seulement modifier. Il n’y a ni renvoi, ni suppression sur Discord, ni option de notification : c’est voulu. »
+3. Onglets « ✏️ Éditer » / « 👁 Aperçu » sur téléphone ; deux colonnes dès 768 px, aperçu collant dès 1 200 px (comme l'éditeur).
+4. « Contenu actuel » : « ✔ Contenu rechargé depuis Discord il y a quelques secondes (texte et embeds). », bouton « ↻ Recharger depuis Discord » et « Recharger efface vos modifications non enregistrées. » (confirmation si `modifie`).
+5. « Nom et avatar affichés 🔒 » : avatar et nom en lecture seule (`readonly`, jamais `v-model` sur un état envoyé), avec « Lecture seule. Discord ne permet pas de changer le nom ni l’avatar d’un message déjà publié. Seuls le texte et les embeds peuvent être modifiés. »
+6. « Texte du message » : `BarreOutils` + `AssistantsEditeur` (`etat = etatSuivi`), compteur 2 000.
+7. « Embeds » : `EmbedsEditeur` (`etat = etatSuivi`), notes d'aperçus ignorés et d'images de pièces jointes (§18.7.1).
+8. « Pièces jointes 🔒 » : `PiecesJointesSuivi` + « Les pièces jointes déjà publiées sont conservées telles quelles. Pour l’instant, on ne peut ni en ajouter ni en retirer ici. »
+9. Aperçu (`ApercuDiscord`) : identité en lecture seule, embeds, pièces jointes en pastilles, « (modifié) », avec « ℹ Voici le message tel qu’il sera après la modification. Rien n’est écrit sur Discord avant votre confirmation. »
+10. Barre collante : compteurs (Texte, Embeds) et **bouton principal « Enregistrer la modification »**, grisé avec la raison (`raisonSuivi`) si une limite est dépassée.
+
+**Absents, par conception** (critère 20) : aucun bouton ni lien « Envoyer », « Renvoyer », « Dupliquer vers un envoi », « Ouvrir dans l’éditeur », « Enregistrer dans ma bibliothèque », « Supprimer sur Discord » ; pas de `ChoixWebhook`, `FichiersEditeur`, `OptionsEnvoi`, `EnregistrerMessage`, ni « ＋ Nouveau message » dans l'écran (le bouton global de la barre du haut demande la confirmation de sortie). Sur la liste, la seule action destructive est « Retirer de la liste », toujours suivie de « Retirer ne supprime rien sur Discord : le message reste en place. » et de sa confirmation : « Retirer « Règlement » de la liste ? Le message reste en place sur Discord : rien n’y est supprimé ni modifié. Vous pourrez le suivre de nouveau quand vous voulez. » (« Annuler » / « Oui, retirer de la liste »).
+
+#### 18.8.4 Ouverture, rechargement et modification
+
+`state/modificationSuivi.js` :
+- **`ouvrirSuivi(id)`** : `POST suivi-lien` → lien gardé dans une variable du module (non réactive, non exportée, jamais affichée) ; `lireMessageSuivi` ; `messageVersEtatSuivi` ; `etatSuivi` rempli ; `origine` = empreinte ; `POST suivi-verification`. Erreurs : `409 tracked_webhook_missing` (texte de l'API), §18.6.3 sinon, repli §18.6.4 sur `reseau`.
+- **`rechargerSuivi()`** : même lecture, confirmation si `modifie`.
+- **`enregistrerModification()`**, au bouton « Enregistrer la modification » :
+  1. ouvre `ConfirmeModificationSuivi` : « **Modifier le message « Règlement » ?** Vous allez remplacer le contenu du message suivi « Règlement » sur Discord (webhook « Annonces », message …4821). L’ancien texte et les anciens embeds seront écrasés. », puis « Ce qui change » (Avant / Après, §18.7.3), puis « Le nom, l’avatar et la pièce jointe ne changent pas. Aucun nouveau message n’est publié. », boutons « Annuler » et « Oui, modifier » ;
+  2. « Oui, modifier » : **nouvelle lecture depuis Discord juste avant d'écrire** (`lireMessageSuivi`), conversion, comparaison de l'empreinte avec `origine` (risque « modifié ailleurs entre-temps », cahier §7) ;
+  3. si elle diffère : rien n'est écrit, note `.note.wa` : « **Ce message a changé sur Discord depuis que vous l’avez ouvert** (dans Discord ou avec un autre outil). Rien n’a été modifié. Vous pouvez voir la version actuelle (vos changements seront perdus) ou la remplacer quand même par la vôtre. », boutons « Voir la version actuelle » (`rechargerSuivi` sans autre question) et « Remplacer quand même » (`origine` ← nouvelle empreinte, conserves et pièces jointes mises à jour, puis étape 4) ;
+  4. sinon : `modifierMessageSuivi(lien, ids, etatVersCorpsPatch(etatSuivi, conserves))` ;
+  5. réussite : le message renvoyé par Discord devient la nouvelle origine (conversion), `POST suivi-verification`, bandeau de la maquette : « ✔ **Message « Règlement » modifié sur Discord.** Il a été mis à jour à sa place : aucun nouveau message n’a été publié, et la pièce jointe est conservée. » (« et les 2 pièces jointes sont conservées » ; sans pièce jointe, la phrase s'arrête à « publié. »), boutons « ‹ Retour aux messages suivis » et « Continuer à modifier » ;
+  6. échec : textes du §18.6.3 ; `etatSuivi` est **toujours** gardé.
+- **`fermerSuivi()`** (sortie de l'écran, après confirmation si `modifie`) : vide `etatSuivi`, l'origine, les conserves, et **efface le lien**.
+- **Fin de session** (`oublierCompte`) : le lien est toujours effacé. Volontaire (déconnexion, suppression du compte) : confirmation avant si `modifie`, puis tout est vidé. Involontaire (`401`, indisponibilité) : `etatSuivi` reste en mémoire tant que la page est ouverte, avec la note « Votre session a pris fin. Vos changements sur « Règlement » sont gardés dans cet écran tant que la page reste ouverte : reconnectez-vous pour enregistrer la modification. » ; après reconnexion **au même compte**, `suivi-lien` est redemandé à l'enregistrement. Un autre compte vide tout.
+
+#### 18.8.5 Liste
+
+- Chargée par `chargerSuivis()` à l'ouverture de l'onglet « Suivis », de l'onglet « Webhooks » (phrase du panneau de suppression) et après chaque écriture.
+- Quota : « Messages suivis 3 / 100 », jauge `.lim`. À 100 : note de la maquette « ⚠ **100 / 100 messages suivis.** Retirez-en un de la liste pour en suivre un nouveau. Rien ne sera supprimé sur Discord. », bouton « Vérifier le message » grisé avec « Le bouton se réactive dès qu’une place se libère. ».
+- Renommer : panneau « Nouveau nom » / « Annuler » / « Enregistrer le nom » → `suivi-renommage`.
+- Retirer : panneau de confirmation → `suivi-retrait`. Si ce suivi est ouvert dans l'écran de modification (autre onglet), l'écran affiche à sa prochaine action la `404` de l'API.
+
+#### 18.8.6 Aide illustrée
+
+- Composant `AideLienMessage.vue`, utilisé par `DeclarationSuivi.vue` : `details.sub` ouvert, résumé « Comment copier le lien ou l’identifiant d’un message ? », grille `.how` (téléphone, ordinateur), puis les deux listes `ol.steps` de la maquette (« Pour copier le lien (le plus simple) », « Pour copier l’identifiant seul »).
+- **Images** : les deux schémas sont des **SVG dessinés en ligne dans le gabarit du composant** (charte : « une seule icône dessinée… schémas SVG », « Aucune image externe »), repris de `suivis-mobile.html`, avec `role="img"` et un `aria-label` (« Schéma : sur téléphone, appui long sur le message, puis « Copier le lien du message » »). Ils ne reproduisent pas l'interface de Discord, seulement un téléphone, un écran et un menu schématiques. **Aucun fichier image** et **aucune demande de média payant** : rien à ajouter dans `public/` ni `frontend/static/`.
+- **CSP** : `style-src 'self'` interdit les attributs `style="…"` en ligne. Les couleurs des SVG passent par des **classes** (`.svg-acc`, `.svg-accs`, `.svg-sf`, `.svg-trait`) définies dans `suivis.css` avec `fill: var(--acc)` etc. ; aucun attribut `style` dans le gabarit. Les attributs de présentation SVG (`fill="none"`, `stroke-width`) sont permis.
+
+### 18.9 Sécurité et tests
+
+#### 18.9.1 Règles de sécurité
+
+| Sujet | Règle |
+|---|---|
+| **Modification seule** | Aucune fonction `POST` ni `DELETE` vers Discord pour un message suivi, ni côté navigateur (§18.6.1) ni côté serveur (le serveur ne contacte jamais Discord). Aucun bouton de renvoi ou de suppression (§18.8.3). Vérifié par test (§18.9.3) et par la revue de code. |
+| **Isolation (critère 14)** | `AND user_id = ?` partout ; jointure `w.user_id = t.user_id` ; `webhook_id` d'autrui refusé à `suivi-ajout` (`404`). |
+| **Lien de webhook** | Chiffré dans `webhooks` seulement. Sort par `suivi-lien` (`POST`, propriétaire, `no-store, private`, `Pragma: no-cache`). Jamais dans l'adresse (`#/suivi/modification` ne contient rien), jamais dans le stockage local, jamais dans un champ affiché ou le DOM, jamais dans un journal (serveur : identifiant numérique seulement ; navigateur : aucune écriture dans la console, détail Discord expurgé du jeton). Effacé de la mémoire à la fermeture de l'écran, à la fin de la déclaration et à `oublierCompte()`. |
+| **Contenu relu depuis Discord (critère 30)** | Toujours rendu **comme du texte** : `v-model` dans les champs, interpolation `{{ }}` pour le nom affiché, les noms de pièces jointes et les textes d'erreur, rendu Markdown de l'aperçu (seul `v-html` permis, qui échappe tout avant de construire son HTML, §14). Aucune adresse reçue n'est placée dans un `href` ; les images ne passent que par `adresseHttps` ; l'avatar est reconstruit depuis des identifiants contrôlés. |
+| **CSP** | **Inchangée.** `connect-src 'self' https://discord.com` couvre déjà `GET` et `PATCH` vers `https://discord.com/api/v10/…` (le lien est toujours normalisé vers `discord.com`). `img-src 'self' data: blob: https:` couvre avatars, images d'embed et adresses de pièces jointes de `cdn.discordapp.com` / `media.discordapp.net`. Aucun `style` en ligne (SVG par classes). |
+| **CSRF** | Les 5 nouvelles routes `POST` sont `Guard::USER` : JSON, origine, jeton. Le test `SecuriteComptesTest` les prend automatiquement dans la table du routeur. |
+| **Quotas** | 100 suivis, 50 webhooks (lien collé compris), comptés sous verrou du compte. |
+
+#### 18.9.2 Tests PHP (`tests/php/TrackedMessageTest.php`)
+
+Scénarios par `Api::dispatch()` sur les doubles en mémoire, puis sur MariaDB si `DB_*` est défini (§17.9.3). Nouveau double `tests/php/Doubles/MemoryTrackedMessageRepository.php`, qui reproduit l'unicité `(user_id, discord_message_id)`, la cascade depuis `users` et le `SET NULL` à la suppression d'un webhook (le double des webhooks le prévient).
+- `suivis` vide, puis `suivi-ajout` avec `webhook_id` → `201`, `last_checked_at` présent ; avec `verified: false` → `null`.
+- Identifiants : `"123"`, `"1234567890123456"` (16), `"123456789012345678901"` (21), `"12345678901234567a"`, nombre JSON `1203947561820334821`, `" 1203…"` → `422 invalid_discord_id` ; 17 et 20 chiffres acceptés ; `thread_id` `null`, `""` et absent = pas de fil.
+- `invalid_webhook_choice` (aucun ou les deux) ; `tracked_exists` avec `existing`.
+- Quota : le 101ᵉ → `409`, rien d'écrit.
+- **Lien collé** : webhook créé (base sans lien ni jeton en clair), `webhook_created: true`, quota de 50 compté ; même lien une seconde fois (autre message) → webhook réutilisé, `webhook_created: false` ; 50 webhooks atteints → `409`, **ni webhook ni suivi** ; `tracked_exists` avec un lien nouveau → aucun webhook créé (transaction annulée) ; clé absente ou différente → `503`.
+- Renommage (`updated_at` change), vérification (`last_checked_at` change, `updated_at` non), retrait (`404` ensuite ; le webhook existe toujours).
+- `suivi-lien` : lien complet, en-têtes `no-store, private` et `Pragma` ; après `webhook-suppression` → `409 tracked_webhook_missing`, le suivi est toujours listé avec `webhook: null`, et `webhook-suppression` a répondu `detached_tracked: 1`.
+- **Isolation** : le compte B reçoit `404` sur `suivi-renommage`, `suivi-retrait`, `suivi-verification` et `suivi-lien` des suivis de A, sa liste ne les contient pas, et `suivi-ajout` avec le `webhook_id` de A → `404` sans rien créer.
+- `moi` : `quotas.tracked_messages`. Export : clé `tracked_messages`, sans lien ni contenu, `webhook_name` `null` après suppression du webhook, `format_version` 1.
+- Suppression du compte : plus aucune ligne `tracked_messages` (MariaDB : vérifié par `SELECT COUNT(*)`).
+- Routes sans session → `401` ; en `GET` → `405` pour les routes `POST` (table du routeur).
+- **Aucun contact de Discord par le serveur** : un test parcourt `src/` et échoue s'il trouve `curl_init`, `curl_exec`, `fsockopen`, `stream_socket_client` ou `file_get_contents('http` (le plan B n'existe pas).
+- `SchemaMigratorTest` : `schema.sql` annonce la version 3, se découpe sans erreur et ne contient que des instructions permises (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE … ADD COLUMN IF NOT EXISTS`), aucun `DROP` ni `TRUNCATE`. Avec MariaDB : rejeu deux fois de suite ; base v2 avec un compte, un webhook et un message → `ensureUpToDate()` → version 3, table créée, **données v2 intactes** ; base v1 → v3.
+
+#### 18.9.3 Tests de l'interface (Vitest, `frontend/tests/unit/`)
+
+- **`lien-message.test.js`** : `discord.com`, `ptb.`, `canary.`, `www.`, `discordapp.com`, sans schéma, `http://`, barre finale, `?…` et `#…`, chevrons, blancs, identifiant seul (17 et 20), refus de 16 et 21 chiffres, de lettres, d'un lien de salon (deux séries), d'un autre domaine (`discord.com.exemple.fr`, `exemple.fr/discord.com/channels/…`), `@me` → `prive` ; `deduireFil` dans les quatre cas du §18.5.2 ; puce « post de forum » quand `threadId === messageId`.
+- **`conversion-suivi.test.js`** (aller-retour) : un message Discord de référence (texte, 2 embeds `rich` complets avec auteur, 3 champs dont un `inline`, couleur, date avec secondes, miniature, image, pied avec icône, plus un embed `link` d'aperçu et une pièce jointe dont l'adresse sert d'image d'embed) → `messageVersEtatSuivi` → `etatVersCorpsPatch` **sans rien toucher** : le corps vaut exactement `{ content, embeds: [les 2 embeds rich, réduits aux champs envoyables, icône de pied conservée, image en attachment://…], allowed_mentions: { parse: [] } }` ; un second aller-retour donne le même corps ; la modification d'un titre ne change que ce titre ; l'embed d'aperçu n'apparaît jamais ; le corps n'a **aucune** des clés interdites (§18.7.2), quelle que soit l'entrée (message piégé contenant `username`, `attachments`, `flags`, `components`…) ; un nom affiché ou un texte contenant `<img src=x onerror=…>` reste une chaîne ; `flags & 32768` → `nonModifiable` ; `resumerChangements`.
+- **`suivi.test.js`** (`fetch` simulé) : adresse `https://discord.com/api/v10/webhooks/{id}/{jeton}/messages/{msg}` (+ `?thread_id=` encodé), même pour un lien `discordapp.com` ; méthodes `GET` et `PATCH` seulement ; `Content-Type: application/json`, pas de `FormData` ; classement de chaque cas du tableau du §18.6.2 (`webhook_id` différent, 10008 avec et sans lien, 10015, 401, 10003, 50001, 50083, 429 avec `retry_after`, erreur réseau) ; jeton absent des textes d'erreur ; textes exacts du §18.6.3.
+- **`suivi-modification-seule.test.js`** (le test « aucun POST ni DELETE ») :
+  - lit le **texte source** de `src/discord/suivi.js`, `src/discord/conversionSuivi.js` et `src/discord/lienMessage.js`, et échoue s'il y trouve `POST` ou `DELETE` (expression `/\b(POST|DELETE)\b/i`), `wait=`, `FormData`, `thread_name`, une importation de `transport.js` ou de `state/envoi.js`, ou `envoyerMessage` ;
+  - vérifie que les exports de `suivi.js` sont exactement ceux du §18.6.1 ;
+  - lit le texte de `src/state/suivis.js`, `declarationSuivi.js`, `modificationSuivi.js` et des composants `OngletSuivis`, `CarteSuivi`, `DeclarationSuivi`, `AideLienMessage`, `EcranModificationSuivi`, `ConfirmeModificationSuivi`, `PiecesJointesSuivi` : aucun `DELETE`, aucun `fetch(` direct (Discord passe par `suivi.js`, notre API par `appelApi`), aucune importation de `transport.js` ni `state/envoi.js`, aucun `envoyer(` ;
+  - **dynamique** : avec un `fetch` qui enregistre tout, déroule déclaration (webhook enregistré et lien collé), ouverture, rechargement, modification réussie, « modifié ailleurs » puis « Remplacer quand même », renommage et retrait ; toute requête vers `discord.com` est un `GET` ou un `PATCH` sur `/api/v10/webhooks/…`, toute requête vers `api/index.php` est un `GET` ou un `POST` de notre API, aucune n'est un `DELETE`, aucun `PATCH` n'a d'autre clé que `content`, `embeds`, `allowed_mentions`.
+- **`ecran-modification-suivi.test.js`** : le rendu de l'écran ne contient aucun bouton dont le texte contient « Envoyer », « Renvoyer », « Dupliquer », « Supprimer sur Discord » ou « Nouveau message » ; le nom et l'avatar ne sont pas modifiables ; « Enregistrer la modification » ouvre la confirmation qui rappelle le nom ; la carte d'un suivi affiche « Retirer ne supprime rien sur Discord : le message reste en place. ».
+- **Brouillon intact** : avec un brouillon `dwm.brouillon`, un `dwm.ouvert` et un webhook choisi dans `destination`, ouvrir un suivi, le modifier, l'enregistrer puis quitter laisse `localStorage`, `message`, `bibliotheque.ouvert` et `destination` identiques ; aucune clé de stockage nouvelle.
+- **Adresse** : après chaque étape, `location.hash` vaut `#/bibliotheque/suivis` ou `#/suivi/modification`, sans chiffres ni `discord`.
+- **Accessibilité** (`suivis-a11y.test.js`, sur le modèle de `bibliotheque-a11y.test.js`) : étiquettes, `role="alert"` des erreurs, cibles de 44 px, SVG `role="img"` avec `aria-label`, aucun attribut `style` dans les gabarits des nouveaux composants.
+
+#### 18.9.4 Scripts contre un site installé
+
+Nouvelles routes à ajouter, **sans en retirer** :
+- `tests/securite/verifier-exposition.sh` :
+  - `refus_sans_session "GET suivis" "$(api GET suivis)"` après la boucle `for route in webhooks messages` ;
+  - `ECRITURES_COMPTE` += `suivi-ajout suivi-renommage suivi-retrait suivi-verification suivi-lien` (contrôlées sans session → `401`, et depuis un autre site → `403 csrf_failed`).
+- `tests/e2e/apercu.sh` :
+  - boucle `for r in webhooks messages 'message&id=1'` += `suivis` ;
+  - première boucle `POST` (sans session ni jeton) += `suivi-ajout suivi-lien` ;
+  - seconde boucle `POST` (autre site → `403`) += `suivi-ajout suivi-renommage suivi-retrait suivi-verification suivi-lien` ;
+  - contrôle `no-store` d'un `POST` refusé : ajouter `suivi-lien` à côté de `webhook-lien`.
+
+### 18.10 Version 0.6.0 et mise à jour depuis la v0.5
+
+#### 18.10.1 Version
+
+`VERSION` passe à `0.6.0` (lu par PHP, injecté dans l'interface au build, repris par `etat` et par l'export `site_version`).
+
+#### 18.10.2 Mise à jour sans perte
+
+- **Base** : schéma v3 automatique (§18.1.4). Les tables `users`, `webhooks`, `messages` et leurs données ne changent pas.
+- **Clé** : `app.key` de `config/config.local.php` et sa copie `storage/app-key.php` sont conservées et ne sont pas réécrites. Les webhooks enregistrés en v0.5 restent lisibles et servent tels quels aux suivis. `settings.app_key_id` ne change pas.
+- **Navigateur** : `dwm.brouillon` (v3), `dwm.ouvert` et `dwm.theme` sont inchangés ; le lot n'ajoute **aucune** clé de stockage local.
+- **Archives** : comme pour la v0.5 (§17.11.4). L'archive « mise à jour » `…-v0.6.0-mise-a-jour.zip` contient `database/schema.sql` (v3), sans `public/install.php`, `config/config.local.php` ni `storage/`. Aucune nouvelle dépendance PHP ni npm.
+- **Critère 28** : v0.5 → v0.6 sur le même site de test, sans perte ; le guide de test le fait vérifier (compte, webhooks et messages de la v0.5 retrouvés).
+
+#### 18.10.3 Guide de test v0.6 : ce que MilFister vérifie avec un vrai webhook
+
+Sur son serveur Discord de test (cahier §5, lot 6) :
+1. Envoyer depuis le site un message avec texte, un embed avec image **par pièce jointe** (`attachment://`) et un fichier PDF ; copier son lien ; le déclarer en suivi (téléphone) : aperçu affiché (critère 17). → confirme `GET` en CORS avec un vrai webhook (point « Lecture » du lot 0).
+2. Ouvrir le suivi, changer un titre d'embed et le texte, confirmer : message modifié **à la même place**, aucun nouveau message, PDF et image toujours présents (critère 18). → confirme `PATCH`, la conservation des pièces jointes et `attachment://` sur une pièce déjà publiée (point M3).
+3. Déclarer un message écrit à la main dans le salon, puis un message d'un autre webhook : refus avec explication (critère 19) ; noter le texte affiché (`autreAuteur` ou `introuvablePourCeWebhook`).
+4. Supprimer un message suivi dans Discord, puis l'ouvrir : « Message introuvable ou supprimé » (critère 19).
+5. Un message dans un fil, et le premier message d'un post de forum : déclarer par le lien, modifier (critère 21).
+6. Vérifier qu'aucun bouton ne permet de renvoyer ou supprimer, et que « Retirer de la liste » laisse le message en place (critère 20).
+7. Modifier le message dans Discord (ou avec un autre outil) pendant que l'écran de modification est ouvert, puis enregistrer : avertissement « Ce message a changé sur Discord… ».
+
+Si l'étape 1 ou 2 échoue pour une raison de CORS, le résultat est signalé tel quel et le plan B (§12) est proposé à MilFister pour l'envoi, la lecture et la modification ensemble ; rien n'est activé sans son accord.
+
+### 18.11 Décisions de mise en œuvre (serveur des messages suivis)
+
+Précisions apportées en écrivant le serveur du lot 6 ; elles ne changent aucune décision du §18.
+
+- **Ordre des contrôles de `suivi-ajout`** : nom, `message_id`, `thread_id`, choix du webhook (`webhook_id` entier ≥ 1 **ou** `webhook_url`, jamais les deux ni aucun : `invalid_webhook_choice` ; un `webhook_id` qui n'est pas un entier JSON positif donne `invalid_id`), lien collé (`invalid_webhook_url`), clé de chiffrement (`503`), puis la transaction (§18.3.3). Un `webhook_url` vide ou `null` compte comme absent.
+- **`SchemaMigrator`** n'a pas changé : le passage v2 → v3 est celui du rejeu complet (§18.1.4). Seuls son test et `schema.sql` changent.
+- **`suivi-lien` et suivi sans webhook** : `revealRow` renvoie `null` si le suivi n'existe pas (ou est à un autre compte) → `404` ; chiffré et nonce à `null` si le webhook a été supprimé → `409 tracked_webhook_missing`, avant tout accès à la clé de chiffrement.
+- **Suppression d'un webhook** : le nombre de suivis rattachés est compté juste avant l'effacement (`detached_tracked`) ; le détachement lui-même est fait par `ON DELETE SET NULL`. Le double en mémoire reproduit ce `SET NULL` et la cascade de `users`.
+- **Tests** : `tests/php/TrackedMessageTest.php`. Les scénarios tournent en mémoire (vrai routeur, vrais gardes) et, si `DB_*` est défini, sur MariaDB ; le rejeu du schéma et la migration d'une base v2 (table supprimée, version remise à 2) ne tournent que sur MariaDB, et sont ignorés dans l'atelier.
+
+### 18.12 Décisions de mise en œuvre (logique de l'interface, sans écran)
+
+Précisions apportées en écrivant la logique du lot 6 côté navigateur ; elles ne changent aucune décision du §18.
+
+- **Fichiers** : `discord/reponsesDiscord.js` (aides déplacées de `transport.js`, qui les réexporte), `discord/lienMessage.js` (`analyserLienMessage`, `deduireFil`, `finIdentifiant`, `identifiantValide`, `MESSAGES_ANALYSE`), `discord/suivi.js`, `discord/conversionSuivi.js` (`messageVersEtatSuivi`, `etatVersCorpsPatch`, `empreinteSuivi`, `raisonSuivi`, `isoVersDateSuivi`), `state/suivis.js` (routes) et `state/modificationSuivi.js` (édition). `resumerChangements`, `declarationSuivi.js` et les écrans viennent avec l'interface.
+- **Résultats d'analyse** : un refus porte aussi `message` (texte français du §18.5.2), en plus de `raison`.
+- **`suivi.js`** : `corpsModification` est appliqué à **tout** corps avant le `PATCH` ; il ne garde que `content`, `embeds` et `allowed_mentions: { parse: [] }`, même si l'appelant en passe davantage (défense en profondeur). Le fichier source ne contient ni le mot `POST` ni `DELETE` : un test le vérifie, avec les méthodes réellement écrites (`GET`, `PATCH`). `lireMessageSuivi` accepte `saisie: 'lien' | 'identifiant'` pour choisir entre `introuvable` et `introuvablePourCeWebhook` (§18.6.2) ; `modifierMessageSuivi` accepte `etatEmbeds` pour situer un `400` (« l'embed 1, le titre »).
+- **Classement des erreurs** (`classer`) : `429` → `limite` ; `401` ou `404`/`10015` → `webhookSupprime` ; `50083` → `filArchive` ; `50005` (modification d'un message d'un autre auteur) → `autreAuteur` ; `404`/`10008` → `introuvable…` ; `10003`, `404` ou `403`/`50001` avec fil, `400` portant sur `thread_id` → `fil` ; autre `400` → `refuse` (détail expurgé du jeton) ; le reste → `autre`. Le code exact de Discord pour « message d'un autre auteur » reste à confirmer avec un vrai webhook (§18.10.3) ; `webhook_id` différent est de toute façon refusé à la lecture.
+- **Conversion** : `messageVersEtatSuivi` renvoie en plus `ok` (`{ ok: false, erreur: 'nonModifiable' }` pour les composants v2). L'état ne contient que `content` et `embeds` (jamais `username` ni `avatar_url`). `conserves[idEmbed] = { footer_icon_url?, pieces?: { image_url | thumbnail_url | 'author.icon_url': { affichee, envoyee } } }`. Les `fields[].inline` à `false` ne sont pas renvoyés (Discord les considère absents). Les textes ne sont pas tronqués à la conversion (un aller-retour ne doit rien perdre) ; les limites sont contrôlées par `raisonSuivi`.
+- **État** : `state/suivis.js` ne garde jamais le lien du webhook (`lienDuSuivi` le renvoie à l'appelant) et ne touche pas au stockage local ; `state/modificationSuivi.js` n'importe ni `message.js`, ni `brouillon.js`, ni `fichiers.js`. Les deux sont vidés par `oublierCompte()`.
+
+### 18.13 Décisions de mise en œuvre (écrans des messages suivis)
+
+Précisions apportées en écrivant les écrans du lot 6 ; elles ne changent aucune décision du §18.
+
+- **Écran de modification** : `EcranModificationSuivi.vue` réutilise `BarreOutils`, `AssistantsEditeur`, `EmbedsEditeur`, `ApercuDiscord`, `Compteurs` et `DialogueConfirmation`, mais **pas** `EditeurMessage` (qui restaure et sauvegarde le brouillon à son montage). `EmbedsEditeur` et `AssistantsEditeur` reçoivent `etat`, `prefixe` et, pour `AssistantsEditeur`, `suivi` (sans la case « protection » : un `PATCH` a toujours `allowed_mentions: { parse: [] }`). L'éditeur normal reste monté sous les autres écrans : les identifiants de l'écran de modification portent le préfixe `suivi-` (test : aucun identifiant en double).
+- **Ouverture** : « ✎ Modifier » lance `ouvrirSuivi(id)` sans l'attendre, puis ouvre `#/suivi/modification` : l'écran affiche « Lecture du message sur Discord… », puis le contenu, l'erreur de la maquette ou le repli. Un suivi dont l'ouverture a échoué (message supprimé, webhook disparu) garde son erreur dans `suivis.erreursOuverture` : sa carte grise « ✎ Modifier » (`aria-disabled`). Un suivi sans webhook est grisé d'office, avec le texte de `tracked_webhook_missing`.
+- **« Modifié ailleurs »** : deux empreintes. `edition.origine` (contenu de l'éditeur à l'ouverture ou au dernier enregistrement : pastille « modifications non enregistrées ») et `dernierDiscord` (dernière lecture de Discord : comparée à la relecture juste avant le `PATCH`). Après un `PATCH`, la réponse de Discord devient `dernierDiscord`, sans réécrire l'éditeur. « Remplacer quand même » garde les `conserves` de l'éditeur (`attachment://…` ne dépend pas de la signature de l'adresse).
+- **Repli** : voir §18.6.4. Après un choix de départ (message enregistré ou éditeur vide), le contrôle « modifié ailleurs » n'est pas fait ; un message vide reste permis (les pièces jointes sont inconnues). Seuls `content` et `embeds` d'un message enregistré sont repris.
+- **Sortie** : clic sur un lien `#/…` (capture), bouton « Retour » et fermeture de la page (`beforeunload`) demandent « Quitter sans enregistrer ? » s'il y a des changements. Le retour arrière du navigateur ne peut pas être intercepté sans risquer de brouiller l'historique : l'écran se vide alors sans question (les changements ne sont gardés nulle part, comme annoncé). Fin de session involontaire : l'écran garde ses changements avec la note du §18.8.4 ; volontaire (déconnexion) : tout est vidé, sans confirmation préalable.
+- **Déclaration** : le lien d'un webhook enregistré (`webhook-lien`) n'existe que le temps de la vérification, dans une variable locale ; `suivi-ajout` reçoit `webhook_id`. « Suivre sans vérification » n'est proposé que si la lecture du **message** échoue par le réseau (le salon du webhook est alors connu). Le formulaire est vidé quand on quitte l'onglet.
+- **Mise en page** : sous 768 px, la déclaration suit la liste ; dès 768 px, deux colonnes (`main.page.large`). Aperçu : `ApercuMessage` accepte `horodatage` et `modifie` (« 03/12/2026 à 19:05 (modifié) »).

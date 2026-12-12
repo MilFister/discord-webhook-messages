@@ -44,6 +44,8 @@ La page de test fonctionne donc à l'identique ouverte d'un double-clic depuis u
 
 ## Conclusion par opération
 
+> **Mise à jour du lot 6 (12 décembre 2026).** La lecture, la modification, le fil et l'image d'une pièce jointe restent **« À confirmer »** : aucun test avec un vrai webhook n'a pu être fait dans l'atelier (ni Discord, ni navigateur). Ils seront confirmés, ou non, par le retour de MilFister sur `docs/livraisons/v0.6-guide-de-test.md` (tests 3 à 7). Ce tableau sera mis à jour à ce moment-là.
+
 | Opération | Statut | Détail |
 |---|---|---|
 | **Envoi** (POST `?wait=true`, JSON) | **Confirmé** (11 décembre 2026, par MilFister) | CORS autorisé par Discord ; envoi réel réussi vers un vrai webhook. Plan B inutile. |

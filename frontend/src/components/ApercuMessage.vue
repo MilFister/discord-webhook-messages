@@ -20,6 +20,9 @@ const props = defineProps({
   etiquette: { type: String, default: 'Aperçu du message' },
   // Moment présent (Date, ISO ou nombre) : fixé par les tests ; par défaut, l'heure réelle.
   maintenant: { type: [Date, String, Number], default: null },
+  // Message déjà publié (suivi) : date de Discord à la place de « Aujourd’hui à … », et mention « (modifié) ».
+  horodatage: { type: String, default: '' },
+  modifie: { type: Boolean, default: false },
 })
 
 const nomAffiche = computed(() => props.nom.trim() || 'Webhook')
@@ -28,6 +31,7 @@ const avatarOk = ref(true)
 watch(() => props.avatarUrl, () => (avatarOk.value = true))
 const avatar = computed(() => (avatarOk.value && adresseHttp(props.avatarUrl.trim()) ? props.avatarUrl.trim() : ''))
 const heure = computed(() => new Date(props.maintenant ?? Date.now()).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))
+const entete = computed(() => (props.horodatage ? props.horodatage + (props.modifie ? ' (modifié)' : '') : `Aujourd’hui à ${heure.value}`))
 const cartes = computed(() => (Array.isArray(props.embeds) ? props.embeds : []).filter(embedAffichable))
 const pieces = computed(() => (Array.isArray(props.fichiers) ? props.fichiers : []))
 const aTexte = computed(() => props.texte.trim() !== '' || (cartes.value.length === 0 && pieces.value.length === 0))
@@ -44,7 +48,7 @@ const aTexte = computed(() => props.texte.trim() !== '' || (cartes.value.length 
         <div class="who">
           <b>{{ nomAffiche }}</b>
           <span class="bdg">APP</span>
-          <span class="ts">Aujourd’hui à {{ heure }}</span>
+          <span class="ts">{{ entete }}</span>
         </div>
         <TexteDiscord v-if="aTexte" :source="texte" :maintenant="maintenant" />
         <ApercuEmbed v-for="(em, i) in cartes" :key="em.id ?? i" :embed="em" :maintenant="maintenant" />

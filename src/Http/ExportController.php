@@ -44,6 +44,19 @@ final class ExportController
             ];
         }
 
+        $tracked = [];
+        foreach ($services->trackedMessages->allForExport($user['id']) as $row) {
+            $tracked[] = [
+                'name' => $row['name'],
+                'webhook_name' => $row['webhook_name'],
+                'message_id' => $row['discord_message_id'],
+                'thread_id' => $row['discord_thread_id'],
+                'last_checked_at' => $row['last_checked_at'] === null ? null : PdoDates::iso($row['last_checked_at']),
+                'created_at' => PdoDates::iso($row['created_at']),
+                'updated_at' => PdoDates::iso($row['updated_at']),
+            ];
+        }
+
         $notice = self::NOTICE . ($unavailable
             ? ' Certains liens de webhook n\'ont pas pu être lus (clé de chiffrement absente ou différente) : leur champ « url » est vide.'
             : '');
@@ -61,6 +74,7 @@ final class ExportController
             ],
             'webhooks' => $webhooks,
             'messages' => $messages,
+            'tracked_messages' => $tracked,
         ];
         $json = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 

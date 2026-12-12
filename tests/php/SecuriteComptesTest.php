@@ -95,7 +95,7 @@ function envEspionne(): array
     $e = TestEnv::memory();
     $s = $e->services;
     $espion = new EspionUtilisateurs($s->users);
-    $e->services = new Services($espion, $s->attempts, $s->webhooks, $s->messages, $s->clock, $s->cipher, $s->hasher, $s->transaction());
+    $e->services = new Services($espion, $s->attempts, $s->webhooks, $s->messages, $s->trackedMessages, $s->clock, $s->cipher, $s->hasher, $s->transaction());
 
     return [$e, $espion];
 }
@@ -245,7 +245,7 @@ return [
                 assertTrue(in_array($m, ['GET', 'POST'], true), $route . ' : seules GET (lecture) et POST (écriture) existent');
             }
         }
-        assertSame(16, count($posts), 'toutes les écritures du lot 5 sont recensées');
+        assertSame(21, count($posts), 'toutes les écritures du lot 5 et du lot 6 sont recensées');
         $anonymes = ['compte-inscription', 'compte-connexion'];
         $e = TestEnv::memory();
         $etrangers = [
@@ -271,6 +271,56 @@ return [
             }
             assertSame(true, $c->get('moi')->body['data']['authenticated'], $route . ' : la session a survécu à tous ces refus');
         }
+    },
+    'lot 6 : les routes des messages suivis sont recensées, réservées à un compte, 401 sans session, 403 sans jeton CSRF' => function (): void {
+        $routes = (new ReflectionMethod(Api::class, 'routes'))->invoke(null);
+        $ecritures = ['suivi-ajout', 'suivi-renommage', 'suivi-retrait', 'suivi-verification', 'suivi-lien'];
+        $suivis = array_values(array_filter(array_keys($routes), static fn (string $r): bool => str_starts_with($r, 'suivi')));
+        sort($suivis);
+        assertSame(['suivi-ajout', 'suivi-lien', 'suivi-renommage', 'suivi-retrait', 'suivi-verification', 'suivis'], $suivis, 'toute nouvelle route de suivi doit être ajoutée ici et aux scripts externes');
+        assertSame(['GET'], array_keys($routes['suivis']), 'suivis : lecture seule');
+        assertSame(Guard::USER, $routes['suivis']['GET'][2]);
+        foreach ($ecritures as $r) {
+            assertSame(['POST'], array_keys($routes[$r]), $r . ' : POST seulement (ni PATCH, ni DELETE)');
+            assertSame(Guard::USER, $routes[$r]['POST'][2], $r . ' : réservé à un compte connecté');
+        }
+        // Les scripts externes (aperçu, production) listent les mêmes routes.
+        foreach (['tests/securite/verifier-exposition.sh', 'tests/e2e/apercu.sh'] as $script) {
+            $src = (string) file_get_contents(APP_ROOT . '/' . $script);
+            foreach ([...$ecritures, 'suivis'] as $r) {
+                assertTrue(preg_match('/(?<![\w-])' . preg_quote($r, '/') . '(?![\w-])/', $src) === 1, $script . ' : ' . $r . ' absent');
+            }
+        }
+
+        $e = TestEnv::memory();
+        $anon = $e->client();
+        assertSame(401, $anon->get('suivis')->status, 'GET suivis sans session');
+        $c = $e->account();
+        $webhook = $c->post('webhook-ajout', ['name' => 'Annonces', 'url' => 'https://discord.com/api/webhooks/223456789012345670/jeton-factice_suivis-0123456789'])->body['data']['webhook']['id'];
+        $corps = [
+            'suivi-ajout' => ['name' => 'Règlement', 'webhook_id' => $webhook, 'message_id' => '1203947561820334823'],
+            'suivi-renommage' => ['id' => 1, 'name' => 'Autre nom'],
+            'suivi-verification' => ['id' => 1],
+            'suivi-lien' => ['id' => 1],
+            'suivi-retrait' => ['id' => 1],
+        ];
+        foreach ($corps as $r => $body) {
+            $refus = $anon->post($r, $body);
+            assertSame(401, $refus->status, $r . ' : sans session');
+            assertSame('not_authenticated', $refus->body['error']['code'], $r);
+            foreach ([[[], false], [['HTTP_X_CSRF_TOKEN' => str_repeat('0', 64)], false]] as [$server, $jeton]) {
+                $refus = $c->post($r, $body, $server, $jeton);
+                assertSame(403, $refus->status, $r . ' : connecté, ' . ($server === [] ? 'sans jeton' : 'faux jeton'));
+                assertSame('csrf_failed', $refus->body['error']['code'], $r);
+            }
+        }
+        assertSame(0, $c->get('suivis')->body['data']['quota']['used'], 'aucun de ces refus n\'a écrit');
+        // Avec la session et le jeton, les mêmes requêtes passent : les refus ci-dessus viennent bien des gardes.
+        $id = $c->post('suivi-ajout', $corps['suivi-ajout'])->body['data']['suivi']['id'];
+        foreach (['suivi-renommage', 'suivi-verification', 'suivi-lien', 'suivi-retrait'] as $r) {
+            assertSame(200, $c->post($r, ['id' => $id] + $corps[$r])->status, $r . ' : accepté avec session et jeton');
+        }
+        assertSame(0, $c->get('suivis')->body['data']['quota']['used'], 'retiré de la liste');
     },
     'session : routes de compte sans session → 401, et aucune session n\'est créée pour un anonyme' => function (): void {
         $routes = (new ReflectionMethod(Api::class, 'routes'))->invoke(null);

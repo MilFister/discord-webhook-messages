@@ -16,6 +16,8 @@ export const HASHS = Object.freeze({
   'compte-suppression': '#/compte/suppression',
   bibliotheque: '#/bibliotheque',
   'bibliotheque-webhooks': '#/bibliotheque/webhooks',
+  'bibliotheque-suivis': '#/bibliotheque/suivis',
+  'suivi-modification': '#/suivi/modification',
 })
 
 /** L'écran « Ma bibliothèque » existe : la pastille du haut y mène, et « Mon compte » y renvoie. */
@@ -24,7 +26,7 @@ export const BIBLIOTHEQUE_PRETE = true
 const PAR_HASH = Object.fromEntries(Object.entries(HASHS).map(([nom, h]) => [h, nom]))
 
 /** Écrans réservés aux comptes connectés. */
-export const ECRANS_CONNECTES = Object.freeze(['compte', 'compte-mot-de-passe', 'compte-export', 'compte-suppression', 'bibliotheque', 'bibliotheque-webhooks'])
+export const ECRANS_CONNECTES = Object.freeze(['compte', 'compte-mot-de-passe', 'compte-export', 'compte-suppression', 'bibliotheque', 'bibliotheque-webhooks', 'bibliotheque-suivis', 'suivi-modification'])
 
 export function nomDepuisHash(hash) {
   return PAR_HASH[hash] || 'editeur'
@@ -39,8 +41,31 @@ export const route = ref(lire())
 /** Écran demandé avant une redirection vers la connexion : on y retourne après. */
 export const apres = ref('')
 
+/** Garde de sortie de l'écran de modification d'un message suivi (Retour du navigateur, geste Retour du téléphone). */
+let garde = null
+export function definirGardeSortie(fn) {
+  garde = typeof fn === 'function' ? fn : null
+}
+export function retirerGardeSortie() {
+  garde = null
+}
+
+/** Hash visé par une sortie retenue par la garde : l'écran ouvre alors sa confirmation, puis le vide. */
+export const sortieRetenue = ref('')
+
 if (typeof window !== 'undefined') {
-  window.addEventListener('hashchange', () => (route.value = lire()))
+  window.addEventListener('hashchange', () => {
+    const visee = lire()
+    if (route.value === 'suivi-modification' && visee !== 'suivi-modification' && garde && garde()) {
+      const hashVise = location.hash
+      // On reste sur l'écran : le Retour a reculé d'une entrée, on la ré-empile (pushState,
+      // pas replaceState, qui écraserait l'entrée précédente) : l'historique redevient « …, liste, modification ».
+      history.pushState(null, '', HASHS['suivi-modification'])
+      sortieRetenue.value = hashVise
+      return
+    }
+    route.value = visee
+  })
 }
 
 function nomValide(nom) {

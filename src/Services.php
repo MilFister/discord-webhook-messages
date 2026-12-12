@@ -9,8 +9,10 @@ use App\Repository\AttemptRepository;
 use App\Repository\MessageRepository;
 use App\Repository\Pdo\PdoAttemptRepository;
 use App\Repository\Pdo\PdoMessageRepository;
+use App\Repository\Pdo\PdoTrackedMessageRepository;
 use App\Repository\Pdo\PdoUserRepository;
 use App\Repository\Pdo\PdoWebhookRepository;
+use App\Repository\TrackedMessageRepository;
 use App\Repository\UserRepository;
 use App\Repository\WebhookRepository;
 use App\Http\ApiError;
@@ -35,6 +37,7 @@ final class Services
         public readonly AttemptRepository $attempts,
         public readonly WebhookRepository $webhooks,
         public readonly MessageRepository $messages,
+        public readonly TrackedMessageRepository $trackedMessages,
         public readonly Clock $clock,
         public readonly ?WebhookCipher $cipher,
         public readonly PasswordHasher $hasher,
@@ -64,6 +67,7 @@ final class Services
             new PdoAttemptRepository($pdo),
             new PdoWebhookRepository($pdo),
             new PdoMessageRepository($pdo),
+            new PdoTrackedMessageRepository($pdo),
             $clock ?? new SystemClock(),
             WebhookCipher::fromBase64($config->appKey()),
             $hasher ?? new PasswordHasher(),

@@ -24,6 +24,7 @@ const WH_URL = 'https://discord.com/api/webhooks/' . WH_ID . '/' . WH_TOKEN;
 $hook = static fn (int $n): string => 'https://discord.com/api/webhooks/' . str_pad((string) $n, 18, '7', STR_PAD_LEFT) . '/tok' . $n . 'XyZ-secret';
 $msg = static fn (string $text = 'Bonjour', array $extra = []): array => ['v' => 3, 'content' => $text, 'embeds' => [['title' => 'Titre', 'fields' => [['name' => 'a', 'value' => 'b', 'inline' => true]]]]] + $extra;
 
+$tests = []; // ne pas hériter des scénarios du fichier précédent (le lanceur réutilise la variable)
 /** @var array<string, callable(TestEnv): void> $scenarios */
 $scenarios = [
     'webhook : ajout, liste (nom et fin du lien seulement), aucun lien en clair dans les réponses' => function (TestEnv $e) use ($hook): void {
@@ -91,7 +92,7 @@ $scenarios = [
         assertSame(200, $c->post('webhook-renommage', ['id' => $id, 'name' => 'Nouveau'])->status, 'même nom : pas un 404');
         assertSame('invalid_name', $c->post('webhook-renommage', ['id' => $id, 'name' => ''])->body['error']['code']);
         $d = $c->post('webhook-suppression', ['id' => $id]);
-        assertSame(['deleted' => true, 'quota' => ['used' => 0, 'max' => 50]], $d->body['data']);
+        assertSame(['deleted' => true, 'quota' => ['used' => 0, 'max' => 50], 'detached_tracked' => 0], $d->body['data']);
         assertSame(404, $c->post('webhook-suppression', ['id' => $id])->status);
         assertSame(404, $c->post('webhook-lien', ['id' => $id])->status);
     },

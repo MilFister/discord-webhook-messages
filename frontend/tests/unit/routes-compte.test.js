@@ -42,7 +42,7 @@ describe('routes hash', () => {
     for (const h of Object.values(HASHS)) expect(h).toMatch(/^#\/[a-z/-]+$/)
   })
 
-  it('seuls les écrans « Mon compte » et « Ma bibliothèque » exigent une session', () => {
-    expect(ECRANS_CONNECTES).toEqual(['compte', 'compte-mot-de-passe', 'compte-export', 'compte-suppression', 'bibliotheque', 'bibliotheque-webhooks'])
+  it('seuls les écrans « Mon compte », « Ma bibliothèque » et les messages suivis exigent une session', () => {
+    expect(ECRANS_CONNECTES).toEqual(['compte', 'compte-mot-de-passe', 'compte-export', 'compte-suppression', 'bibliotheque', 'bibliotheque-webhooks', 'bibliotheque-suivis', 'suivi-modification'])
   })
 })

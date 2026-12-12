@@ -92,11 +92,14 @@ final class WebhookController
     {
         $id = Ids::from($this->context->request->json()['id'] ?? null);
         $userId = $this->userId();
-        if (!$this->context->services()->webhooks->delete($userId, $id)) {
+        $services = $this->context->services();
+        $detached = $services->trackedMessages->countByWebhook($userId, $id);
+        if (!$services->webhooks->delete($userId, $id)) {
             throw ApiError::of('webhook_not_found');
         }
 
-        return JsonResponse::ok(['deleted' => true, 'quota' => $this->quota($userId)]);
+        // La clé étrangère ON DELETE SET NULL détache les messages suivis : ils restent listés, sans webhook.
+        return JsonResponse::ok(['deleted' => true, 'quota' => $this->quota($userId), 'detached_tracked' => $detached]);
     }
 
     /** POST webhook-lien : seul le propriétaire reçoit le lien complet, jamais mis en cache. */

@@ -146,7 +146,7 @@ describe('règles de la CSP et chemins', () => {
     expect(w.find('.biblio').exists()).toBe(true)
     expect(w.text()).toContain('0 / 200')
     expect(w.text()).toContain('0 / 50')
-    expect(w.text()).not.toContain('Suivis')
+    expect(w.text()).toContain('Suivis') // l’onglet des messages suivis existe depuis la v0.6
     w.unmount()
     compte.statut = 'inconnu'
     w = await monter(moi, '#/editeur')

@@ -5,30 +5,15 @@
  * SÉCURITÉ : le lien contient un jeton secret. Rien ici ne l'écrit dans la console, dans un message
  * d'erreur ni dans le stockage ; le texte renvoyé par Discord est expurgé du jeton avant affichage.
  */
-import { construireEmbeds, embedEstVide } from './embeds.js'
+import { construireEmbeds } from './embeds.js'
+import { OPTIONS, attenteDemandee, lieuErreurDiscord, lireJson, premierMessageDiscord } from './reponsesDiscord.js'
 import { MESSAGE_FICHIERS_LOURDS, attachements } from './fichiers.js'
 import { LIMITES } from './limits.js'
 import { masquerApercusLiens } from './liens.js'
 import { validerFil, validerTitreForum } from './options.js'
 import { MESSAGE_LIEN_INVALIDE, analyserLien, secondes, urlAvatarWebhook, validerAvatar, validerNom } from './webhook.js'
 
-const OPTIONS = Object.freeze({ credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-store' })
-const ATTENTE_PAR_DEFAUT = 5
-
-async function lireJson(rep) {
-  try {
-    return await rep.json()
-  } catch {
-    return null
-  }
-}
-
-/** Secondes d'attente demandées par Discord (retry_after du corps, sinon en-tête Retry-After). */
-function attenteDemandee(corps, rep) {
-  let n = Number(corps && corps.retry_after)
-  if (!(n > 0)) n = Number(rep.headers && rep.headers.get && rep.headers.get('retry-after'))
-  return n > 0 ? Math.ceil(n) : ATTENTE_PAR_DEFAUT
-}
+export { OPTIONS, attenteDemandee, lieuErreurDiscord, lireJson, premierMessageDiscord }
 
 /**
  * Vérifie un webhook (GET). Renvoie { ok: true, nom, avatar } ou
@@ -73,50 +58,6 @@ export function construireCorps({
   }
   corps.allowed_mentions = proteger === false ? { parse: ['users', 'roles', 'everyone'] } : { parse: [] }
   return corps
-}
-
-/** Premier message d'erreur renvoyé par Discord (erreurs de champs, sinon message général), ou ''. */
-export function premierMessageDiscord(corps, jeton = '') {
-  const cherche = (o, profondeur = 0) => {
-    if (!o || typeof o !== 'object' || profondeur > 8) return ''
-    if (Array.isArray(o._errors) && o._errors[0] && typeof o._errors[0].message === 'string') return o._errors[0].message
-    for (const v of Object.values(o)) {
-      const r = cherche(v, profondeur + 1)
-      if (r) return r
-    }
-    return ''
-  }
-  let texte = cherche(corps && corps.errors) || (corps && typeof corps.message === 'string' ? corps.message : '')
-  if (jeton) texte = texte.split(jeton).join('…')
-  return texte.slice(0, 300)
-}
-
-const NOMS_CHAMPS = {
-  title: 'le titre', description: 'la description', url: 'l’adresse du titre', color: 'la couleur', timestamp: 'la date',
-  author: 'l’auteur', footer: 'le pied', image: 'l’image', thumbnail: 'la miniature', name: 'le nom', value: 'la valeur',
-  text: 'le texte', icon_url: 'l’icône',
-}
-
-/**
- * Où Discord a trouvé le problème, en français (« l’embed 2, champ 1, la valeur »), ou ''.
- * `embeds` : les embeds de l'éditeur ; Discord compte sans les embeds vides, on retrouve le rang affiché.
- */
-export function lieuErreurDiscord(corps, embeds = []) {
-  const e = corps && corps.errors
-  if (!e || typeof e !== 'object' || !e.embeds || typeof e.embeds !== 'object') return ''
-  const rangs = []
-  embeds.forEach((x, i) => { if (!embedEstVide(x)) rangs.push(i) })
-  const cle = Object.keys(e.embeds).find((k) => /^\d+$/.test(k))
-  if (cle === undefined) return 'dans les embeds'
-  const parts = ['l’embed ' + ((rangs[Number(cle)] ?? Number(cle)) + 1)]
-  let o = e.embeds[cle]
-  for (let n = 0; o && typeof o === 'object' && n < 4; n++) {
-    const k = Object.keys(o).find((x) => x !== '_errors')
-    if (k === undefined) break
-    if (k !== 'fields') parts.push(/^\d+$/.test(k) ? 'champ ' + (Number(k) + 1) : NOMS_CHAMPS[k] || 'un réglage')
-    o = o[k]
-  }
-  return parts.join(', ')
 }
 
 const fichiersJoints = (message) => (message && Array.isArray(message.fichiers) ? message.fichiers : [])

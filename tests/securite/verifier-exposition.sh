@@ -156,7 +156,7 @@ else
 fi
 echo
 
-echo "5. API des comptes (lot 5) : refus sans session, anti-falsification, no-store"
+echo "5. API des comptes (lots 5 et 6) : refus sans session, anti-falsification, no-store"
 # Requête vers l'API ; en-têtes dans $TMP/h, corps dans $TMP/c ; affiche le code HTTP. Aucun cookie envoyé ni gardé.
 api() {
     local methode=$1 route=$2; shift 2
@@ -193,12 +193,14 @@ refus_sans_session() {
         *) echec "$libelle → ${code:-aucune réponse} (attendu 401)" ;;
     esac
 }
-for route in webhooks messages; do
+for route in webhooks messages suivis; do
     refus_sans_session "GET $route" "$(api GET "$route")"
 done
 refus_sans_session "GET message&id=1" "$(api GET 'message&id=1')"
+# Lot 6 (messages suivis) : suivi-ajout, suivi-renommage, suivi-retrait, suivi-verification, suivi-lien.
 ECRITURES_COMPTE=(compte-mot-de-passe compte-theme compte-export compte-suppression webhook-ajout webhook-renommage
-    webhook-suppression webhook-lien message-creation message-modification message-duplication message-renommage message-suppression)
+    webhook-suppression webhook-lien message-creation message-modification message-duplication message-renommage message-suppression
+    suivi-ajout suivi-renommage suivi-retrait suivi-verification suivi-lien)
 for route in "${ECRITURES_COMPTE[@]}"; do
     refus_sans_session "POST $route (sans jeton)" "$(api POST "$route" -H 'Content-Type: application/json' --data '{}')"
 done
@@ -209,6 +211,18 @@ for route in compte-inscription compte-connexion compte-deconnexion "${ECRITURES
         -H 'Sec-Fetch-Site: cross-site' --data '{}')
     api_entetes "POST $route (autre site)"
     if [ "$code" = "403" ] && grep -q 'csrf_failed' "$TMP/c"; then ok "POST $route depuis un autre site → 403"; else echec "POST $route depuis un autre site → $code (attendu 403 csrf_failed)"; fi
+done
+# Lot 6 : les routes des suivis n'acceptent que la méthode prévue (POST pour les écritures, GET pour la liste).
+for route in suivi-ajout suivi-renommage suivi-retrait suivi-verification suivi-lien; do
+    code=$(api GET "$route")
+    api_entetes "GET $route"
+    [ "$code" = "405" ] && ok "GET $route → 405 (écriture en POST seulement)" || echec "GET $route → $code (attendu 405)"
+done
+code=$(api POST suivis -H 'Content-Type: application/json' -H 'Origin: https://site-malveillant.example' -H 'Sec-Fetch-Site: cross-site' --data '{}')
+[ "$code" = "405" ] && ok "POST suivis → 405 (liste en lecture seule)" || echec "POST suivis → $code (attendu 405)"
+for methode in DELETE PATCH PUT; do
+    code=$(api "$methode" suivi-retrait -H 'Content-Type: application/json' --data '{}')
+    [ "$code" = "405" ] && ok "$methode suivi-retrait → 405" || echec "$methode suivi-retrait → $code (attendu 405)"
 done
 code=$(api POST compte-connexion -H 'Content-Type: text/plain' --data '{}')
 [ "$code" = "415" ] && ok "POST en text/plain (formulaire d'un autre site) → 415" || echec "POST en text/plain → $code (attendu 415)"

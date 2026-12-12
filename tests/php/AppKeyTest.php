@@ -177,7 +177,7 @@ return [
         $base = TestEnv::memory();
         $s = $base->services;
         $base->services = new Services(
-            $s->users, $s->attempts, $s->webhooks, $s->messages, $s->clock, $s->cipher, $s->hasher, $s->transaction(), AppKey::MISMATCH,
+            $s->users, $s->attempts, $s->webhooks, $s->messages, $s->trackedMessages, $s->clock, $s->cipher, $s->hasher, $s->transaction(), AppKey::MISMATCH,
         );
         $c = $base->account();
         $expected = 'Les webhooks enregistrés sont indisponibles : la clé de chiffrement du site a changé. Le propriétaire du site doit restaurer l\'ancien fichier config/config.local.php (ou storage/app-key.php).';
@@ -195,7 +195,7 @@ return [
         $e->seedWebhook($uid, 'Annonces', 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyzABCDEFGHIJ');
         $s = $e->services;
         $e->services = new Services(
-            $s->users, $s->attempts, $s->webhooks, $s->messages, $s->clock, $s->cipher, $s->hasher, $s->transaction(), AppKey::MISMATCH,
+            $s->users, $s->attempts, $s->webhooks, $s->messages, $s->trackedMessages, $s->clock, $s->cipher, $s->hasher, $s->transaction(), AppKey::MISMATCH,
         );
         $c2 = $e->client();
         $c2->session = $c->session;

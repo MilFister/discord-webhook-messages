@@ -1,77 +1,75 @@
-# Revue du lot 8 (version 4) : « Lot 7 — Légal, sécurité, version finale et recette (v1.0) »
+# Revue du lot 8 (version 6) : « Lot 7 — Légal, sécurité, version finale et recette (v1.0) »
 
-Branche `lot-8-lot-7-legal-securite-version-finale-et-r` : 40 commits, 80 fichiers. Je n'ai modifié aucun fichier et je n'ai fait aucun commit. Le dépôt est resté propre.
+**Branche :** `lot-8-lot-7-legal-securite-version-finale-et-r`, 45 commits, 83 fichiers.
 
-Cette revue porte surtout sur les 4 commits ajoutés depuis la revue 3 (`58f3ee0`) :
-- `25d8157` : `livrer.sh` ;
-- `b5333bb` : verrou de livraison ;
-- `14a94c9` : `livrer.sh` ;
-- `ec26da1` : correction d'`INSTALLATION.md`.
+Je n'ai modifié aucun fichier de `/work` et je n'ai fait aucun commit. Le dépôt est resté propre. J'ai fait les essais du verrou dans un clone jetable, dans `/tmp`, que j'ai supprimé ensuite.
+
+Cette revue porte sur les commits ajoutés depuis la revue précédente :
+
+| Commit | Contenu |
+|---|---|
+| `0944b03` | Liste unique des fichiers livrés, contrôle fichier par fichier des archives, gel étendu à tous les fichiers livrés |
+| `a1a4c9b` | Chiffres écrits par `livrer.sh` |
+| `f84fa99` | `--corriger` accepte le préfixe `docs:`, message du hook |
+| `a3f3ca1` | Chiffres de la livraison finale |
 
 ## Ce que j'ai relancé
 
 | Contrôle | Résultat |
 |---|---|
-| `bash scripts/verifier-assets.sh` | ✔ les 11 fichiers de `public/assets/` sont dans les deux archives, aucun fichier en trop |
-| `bash scripts/controle-livraison.sh docs/avancement/lot-7.md` | ✔ « CONTRÔLE FINAL RÉUSSI »… à tort, voir le point bloquant |
-| `php tests/run.php` (PHP 8.5.4) | **157 réussis, 0 échec, 61 ignorés** (les scénarios MariaDB : l'atelier n'a pas de base) |
-| `npm test` | **1100 réussis, 0 échec** (43 fichiers) |
-| `sha256sum -c` sur les ZIP v1.0.0 | OK. Les empreintes sont bien celles de `lot-7.md` et de `chiffres-v1.0.0.md` |
-| Contenu des archives comparé à `git archive HEAD` | ✘ **`INSTALLATION.md` diffère** dans les deux ZIP. Le reste est identique (`public/`, `src/`, `config/`, `database/`, `VERSION`, `composer.*`). Les exclusions sont respectées : pas de `docs/`, `tests/`, `frontend/` ni `scripts/` ; `storage/` est absent de la mise à jour. |
+| `bash scripts/controle-livraison.sh docs/avancement/lot-7.md` (lancé en premier) | ✔ **CONTRÔLE FINAL RÉUSSI** : 93 fichiers livrés dans le ZIP complet et 90 dans la mise à jour, tous identiques à HEAD ; empreintes conformes ; tests conformes |
+| Comparaison **indépendante**, sans les scripts du lot : extraction des deux ZIP, puis `sha256` de chaque fichier comparé à `git show HEAD:…` | ✔ aucun écart, `INSTALLATION.md` compris |
+| Différence entre le ZIP complet et la mise à jour | ✔ la mise à jour ne contient ni `public/install.php`, ni `storage/.gitkeep`, ni `storage/.htaccess` |
+| Exclusions | ✔ dans les archives : pas de `docs/`, `tests/`, `frontend/`, `scripts/` ni `config.local.php`. `vendor/` est présent (autoloader Composer) |
+| `public/robots.txt` et `public/.htaccess` dans l'archive | ✔ indexation autorisée sauf `/api/` et `/install.php` ; plus de `X-Robots-Tag` |
+| `php tests/run.php` (PHP 8.5.4) | ✔ 157 réussis, 0 échec, 61 ignorés (scénarios MariaDB : l'atelier n'a pas de base) |
+| `npm test` | ✔ 1100 réussis, 43 fichiers |
+| `git ls-files` | ✔ aucun `config.local.php`, `.env`, `dist/` ni `vendor/` suivi : pas de secret dans le dépôt |
 
-## Corrections de la revue précédente
+## Le verrou, éprouvé dans un clone jetable
 
-1. **Phrase d'`INSTALLATION.md`** (`ec26da1`) : ✔ dans le dépôt.
-   - L'étape 4, point 5, dit maintenant « les mentions légales, la politique de confidentialité et la page Contact ».
-   - C'est exact : `{{editeur}}` et `{{contact}}` n'apparaissent que dans les sections 1, 2 et 4 de `docs/legal/textes-legaux.md`.
-2. **Archives reconstruites depuis HEAD** (`14a94c9`) : ✔ pour le code de l'époque. Mais la correction de la phrase a été enregistrée **une minute après** la construction : voir le point bloquant.
-3. **Verrou de livraison** (`b5333bb`) :
-   - mode `--corriger` ;
-   - garde du hook pour `frontend/src/` et `src/` ;
-   - `verifier-assets.sh` lancé en premier ;
-   - règle du gel de version et `apres-recette.md`.
+1. **Commit à la main d'une modification d'`INSTALLATION.md` :** le hook le refuse (« COMMIT REFUSÉ … `INSTALLATION.md` ») et dit quoi faire.
+2. **Même modification forcée avec `--no-verify`, contrôle relancé sur les archives existantes :** il échoue et nomme le fichier.
+   - Message : « fichier CHANGÉ (≠ dépôt) : INSTALLATION.md », pour les deux ZIP.
+   - Résultat : « CONTRÔLE FINAL EN ÉCHEC ».
+3. **`est_livre`** classe bien chaque chemin :
+   - livrés : `INSTALLATION.md`, `src/…`, `public/…`, `database/schema.sql`, `public/install.php`, `storage/.htaccess`, `.htaccess` ;
+   - libres : `docs/…`, `scripts/…`, `config/config.local.php`.
+   - `frontend/src/` est protégé à part, par le hook.
 
-   L'idée est bonne, mais le verrou laisse passer exactement le cas qui vient d'arriver.
+Le défaut signalé deux fois (archive périmée qui passe le contrôle) est donc corrigé, et sa cause est traitée : la liste unique `scripts/fichiers-livres.txt` sert à la fois à la construction, au contrôle et au hook. Les tâches suivantes sont remplies :
+- « Verrouiller la livraison v1.0.0 et empêcher les archives périmées » ;
+- « Contrôler tout le contenu livré, puis reconstruire les archives v1.0.0 depuis HEAD » ;
+- « `livrer.sh` va au bout ».
 
-Rien n'a bougé depuis les revues 1 à 3 dans le reste du lot, déjà validé. J'en ai relu des extraits :
-- route `legal` sans erreur avant l'installation ;
-- purge des comptes à 24 mois, avec un créneau atomique (`UPDATE … WHERE value <= seuil`, puis `INSERT IGNORE`) ;
-- purge des journaux à 90 jours ;
-- `CONTACT_PATTERN` de l'installeur ;
-- aucun `v-html` dans `frontend/src` ;
-- liens relatifs du pied de page (`#/legal/...`) ;
-- `X-Robots-Tag` retiré, `robots.txt` à jour.
+## Le reste du lot (relu par sondage, déjà validé aux revues précédentes)
+
+- **`docs/avancement/lot-7.md`** : chaque repère `CHIFFRES` et `EMPREINTES` n'apparaît qu'une fois. Les chiffres entre les repères sont ceux des archives réelles. Les sections « Pas pu être vérifié », « Ce que l'on attend de toi » (relecture juridique comprise) et « Aucun blocage pour commencer la recette » sont présentes.
+- **`docs/legal/textes-legaux.md`** : seules les variables `{{editeur}}` (4 fois) et `{{contact}}` (5 fois) apparaissent.
+- **Guide de recette** : 30 critères numérotés.
+- **Version** : `VERSION` et `frontend/package.json` valent 1.0.0.
+- **Code de l'interface** : aucun `v-html` dans `frontend/src`.
+- **`docs/recette/apres-recette.md`** : existe et est vide, comme prévu.
 
 ## Point bloquant
 
-### 1. Les archives v1.0.0 livrent l'ancien `INSTALLATION.md`, et le contrôle final ne le voit pas
+Aucun.
 
-**Ce qui s'est passé :**
-- `dist/discord-webhook-messages-v1.0.0*.zip` datent de 18:35. Ils ont été construits par le passage de `livrer.sh` enregistré dans `14a94c9`.
-- `ec26da1`, à 18:36, a ensuite modifié `INSTALLATION.md`. Ce fichier **part dans les deux archives**.
-- Si on extrait l'une ou l'autre archive, la ligne 69 dit encore : « Ils s'afficheront dans les mentions légales, la politique de confidentialité **et les CGU** ».
-- MilFister recevrait donc un mode d'emploi qui n'est pas celui de la branche. Et les empreintes du point d'avancement ne correspondraient plus à une archive reconstruite depuis HEAD.
+## Point mineur
 
-**Pourquoi le verrou ne l'a pas vu :**
-- `scripts/verifier-assets.sh` ne compare que `public/assets/`.
-- `scripts/controle-livraison.sh` ne compare que les empreintes et les fichiers compilés.
-- `.githooks/pre-commit` ne garde que `frontend/src/` et `src/`.
-- Le gel de version (`architecture.md` §11) dit « seuls les documents peuvent changer ». Or `INSTALLATION.md` est un document **livré**.
+### 1. Documentation du processus de livraison en partie contradictoire
 
-Résultat : le contrôle final affiche « RÉUSSI » sur une archive périmée. Les tâches « Verrouiller la livraison v1.0.0 et empêcher les archives périmées » et « bash scripts/livrer.sh … les chiffres réels sont dans lot-7.md » ne sont donc pas remplies pour l'état livré. C'est la deuxième revue de suite qui trouve ce défaut.
+1. **`scripts/livrer.sh`, lignes 11 et 12 :** on y lit encore « si la revue demande un correctif, on le corrige, on l'enregistre, et on relance CE script en entier ». Or le hook refuse justement d'enregistrer à la main un correctif de code ou de fichier livré : le chemin prévu est maintenant `--corriger`.
+2. **`docs/architecture.md` §11, puce « Barrière avant commit » (ligne 661) :** elle décrit encore l'ancien hook, qui ne gardait que `frontend/src/` et `src/`, et conseille `git add public` puis de relancer le commit. Elle contredit la puce « Garde du hook », juste au-dessus.
+3. **`docs/architecture.md` §11, puce « Consigne de revue » :** elle affirme que tout défaut qui n'est ni sécurité, ni perte de données, ni critère d'acceptation « ne bloque pas la livraison ». Mais c'est la règle de revue de MilForge qui fixe la gravité : l'accessibilité et les incohérences avec le cahier des charges restent bloquantes. Il faut le dire pour ne pas induire en erreur un futur relecteur.
 
-**À faire :**
-1. Le contrôle doit comparer **tout le contenu livré** des deux archives au contenu de HEAD, et non plus seulement `public/assets/`.
-2. Le hook et la règle du gel doivent couvrir tous les chemins livrés, dont `INSTALLATION.md`.
-3. Relancer `bash scripts/livrer.sh docs/avancement/lot-7.md`.
+Tout cela reste dans `docs/` et `scripts/`, hors archives : la correction ne rouvre pas la livraison.
 
-## Points mineurs
+## Observations (sans correction demandée)
 
-Aucun nouveau point mineur. Un détail sans conséquence : `scripts/verifier-assets.sh` n'est pas exécutable (mode 644), contrairement aux autres scripts. Il est toujours appelé par `bash`, donc cela ne gêne pas.
+- **Un test de l'interface a peut-être échoué au hasard :** dans le clone jetable, une exécution de `npm test` lancée par `controle-livraison.sh` a donné 1095 tests sur 42 fichiers. Relancé aussitôt, `npm test` a donné 1100 sur 43, et le même contrôle dans `/work` donne aussi 1100. Je n'ai pas pu le reproduire. Un test instable pourrait un jour faire échouer `livrer.sh` : à surveiller.
+- **Numéro de version du rapport de revue :** le commit « revue croisée du lot 8 (version 5) » contient un `lot-8-revue.md` titré « (version 4) ». C'est un simple écart de numérotation.
 
 ## Verdict
 
-Le code, les tests, les textes légaux, la revue de sécurité, les contrastes et le guide de recette sont prêts. Il reste à :
-1. étendre le contrôle de livraison à tout ce qui part dans les archives ;
-2. reconstruire les archives depuis HEAD avec `livrer.sh` ;
-3. vérifier que le contrôle final réussit et que l'`INSTALLATION.md` des ZIP est identique à celui du dépôt.
+**Approuvé.** Les archives v1.0.0 livrées à MilFister sont exactement celles de HEAD, leurs empreintes sont celles du point d'avancement, et le verrou empêche désormais qu'elles se périment sans qu'on le voie. La recette peut commencer. Le point mineur ci-dessus ne touche que la documentation interne du processus.

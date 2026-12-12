@@ -67,12 +67,23 @@ final class Authenticator
             throw ApiError::of('invalid_theme', ['field' => 'theme']);
         }
 
-        $now = $this->clock->now();
-        $id = $this->users->create($username, UsernamePolicy::key($username), $this->hasher->hash($password), $theme, $now);
-        if ($id === null) {
+        $key = UsernamePolicy::key($username);
+        // Identifiant pris : refus immédiat, sans calcul de hachage (sinon chaque essai coûterait 64 Mio
+        // d'Argon2id au serveur, sans limite). La réponse dit déjà que l'identifiant existe : rien de plus à cacher.
+        if ($this->users->findByKey($key) !== null) {
             throw ApiError::of('username_taken', ['field' => 'username']);
         }
-        $this->limiter->recordSignup($ip);
+        // L'inscription est notée AVANT la création : des requêtes simultanées ne dépassent pas 5 comptes par IP.
+        $blocked = $this->limiter->reserveSignup($ip);
+        if ($blocked !== null) {
+            throw $this->blocked('too_many_registrations', $blocked);
+        }
+
+        $now = $this->clock->now();
+        $id = $this->users->create($username, $key, $this->hasher->hash($password), $theme, $now);
+        if ($id === null) {
+            throw ApiError::of('username_taken', ['field' => 'username']); // course rare : la réservation reste comptée
+        }
 
         return $this->openSession($this->requireUser($id));
     }

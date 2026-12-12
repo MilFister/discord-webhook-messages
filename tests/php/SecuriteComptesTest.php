@@ -160,4 +160,41 @@ return [
         assertSame(200, $c->post('compte-mot-de-passe', ['current_password' => $PW, 'new_password' => 'nouveau mot de passe'])->status);
         assertSame(0, count($e->store->login), 'plus aucun échec ni réservation après le succès');
     },
+    'inscription : des requêtes simultanées ne créent jamais plus de 5 comptes par IP en 24 h' => function () use ($PW): void {
+        [$e, $espion] = envEspionne();
+        $c = $e->client();
+        $inscrire = static fn (string $nom) => $c->post('compte-inscription', ['username' => $nom, 'password' => $PW, 'accept_terms' => true, 'honeypot' => '']);
+        for ($i = 1; $i <= 4; $i++) {
+            assertSame(201, $inscrire($e->username())->status);
+        }
+        // Chaque inscription en lance une autre (même IP) juste avant de créer son compte.
+        $statuts = [];
+        $profondeur = 0;
+        $espion->pendantCreate = function () use (&$profondeur, &$statuts, $e, $inscrire): void {
+            if ($profondeur >= 10) {
+                return;
+            }
+            $profondeur++;
+            $statuts[] = $inscrire($e->username())->status;
+        };
+        $r = $inscrire($e->username());
+        $espion->pendantCreate = null;
+        assertSame(201, $r->status, 'la 5e inscription passe');
+        assertSame([429], array_values(array_unique($statuts)), 'les inscriptions parallèles en trop répondent 429');
+        assertSame(5, count($e->store->users), '5 comptes au plus pour cette IP');
+    },
+    'inscription : un identifiant déjà pris est refusé sans calcul de hachage et sans être compté' => function () use ($PW): void {
+        [$e, $espion] = envEspionne();
+        $name = $e->username();
+        $e->account($name);
+        $avant = $espion->create;
+        $c = $e->client();
+        for ($i = 0; $i < 8; $i++) {
+            $r = $c->post('compte-inscription', ['username' => strtoupper($name), 'password' => $PW, 'accept_terms' => true, 'honeypot' => '']);
+            assertSame(409, $r->status);
+            assertSame('username_taken', $r->body['error']['code']);
+        }
+        assertSame($avant, $espion->create, 'aucune création tentée, donc aucun hachage calculé');
+        assertSame(201, $c->post('compte-inscription', ['username' => $e->username(), 'password' => $PW, 'accept_terms' => true, 'honeypot' => ''])->status, 'les refus n\'ont pas été comptés');
+    },
 ];

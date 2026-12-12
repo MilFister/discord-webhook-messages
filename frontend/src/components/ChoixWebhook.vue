@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { analyserLien, lienTronque, messageVerification } from '../discord/webhook.js'
 import { bibliotheque } from '../state/bibliotheque.js'
-import { compte } from '../state/compte.js'
+import { compte, MESSAGE_WEBHOOKS_INDISPONIBLES } from '../state/compte.js'
 import { choisirEnregistre, choisirManuel, destination } from '../state/destination.js'
 import { message } from '../state/message.js'
 import { verifierMaintenant, webhook } from '../state/webhook.js'
@@ -19,6 +19,7 @@ const id = (n) => (props.prefixe ? `${props.prefixe}-${n}` : n)
 
 const connecte = computed(() => compte.statut === 'connecte')
 const avecListe = computed(() => connecte.value && bibliotheque.webhooks.length > 0)
+const indisponibles = computed(() => !compte.webhooksDisponibles)
 const manuel = computed(() => destination.mode === 'manuel')
 const peutEnregistrer = computed(() => connecte.value && compte.webhooksDisponibles && manuel.value)
 
@@ -42,8 +43,18 @@ function choisir(w) {
 
     <fieldset v-if="avecListe" class="choix-webhook">
       <legend class="vh">Destination du message</legend>
+      <p v-if="indisponibles" :id="id('webhooks-indispo')" class="note wa" role="note">
+        <span aria-hidden="true">⚠</span><span>{{ MESSAGE_WEBHOOKS_INDISPONIBLES }}</span>
+      </p>
       <label v-for="w in bibliotheque.webhooks" :key="w.id" class="opt">
-        <input type="radio" :name="id('destination')" :checked="destination.mode === 'enregistre' && destination.webhookId === w.id" @change="choisir(w)" />
+        <input
+          type="radio"
+          :name="id('destination')"
+          :checked="destination.mode === 'enregistre' && destination.webhookId === w.id"
+          :disabled="indisponibles"
+          :aria-describedby="indisponibles ? id('webhooks-indispo') : undefined"
+          @change="choisir(w)"
+        />
         <span class="rd" aria-hidden="true"></span>
         <span>
           <b>{{ w.name }}</b>

@@ -17,7 +17,7 @@ import {
   supprimerMessage,
   supprimerWebhook,
 } from '../state/bibliotheque.js'
-import { compte } from '../state/compte.js'
+import { compte, MESSAGE_WEBHOOKS_INDISPONIBLES } from '../state/compte.js'
 import { dateCourte, dateModification, formaterKo, libelleEmbeds } from '../state/formatBibliotheque.js'
 import { fichiers } from '../state/fichiers.js'
 import { aller, route } from '../state/route.js'
@@ -272,6 +272,9 @@ function barre(el, q) {
 
     <!-- ───── Webhooks ───── -->
     <template v-else>
+      <p v-if="!compte.webhooksDisponibles" id="webhooks-indispo" class="note wa" role="note">
+        <span aria-hidden="true">⚠</span><span>{{ MESSAGE_WEBHOOKS_INDISPONIBLES }}</span>
+      </p>
       <h2 id="t-webhooks" ref="titreListe" class="ttl">Mes webhooks <small v-if="quotas.webhooks">{{ quotas.webhooks.used }} / {{ quotas.webhooks.max }}</small></h2>
       <p v-if="bibliotheque.webhooksCharges && !bibliotheque.webhooks.length" class="item vide">
         Aucun webhook enregistré. Ajoutez-en un ci-dessous, ou cochez « Enregistrer ce webhook dans mes webhooks » sur l’écran d’envoi.
@@ -304,8 +307,16 @@ function barre(el, q) {
         </li>
       </ul>
       <div class="item">
-        <button type="button" class="btn full" :aria-expanded="panneau && panneau.type === 'ajouter' ? 'true' : 'false'" @click="basculerAjout">＋ Ajouter un webhook</button>
-        <form v-if="panneau && panneau.type === 'ajouter'" class="pnl" method="post" action="#/bibliotheque/webhooks" novalidate @submit.prevent="validerAjout">
+        <button
+          type="button"
+          class="btn full"
+          :disabled="!compte.webhooksDisponibles"
+          :aria-describedby="compte.webhooksDisponibles ? undefined : 'webhooks-indispo'"
+          :aria-expanded="panneau && panneau.type === 'ajouter' ? 'true' : 'false'"
+          @click="basculerAjout"
+        >＋ Ajouter un webhook</button>
+        <p v-if="!compte.webhooksDisponibles" class="hint">Ajout impossible tant que la clé de chiffrement n’est pas rétablie.</p>
+        <form v-if="compte.webhooksDisponibles && panneau && panneau.type === 'ajouter'" class="pnl" method="post" action="#/bibliotheque/webhooks" novalidate @submit.prevent="validerAjout">
           <label class="l" for="webhook-nom">Nom du webhook <span class="hint">(facultatif : sinon, celui de Discord)</span></label>
           <input id="webhook-nom" v-model="nomAjout" type="text" maxlength="80" autocomplete="off" />
           <label class="l" for="webhook-lien">Lien du webhook</label>

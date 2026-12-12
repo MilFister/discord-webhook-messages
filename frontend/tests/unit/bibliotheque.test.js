@@ -769,3 +769,60 @@ describe('textes', () => {
     expect(nomPropose({ embeds: [], content: '' }, new Date('2026-12-12T09:00:00'))).toBe('Message du 12/12/2026')
   })
 })
+
+describe('webhooks enregistrés indisponibles (clé absente ou changée, architecture §17.6.4)', () => {
+  it('bibliothèque : bandeau, et « Ajouter un webhook » désactivé avec explication', async () => {
+    connecter()
+    compte.webhooksDisponibles = false
+    installerApi({})
+    location.hash = '#/bibliotheque/webhooks'
+    route.value = 'bibliotheque-webhooks'
+    const w = mount(EcranBibliotheque, { attachTo: document.body })
+    await flushPromises()
+    const bandeau = w.find('#webhooks-indispo')
+    expect(bandeau.attributes('role')).toBe('note')
+    expect(bandeau.text()).toContain('indisponibles')
+    const bouton = w.findAll('button').find((b) => b.text().includes('Ajouter un webhook'))
+    expect(bouton.attributes('disabled')).toBeDefined()
+    expect(bouton.attributes('aria-describedby')).toBe('webhooks-indispo')
+    w.unmount()
+  })
+
+  it('bibliothèque : rien de tout cela quand les webhooks sont disponibles', async () => {
+    connecter()
+    installerApi({})
+    location.hash = '#/bibliotheque/webhooks'
+    route.value = 'bibliotheque-webhooks'
+    const w = mount(EcranBibliotheque, { attachTo: document.body })
+    await flushPromises()
+    expect(w.find('#webhooks-indispo').exists()).toBe(false)
+    const bouton = w.findAll('button').find((b) => b.text().includes('Ajouter un webhook'))
+    expect(bouton.attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('« Où envoyer ? » : radios des webhooks enregistrés grisés, lien collé à la main proposé', async () => {
+    connecter()
+    compte.webhooksDisponibles = false
+    bibliotheque.webhooks = [WH(1, 'Annonces', 'a1b2')]
+    const w = mount(ChoixWebhook, { attachTo: document.body })
+    const radios = w.findAll('input[type="radio"]')
+    expect(radios).toHaveLength(2)
+    const bandeau = w.find('[role="note"]')
+    expect(bandeau.exists()).toBe(true)
+    expect(radios[0].attributes('disabled')).toBeDefined()
+    expect(radios[0].attributes('aria-describedby')).toBe(bandeau.attributes('id'))
+    expect(radios[1].attributes('disabled')).toBeUndefined()
+    expect(w.find('#lien').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('« Où envoyer ? » : radios actifs et pas de bandeau quand tout va bien', () => {
+    connecter()
+    bibliotheque.webhooks = [WH(1, 'Annonces', 'a1b2')]
+    const w = mount(ChoixWebhook, { attachTo: document.body })
+    expect(w.find('[role="note"]').exists()).toBe(false)
+    expect(w.find('input[type="radio"]').attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+})

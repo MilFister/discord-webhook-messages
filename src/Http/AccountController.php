@@ -6,6 +6,7 @@ namespace App\Http;
 
 use App\Quotas;
 use App\Repository\Pdo\PdoDates;
+use App\Security\AppKey;
 
 /** Routes de compte (docs/architecture.md, § 17.8.2). Aucun mot de passe ni jeton n'est journalisé. */
 final class AccountController
@@ -110,7 +111,7 @@ final class AccountController
                 'messages' => ['used' => $services->messages->count($user['id']), 'max' => Quotas::MESSAGES],
             ],
             'max_message_bytes' => Quotas::MESSAGE_BYTES,
-            'webhooks_available' => $services->cipher !== null,
+            'webhooks_available' => $services->keyStatus === AppKey::OK,
         ];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Repository\Pdo\PdoDates;
+use App\Security\AppKey;
 
 /** POST compte-export : fichier JSON lisible, avec les liens de webhook en entier (§ 17.8.4). */
 final class ExportController
@@ -24,7 +25,7 @@ final class ExportController
         $webhooks = [];
         $unavailable = false;
         foreach ($services->webhooks->allForExport($user['id']) as $row) {
-            $url = $services->cipher?->decrypt($row['url_ciphertext'], $row['url_nonce']);
+            $url = $services->keyStatus === AppKey::OK ? $services->cipher?->decrypt($row['url_ciphertext'], $row['url_nonce']) : null;
             $unavailable = $unavailable || $url === null;
             $entry = ['name' => $row['name'], 'url' => $url];
             if ($url === null) {

@@ -41,6 +41,7 @@ final class ApiError extends \RuntimeException
         'webhook_not_found' => [404, 'not_found', 'Ce webhook n\'existe pas ou plus.'],
         'message_not_found' => [404, 'not_found', 'Ce message n\'existe pas ou plus.'],
         'encryption_key_missing' => [503, 'encryption_key_missing', 'Les webhooks enregistrés sont indisponibles : la clé de chiffrement du site est absente. Le propriétaire du site doit restaurer le fichier config/config.local.php depuis sa sauvegarde. Vous pouvez toujours coller un lien à la main.'],
+        'encryption_key_mismatch' => [503, 'encryption_key_mismatch', 'Les webhooks enregistrés sont indisponibles : la clé de chiffrement du site a changé. Le propriétaire du site doit restaurer l\'ancien fichier config/config.local.php (ou storage/app-key.php).'],
         'webhook_unreadable' => [500, 'webhook_unreadable', 'Ce webhook enregistré ne peut pas être lu. Supprimez-le, puis ajoutez-le à nouveau.'],
     ];
 

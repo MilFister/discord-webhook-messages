@@ -41,8 +41,36 @@ final class Config
             : (is_string($local['app']['base_path'] ?? null) ? $local['app']['base_path'] : '/');
 
         $key = $local['app']['key'] ?? '';
+        $key = is_string($key) ? $key : '';
+        if (!self::isValidKey($key)) {
+            $key = self::readBackupKey($root); // copie de secours (§ 17.6.1)
+        }
 
-        return new self($root, $db, self::normalizeBasePath($rawBase), is_string($key) ? $key : '');
+        return new self($root, $db, self::normalizeBasePath($rawBase), $key);
+    }
+
+    /** Clé valide : base64 strict de 32 octets (§ 17.6.1). */
+    private static function isValidKey(string $key): bool
+    {
+        $raw = $key === '' ? false : base64_decode($key, true);
+
+        return $raw !== false && strlen($raw) === 32;
+    }
+
+    /** Clé de storage/app-key.php si elle est valide, sinon une chaîne vide. */
+    private static function readBackupKey(string $root): string
+    {
+        $file = $root . '/storage/app-key.php';
+        if (!is_file($file)) {
+            return '';
+        }
+        if (!defined('APP_ROOT')) {
+            define('APP_ROOT', $root);
+        }
+        $data = (static fn (): mixed => @include $file)();
+        $key = is_array($data) ? ($data['key'] ?? '') : '';
+
+        return is_string($key) && self::isValidKey($key) ? $key : '';
     }
 
     /** Normalise un chemin de base : barre au début et à la fin, « / » si vide. */

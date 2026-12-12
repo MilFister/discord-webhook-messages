@@ -34,7 +34,7 @@ final class WebhookController
 
     public function add(): JsonResponse
     {
-        $cipher = $this->context->services()->cipher ?? throw ApiError::of('encryption_key_missing');
+        $cipher = $this->context->services()->usableCipher();
         $body = $this->context->request->json();
         $name = Name::clean($body['name'] ?? null) ?? throw ApiError::of('invalid_name', ['field' => 'name']);
         $parsed = WebhookUrl::parse($body['url'] ?? null) ?? throw ApiError::of('invalid_webhook_url', ['field' => 'url']);
@@ -105,7 +105,7 @@ final class WebhookController
         $id = Ids::from($this->context->request->json()['id'] ?? null);
         $services = $this->context->services();
         $row = $services->webhooks->find($this->userId(), $id) ?? throw ApiError::of('webhook_not_found');
-        $cipher = $services->cipher ?? throw ApiError::of('encryption_key_missing');
+        $cipher = $services->usableCipher();
 
         $url = $cipher->decrypt($row['url_ciphertext'], $row['url_nonce']);
         if ($url === null || WebhookUrl::parse($url) === null) {

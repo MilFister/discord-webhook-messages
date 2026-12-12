@@ -12,6 +12,7 @@ use App\Config;
 use App\Database;
 use App\DatabaseException;
 use App\Installation;
+use App\Security\AppKey;
 use App\SchemaMigrator;
 use App\Services;
 use App\SystemClock;
@@ -110,6 +111,13 @@ final class Context
             throw ApiError::of('database_unavailable', [], $retry); // aucun détail : il pourrait citer un identifiant
         }
 
-        return Services::fromPdo($pdo, $this->config, $this->clock);
+        $appKey = new AppKey($this->config->root(), $this->config->appKey());
+        try {
+            $appKey->ensure($pdo);
+        } catch (\PDOException) {
+            error_log('Empreinte de la clé de chiffrement : base injoignable ou en erreur.'); // les comptes restent servis
+        }
+
+        return Services::fromPdo($pdo, $this->config, $this->clock, null, $appKey);
     }
 }

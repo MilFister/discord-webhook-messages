@@ -13,6 +13,8 @@ use App\Repository\Pdo\PdoUserRepository;
 use App\Repository\Pdo\PdoWebhookRepository;
 use App\Repository\UserRepository;
 use App\Repository\WebhookRepository;
+use App\Http\ApiError;
+use App\Security\AppKey;
 use App\Security\IpHasher;
 use App\Security\RateLimiter;
 use App\Security\WebhookCipher;
@@ -37,10 +39,25 @@ final class Services
         public readonly ?WebhookCipher $cipher,
         public readonly PasswordHasher $hasher,
         private readonly \Closure $transaction,
+        ?string $keyStatus = null,
     ) {
+        $this->keyStatus = $keyStatus ?? ($cipher === null ? AppKey::MISSING : AppKey::OK);
     }
 
-    public static function fromPdo(PDO $pdo, Config $config, ?Clock $clock = null, ?PasswordHasher $hasher = null): self
+    /** ok, missing ou mismatch (§ 17.6.4) : seul « ok » autorise chiffrer et déchiffrer les webhooks. */
+    public readonly string $keyStatus;
+
+    /** Le chiffreur, ou l'erreur 503 qui explique pourquoi il est indisponible. */
+    public function usableCipher(): WebhookCipher
+    {
+        if ($this->keyStatus === AppKey::MISMATCH) {
+            throw ApiError::of('encryption_key_mismatch');
+        }
+
+        return $this->cipher ?? throw ApiError::of('encryption_key_missing');
+    }
+
+    public static function fromPdo(PDO $pdo, Config $config, ?Clock $clock = null, ?PasswordHasher $hasher = null, ?AppKey $appKey = null): self
     {
         return new self(
             new PdoUserRepository($pdo),
@@ -64,6 +81,7 @@ final class Services
                     throw $e;
                 }
             },
+            $appKey?->status(),
         );
     }
 

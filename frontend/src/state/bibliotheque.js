@@ -12,7 +12,7 @@ import { computed, reactive, watch } from 'vue'
 import { appelApi } from '../api/client.js'
 import { verifierWebhook } from '../discord/transport.js'
 import { MESSAGE_LIEN_INVALIDE, analyserLien, lienTronque, messageVerification } from '../discord/webhook.js'
-import { effacerBrouillon } from './brouillon.js'
+import { CLE_BROUILLON, effacerBrouillon } from './brouillon.js'
 import { compte, surOubliCompte } from './compte.js'
 import { choisirManuel, destination } from './destination.js'
 import { fichiers } from './fichiers.js'
@@ -24,6 +24,8 @@ export const CLE_OUVERT = 'dwm.ouvert'
 export const NOM_MAX = 80
 export const MESSAGE_SESSION_FINIE_MODIFS =
   'Votre session a pris fin. Vos modifications sont gardées sur cet appareil : reconnectez-vous, puis enregistrez-les comme nouveau message ou dans le message d’origine.'
+export const MESSAGE_COMPTES_INDISPONIBLES_MODIFS =
+  'Les comptes sont momentanément indisponibles. Vos modifications sont gardées sur cet appareil : réessayez plus tard, puis enregistrez-les.'
 
 export const bibliotheque = reactive({
   messages: [], // { id, name, embed_count, size_bytes, created_at, updated_at }
@@ -34,6 +36,7 @@ export const bibliotheque = reactive({
   messagesCharges: false,
   webhooksCharges: false,
   ouvert: null, // { id, nom, empreinte } : le message enregistré ouvert dans l'éditeur
+  noteIndisponible: false, // vrai : la note de modifications gardées vient d'une indisponibilité, pas d'une fin de session
   noteSession: false, // vrai : la session a pris fin avec des modifications gardées dans l'éditeur
   noteWebhook: null, // { niveau: 'ok' | 'in' | 'wa', texte } : suite d'un « Enregistrer ce webhook »
 })
@@ -72,6 +75,13 @@ function lireOuvert() {
     if (d && d.v === 1 && Number.isInteger(d.id) && d.id > 0 && typeof d.nom === 'string') return d
   } catch {}
   return null
+}
+function aBrouillonStocke() {
+  try {
+    return !!stockage()?.getItem(CLE_BROUILLON)
+  } catch {
+    return true // dans le doute, on garde
+  }
 }
 function fermerOuvert() {
   bibliotheque.ouvert = null
@@ -153,6 +163,7 @@ export async function ouvrirMessage(id) {
   appliquer(m.content || {})
   bibliotheque.ouvert = { id: m.id, nom: m.name, empreinte: empreinteDe(message) }
   bibliotheque.noteSession = false
+  bibliotheque.noteIndisponible = false
   ecrireOuvert()
   return { ok: true, nom: m.name }
 }
@@ -198,6 +209,7 @@ export async function enregistrerSous(nom) {
   }
   bibliotheque.ouvert = { id: m.id, nom: m.name, empreinte }
   bibliotheque.noteSession = false
+  bibliotheque.noteIndisponible = false
   ecrireOuvert()
   placerEnTete(m)
   majQuotaMessages(r.donnees.quota)
@@ -334,14 +346,19 @@ function vider() {
 // ouvert, l'éditeur est vidé aussi (son contenu est sauvegardé dans le compte) : rien du compte ne reste sur un appareil partagé.
 // Exception : une session finie (401) avec des modifications non enregistrées ne les efface jamais en silence :
 // l'éditeur et le brouillon sont gardés, seul le lien avec le message enregistré est coupé, et une note l'explique.
-surOubliCompte(({ sessionFinie } = {}) => {
+surOubliCompte(({ sessionFinie, involontaire } = {}) => {
   generation++
   // Au démarrage, « ouvert » n'est pas encore restauré : le marqueur gardé sur l'appareil compte aussi (§17.10.2).
-  const etaitOuvert = !!bibliotheque.ouvert || !!lireOuvert()
-  const aGarder = etaitOuvert && sessionFinie && modifie.value
+  const marqueur = !bibliotheque.ouvert && !!lireOuvert()
+  const etaitOuvert = !!bibliotheque.ouvert || marqueur
+  // Au démarrage, le contenu enregistré n'est pas chargé : « modifie » est incalculable. Dans le doute (option B),
+  // un brouillon présent sur l'appareil est considéré comme modifié et gardé.
+  const peutEtreModifie = marqueur ? aBrouillonStocke() : modifie.value
+  const aGarder = etaitOuvert && !!(involontaire || sessionFinie) && peutEtreModifie
   vider()
   fermerOuvert()
   if (aGarder) {
+    bibliotheque.noteIndisponible = !sessionFinie
     bibliotheque.noteSession = true
   } else if (etaitOuvert) {
     reinitialiser()
@@ -353,6 +370,7 @@ surReinitialisation(() => {
   generation++
   fermerOuvert()
   bibliotheque.noteSession = false
+  bibliotheque.noteIndisponible = false
   bibliotheque.noteWebhook = null
 })
 

@@ -744,6 +744,75 @@ describe('session finie avec un message ouvert', () => {
     expect(bibliotheque.noteSession).toBe(true)
   })
 
+  describe('démarrage (chargerSession) avec un message ouvert et un brouillon modifié', () => {
+    const cas = {
+      'comptes indisponibles': () => ok({ accounts_available: false, reason: 'database_unavailable' }),
+      'échec réseau': () => () => Promise.reject(new TypeError('réseau')),
+      'échec serveur': () => ko(500, 'server_error', 'Erreur.'),
+      anonyme: () => ok({ accounts_available: true, authenticated: false }),
+    }
+    for (const [nom, rep] of Object.entries(cas)) {
+      it(`« moi » : ${nom} → brouillon gardé, message détaché, note affichée`, async () => {
+        localStorage.setItem('dwm.ouvert', JSON.stringify({ v: 1, id: 3, nom: 'Règlement' }))
+        localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'texte modifié' }))
+        message.content = 'texte modifié'
+        compte.statut = 'inconnu'
+        installerApi({ moi: rep() })
+        const { chargerSession } = await import('../../src/state/compte.js')
+        await chargerSession()
+        expect(message.content).toBe('texte modifié')
+        expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
+        expect(bibliotheque.ouvert).toBeNull()
+        expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+        expect(bibliotheque.noteSession).toBe(true)
+        expect(bibliotheque.noteIndisponible).toBe(nom !== 'anonyme')
+        const w = mount(EnregistrerMessage)
+        expect(w.find('[role="alert"]').text()).toContain('Vos modifications sont gardées sur cet appareil')
+        w.unmount()
+      })
+    }
+  })
+
+  it('« moi » indisponible pendant la session, message modifié : éditeur et brouillon gardés, note d’indisponibilité', async () => {
+    await ouvrirConnecte()
+    message.content = 'modifié'
+    localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'modifié' }))
+    installerApi({ moi: ok({ accounts_available: false, reason: 'database_unavailable' }) })
+    const { chargerSession } = await import('../../src/state/compte.js')
+    await chargerSession()
+    expect(message.content).toBe('modifié')
+    expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(bibliotheque.noteIndisponible).toBe(true)
+    const w = mount(EnregistrerMessage)
+    expect(w.find('[role="alert"]').text()).toContain('momentanément indisponibles')
+    w.unmount()
+  })
+
+  it('403 csrf_failed puis « moi » indisponible : rien n’est vidé', async () => {
+    await ouvrirConnecte()
+    message.content = 'modifié'
+    localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'modifié' }))
+    installerApi({
+      'message-modification': ko(403, 'csrf_failed', 'Expiré.'),
+      moi: ok({ accounts_available: false, reason: 'database_unavailable' }),
+    })
+    const r = await enregistrer()
+    expect(r.ok).toBe(false)
+    expect(message.content).toBe('modifié')
+    expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
+    expect(bibliotheque.noteSession).toBe(true)
+  })
+
+  it('« moi » indisponible sans modification, message ouvert : l’éditeur est vidé comme avant', async () => {
+    await ouvrirConnecte()
+    installerApi({ moi: ok({ accounts_available: false, reason: 'database_unavailable' }) })
+    const { chargerSession } = await import('../../src/state/compte.js')
+    await chargerSession()
+    expect(message.content).toBe('')
+    expect(bibliotheque.noteSession).toBe(false)
+  })
+
   it('déconnexion volontaire : l’éditeur est vidé même modifié', async () => {
     await ouvrirConnecte()
     message.content = 'modifié'
@@ -915,6 +984,22 @@ describe('changement de compte dans un autre onglet (403 puis « moi »)', () =>
       expect(bibliotheque.messages).toHaveLength(1) // même compte : rien n'est vidé
     })
 
+    it('« moi » indisponible : rien n’est vidé, le statut reste connecté, la note n’apparaît pas', async () => {
+      await ouvrirConnecte()
+      message.content = 'modifié sur cet appareil'
+      localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'modifié sur cet appareil' }))
+      installerApi({ moi: ok({ accounts_available: false, reason: 'database_unavailable' }) })
+      await retourSurOnglet()
+      expect(appelsVers('moi')).toHaveLength(1)
+      expect(compte.statut).toBe('connecte')
+      expect(message.content).toBe('modifié sur cet appareil')
+      expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
+      expect(bibliotheque.ouvert).not.toBeNull()
+      expect(localStorage.getItem('dwm.ouvert')).not.toBeNull()
+      expect(bibliotheque.noteSession).toBe(false)
+      expect(bibliotheque.messages).toHaveLength(1)
+    })
+
     it('session finie : passage en anonyme avec l’avis', async () => {
       await ouvrirConnecte()
       installerApi({ moi: ok({ accounts_available: true, authenticated: false }) })
@@ -1067,15 +1152,23 @@ describe('courses et états restants (enregistrement, déconnexion, session expi
     w.unmount()
   })
 
-  it('démarrage avec session expirée : le message ouvert mémorisé et le brouillon sont effacés de l’appareil', () => {
+  it('démarrage avec session expirée : le brouillon est gardé (dans le doute), le message est détaché, la note est affichée', () => {
     localStorage.setItem('dwm.ouvert', JSON.stringify({ v: 1, id: 3, nom: 'Règlement' }))
     localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'contenu du compte' }))
     message.content = 'contenu du compte'
     expect(bibliotheque.ouvert).toBeNull() // pas encore restauré au démarrage
-    oublierCompte() // « moi » répond anonyme
+    oublierCompte({ sessionFinie: true }) // « moi » répond anonyme
     expect(localStorage.getItem('dwm.ouvert')).toBeNull()
-    expect(localStorage.getItem('dwm.brouillon')).toBeNull()
-    expect(message.content).toBe('')
+    expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
+    expect(message.content).toBe('contenu du compte')
+    expect(bibliotheque.noteSession).toBe(true)
+  })
+
+  it('démarrage sans brouillon : rien à garder, le marqueur est effacé sans note', () => {
+    localStorage.setItem('dwm.ouvert', JSON.stringify({ v: 1, id: 3, nom: 'Règlement' }))
+    oublierCompte({ sessionFinie: true })
+    expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+    expect(bibliotheque.noteSession).toBe(false)
   })
 
   it('déconnexion non confirmée : l’appareil oublie le compte et l’avis français est affiché', async () => {

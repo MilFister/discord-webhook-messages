@@ -35,17 +35,19 @@ export function surOubliCompte(fn) {
 
 /**
  * Vide tout ce qui est lié au compte. Garde le thème de l'appareil.
- * `sessionFinie` : vrai quand la session a pris fin sans que l'utilisateur l'ait voulu (401, ou « moi » anonyme
- * alors que l'on était connecté) ; faux pour la déconnexion et la suppression du compte, qui sont volontaires.
+ * Par défaut l'oubli est VOLONTAIRE (déconnexion, suppression du compte) : l'éditeur d'un message ouvert est vidé.
+ * `involontaire` : vrai pour tout autre oubli (comptes indisponibles, erreur réseau, démarrage) ; `sessionFinie` :
+ * vrai quand la session a pris fin (401, « moi » anonyme, autre compte) et implique `involontaire`. Dans ces cas,
+ * des modifications possibles ne sont jamais effacées en silence (architecture §17.10.2).
  */
-export function oublierCompte({ sessionFinie = false } = {}) {
+export function oublierCompte({ sessionFinie = false, involontaire = false } = {}) {
   utiliserJeton(null)
   compte.utilisateur = null
   compte.quotas = null
   compte.maxOctets = 0
   compte.webhooksDisponibles = false
   compte.themeNonEnregistre = false
-  for (const fn of ecouteursOubli) fn({ sessionFinie })
+  for (const fn of ecouteursOubli) fn({ sessionFinie, involontaire: involontaire || sessionFinie })
 }
 
 function themeAppareil() {
@@ -62,7 +64,7 @@ export function appliquerThemeDuCompte(theme) {
 /** Renvoie 'meme' | 'autre' (un autre compte que celui connu) | 'anonyme' : le client API s'en sert pour ne pas rejouer. */
 function adopter(d) {
   if (!d || d.accounts_available === false) {
-    oublierCompte()
+    oublierCompte({ involontaire: true })
     compte.statut = 'indisponible'
     compte.raison = (d && d.reason) || 'database_unavailable'
     return
@@ -70,7 +72,8 @@ function adopter(d) {
   compte.raison = ''
   if (!d.authenticated || !d.user) {
     const etaitConnecte = compte.statut === 'connecte'
-    oublierCompte({ sessionFinie: etaitConnecte })
+    // Au démarrage (statut 'inconnu'), une session expirée ou un mot de passe changé ailleurs compte aussi comme session finie.
+    oublierCompte({ sessionFinie: etaitConnecte || compte.statut === 'inconnu' })
     compte.statut = 'anonyme'
     if (etaitConnecte) compte.avis = MESSAGE_SESSION_FINIE
     return 'anonyme'
@@ -109,8 +112,9 @@ export async function relireMoiAuRetour() {
   relectureEnCours = true
   try {
     const r = await appelApi('moi')
-    // Échec réseau ou serveur : on ne touche à rien, la prochaine action dira ce qu'il en est.
-    if (r.ok && compte.statut === 'connecte') adopter(r.donnees)
+    // Échec réseau ou serveur, ou comptes momentanément indisponibles : on ne touche à rien (ni interface, ni
+    // éditeur), la prochaine action ou la prochaine relecture tranchera. Seuls « autre compte » et « anonyme » oublient.
+    if (r.ok && compte.statut === 'connecte' && !(r.donnees && r.donnees.accounts_available === false)) adopter(r.donnees)
   } finally {
     relectureEnCours = false
   }
@@ -125,7 +129,7 @@ if (typeof document !== 'undefined') {
 surNonAuthentifie(() => {
   const etaitConnecte = compte.statut === 'connecte'
   if (etaitConnecte) compte.avis = MESSAGE_SESSION_FINIE
-  oublierCompte({ sessionFinie: etaitConnecte })
+  oublierCompte({ sessionFinie: true })
   compte.statut = 'anonyme'
 })
 surRechargementMoi((d) => adopter(d))
@@ -135,7 +139,7 @@ export async function chargerSession() {
   const r = await appelApi('moi')
   if (r.ok) adopter(r.donnees)
   else {
-    oublierCompte()
+    oublierCompte({ involontaire: true })
     compte.statut = r.code === 'network' ? 'indisponible' : 'anonyme'
     compte.raison = r.code === 'network' ? 'network' : ''
   }

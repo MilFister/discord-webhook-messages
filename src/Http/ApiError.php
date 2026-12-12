@@ -31,6 +31,17 @@ final class ApiError extends \RuntimeException
         'wrong_password' => [401, 'wrong_password', 'Le mot de passe actuel est incorrect.'],
         'too_many_attempts' => [429, 'too_many_attempts', 'Connexion bloquée pendant 15 minutes. Après 5 mots de passe incorrects, la connexion est bloquée pour protéger votre compte.'],
         'confirmation_required' => [422, 'confirmation_required', 'Cochez la case pour confirmer.'],
+        'invalid_id' => [422, 'invalid_id', 'Identifiant invalide.'],
+        'invalid_name' => [422, 'invalid_name', 'Donnez un nom de 1 à 80 caractères.'],
+        'invalid_webhook_url' => [422, 'invalid_webhook_url', 'Ce lien n\'est pas celui d\'un webhook. Un lien de webhook contient « /api/webhooks/ ». Dans Discord : Paramètres du salon › Intégrations › Webhooks › Copier l\'URL du webhook.'],
+        'webhook_exists' => [409, 'webhook_exists', 'Ce webhook est déjà enregistré.'],
+        'quota_exceeded' => [409, 'quota_exceeded', 'Vous avez atteint la limite d\'éléments enregistrés. Supprimez-en un pour en ajouter un autre.'],
+        'invalid_message_content' => [422, 'invalid_message_content', 'Le contenu du message n\'est pas valide. Rechargez la page, puis réessayez.'],
+        'message_too_large' => [413, 'message_too_large', 'Ce message dépasse 64 Ko : un message enregistré pèse 64 Ko au maximum. Retirez du texte ou un embed.'],
+        'webhook_not_found' => [404, 'not_found', 'Ce webhook n\'existe pas ou plus.'],
+        'message_not_found' => [404, 'not_found', 'Ce message n\'existe pas ou plus.'],
+        'encryption_key_missing' => [503, 'encryption_key_missing', 'Les webhooks enregistrés sont indisponibles : la clé de chiffrement du site est absente. Le propriétaire du site doit restaurer le fichier config/config.local.php depuis sa sauvegarde. Vous pouvez toujours coller un lien à la main.'],
+        'webhook_unreadable' => [500, 'webhook_unreadable', 'Ce webhook enregistré ne peut pas être lu. Supprimez-le, puis ajoutez-le à nouveau.'],
     ];
 
     /**

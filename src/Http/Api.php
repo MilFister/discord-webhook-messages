@@ -26,6 +26,18 @@ final class Api
             'compte-theme' => ['POST' => [AccountController::class, 'theme', Guard::USER]],
             'compte-export' => ['POST' => [ExportController::class, 'export', Guard::USER]],
             'compte-suppression' => ['POST' => [AccountController::class, 'delete', Guard::USER]],
+            'webhooks' => ['GET' => [WebhookController::class, 'list', Guard::USER]],
+            'webhook-ajout' => ['POST' => [WebhookController::class, 'add', Guard::USER]],
+            'webhook-renommage' => ['POST' => [WebhookController::class, 'rename', Guard::USER]],
+            'webhook-suppression' => ['POST' => [WebhookController::class, 'delete', Guard::USER]],
+            'webhook-lien' => ['POST' => [WebhookController::class, 'reveal', Guard::USER]],
+            'messages' => ['GET' => [MessageController::class, 'list', Guard::USER]],
+            'message' => ['GET' => [MessageController::class, 'show', Guard::USER]],
+            'message-creation' => ['POST' => [MessageController::class, 'create', Guard::USER]],
+            'message-modification' => ['POST' => [MessageController::class, 'update', Guard::USER]],
+            'message-duplication' => ['POST' => [MessageController::class, 'duplicate', Guard::USER]],
+            'message-renommage' => ['POST' => [MessageController::class, 'rename', Guard::USER]],
+            'message-suppression' => ['POST' => [MessageController::class, 'delete', Guard::USER]],
         ];
     }
 

@@ -73,14 +73,16 @@ function effacer() {
         <span aria-hidden="true">✔</span>
         <span>Tout est dans les limites de Discord. Le format du lien est valide.</span>
       </p>
-      <p v-if="message.proteger" class="note in">
-        <span aria-hidden="true">ℹ</span>
-        <span>Protection des notifications activée : @everyone, @here et les mentions ne préviendront personne.</span>
-      </p>
-      <p v-else class="note wa">
-        <span aria-hidden="true">⚠</span>
-        <span>Protection des notifications désactivée : les mentions préviendront les personnes concernées{{ avertirTous ? ', et @everyone ou @here préviendra tout le salon' : '' }}.</span>
-      </p>
+    <div id="envoi-note-protection" aria-live="polite" aria-atomic="true">
+        <p v-if="message.proteger" class="note in">
+          <span aria-hidden="true">ℹ</span>
+          <span>Protection des notifications activée : @everyone, @here et les mentions ne préviendront personne.</span>
+        </p>
+        <p v-else class="note wa">
+          <span aria-hidden="true">⚠</span>
+          <span>Protection des notifications désactivée : les mentions préviendront les personnes concernées{{ avertirTous ? ', et @everyone ou @here préviendra tout le salon' : '' }}.</span>
+        </p>
+    </div>
       <a class="btn full" href="#/editeur">‹ Modifier le message</a>
     </section>
 

@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import { LIMITES, compter } from '../discord/limits.js'
 import { validerFil, validerTitreForum } from '../discord/options.js'
 import { message } from '../state/message.js'
+import { contientMentionGenerale } from '../discord/assistants.js'
 
 const props = defineProps({ variante: { type: String, default: 'editeur' } })
 const envoi = computed(() => props.variante === 'envoi')
@@ -16,6 +17,7 @@ const verifTitre = computed(() => validerTitreForum(message.forumTitre))
 const nbTitre = computed(() => compter(message.forumTitre.trim()))
 const titreTrop = computed(() => nbTitre.value > LIMITES.filTitre)
 const exclusion = ref('')
+const avertirTous = computed(() => !message.proteger && contientMentionGenerale(message.content))
 
 function changerFil(e) {
   message.fil = e.target.checked
@@ -43,6 +45,12 @@ function changerForum(e) {
       <span>Protéger les notifications<small :id="p('aide-proteger')">@everyone, @here et les mentions ne préviendront personne.</small></span>
       <input v-model="message.proteger" type="checkbox" :aria-describedby="p('aide-proteger')" />
     </label>
+    <div v-if="envoi" :id="p('alerte-tous')" aria-live="polite" aria-atomic="true">
+      <p v-if="avertirTous" class="note wa">
+        <span aria-hidden="true">⚠</span>
+        <span><b>Attention.</b> Le texte contient @everyone ou @here, et la protection est désactivée : tout le salon sera prévenu à l’envoi.</span>
+      </p>
+    </div>
 
     <label class="sw">
       <span>Envoi silencieux<small :id="p('aide-silencieux')">Pas de notification pour ce message.</small></span>

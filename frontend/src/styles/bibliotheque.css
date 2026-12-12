@@ -45,6 +45,7 @@ h2.ttl small { font-family: var(--font-texte); font-size: 13px; font-weight: 600
 
 /* Bloc d'enregistrement dans l'éditeur. */
 .enreg { margin: 10px 0 0; }
+.enreg-zone > .note { margin: 10px 0 0; }
 .enreg .note { margin: 8px 0 0; }
 .enreg .pnl { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--bg); }
 .enreg-anonyme { margin: 8px 0 0; }

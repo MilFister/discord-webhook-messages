@@ -690,6 +690,72 @@ describe('déconnexion et suppression du compte', () => {
   })
 })
 
+describe('session finie avec un message ouvert', () => {
+  async function ouvrirConnecte() {
+    connecter()
+    installerApi({
+      'webhook-lien': ok({ url: LIEN }),
+      message: ok({ message: MSG(3, 'Règlement', { content: { v: 3, content: 'texte du compte' } }) }),
+      webhooks: ko(401, 'not_authenticated', 'Votre session a pris fin. Reconnectez-vous.'),
+    })
+    bibliotheque.webhooks = [WH(1, 'Annonces', 'a1b2')]
+    await choisirEnregistre(bibliotheque.webhooks[0])
+    await ouvrirMessage(3)
+  }
+
+  it('401 avec des modifications : l’éditeur et le brouillon sont gardés, le message est détaché', async () => {
+    await ouvrirConnecte()
+    message.content = 'texte modifié sur cet appareil'
+    expect(modifie.value).toBe(true)
+    localStorage.setItem('dwm.brouillon', 'brouillon-test')
+    await chargerWebhooks()
+    expect(compte.statut).toBe('anonyme')
+    expect(message.content).toBe('texte modifié sur cet appareil')
+    expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+    expect(bibliotheque.noteSession).toBe(true)
+    expect(bibliotheque.messages).toEqual([])
+    expect(bibliotheque.webhooks).toEqual([])
+    expect(destination.mode).toBe('manuel')
+    expect(lienEnvoi.value).toBe('')
+    const w = mount(EnregistrerMessage)
+    expect(w.find('[role="alert"]').text()).toContain('Vos modifications sont gardées sur cet appareil')
+    w.unmount()
+  })
+
+  it('401 sans modification : l’éditeur est vidé comme avant', async () => {
+    await ouvrirConnecte()
+    await chargerWebhooks()
+    expect(compte.statut).toBe('anonyme')
+    expect(message.content).toBe('')
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(bibliotheque.noteSession).toBe(false)
+    expect(lienEnvoi.value).toBe('')
+  })
+
+  it('« moi » anonyme alors que l’on était connecté : modifications gardées', async () => {
+    await ouvrirConnecte()
+    message.content = 'modifié'
+    installerApi({ moi: ok({ authenticated: false }) })
+    const { chargerSession } = await import('../../src/state/compte.js')
+    await chargerSession()
+    expect(message.content).toBe('modifié')
+    expect(bibliotheque.noteSession).toBe(true)
+  })
+
+  it('déconnexion volontaire : l’éditeur est vidé même modifié', async () => {
+    await ouvrirConnecte()
+    message.content = 'modifié'
+    installerApi({ 'compte-deconnexion': ok({ authenticated: false }) })
+    await deconnecter()
+    expect(message.content).toBe('')
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(bibliotheque.noteSession).toBe(false)
+    expect(localStorage.getItem('dwm.brouillon')).toBeNull()
+  })
+})
+
 describe('textes', () => {
   it('tailles, dates et nom proposé', () => {
     expect(formaterKo(1843)).toBe('1,8 Ko')

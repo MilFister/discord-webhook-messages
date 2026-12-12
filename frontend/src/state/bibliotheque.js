@@ -22,6 +22,8 @@ import { webhook } from './webhook.js'
 
 export const CLE_OUVERT = 'dwm.ouvert'
 export const NOM_MAX = 80
+export const MESSAGE_SESSION_FINIE_MODIFS =
+  'Votre session a pris fin. Vos modifications sont gardées sur cet appareil : reconnectez-vous, puis enregistrez-les comme nouveau message ou dans le message d’origine.'
 
 export const bibliotheque = reactive({
   messages: [], // { id, name, embed_count, size_bytes, created_at, updated_at }
@@ -32,6 +34,7 @@ export const bibliotheque = reactive({
   messagesCharges: false,
   webhooksCharges: false,
   ouvert: null, // { id, nom, empreinte } : le message enregistré ouvert dans l'éditeur
+  noteSession: false, // vrai : la session a pris fin avec des modifications gardées dans l'éditeur
   noteWebhook: null, // { niveau: 'ok' | 'in' | 'wa', texte } : suite d'un « Enregistrer ce webhook »
 })
 
@@ -143,6 +146,7 @@ export async function ouvrirMessage(id) {
   reinitialiser(message, { conserver: true })
   appliquer(m.content || {})
   bibliotheque.ouvert = { id: m.id, nom: m.name, empreinte: empreinteDe(message) }
+  bibliotheque.noteSession = false
   ecrireOuvert()
   return { ok: true, nom: m.name }
 }
@@ -178,6 +182,7 @@ export async function enregistrerSous(nom) {
   if (!r.ok) return echec(r)
   const m = r.donnees.message
   bibliotheque.ouvert = { id: m.id, nom: m.name, empreinte }
+  bibliotheque.noteSession = false
   ecrireOuvert()
   placerEnTete(m)
   majQuotaMessages(r.donnees.quota)
@@ -312,11 +317,16 @@ function vider() {
 
 // Déconnexion, suppression du compte, session finie : la bibliothèque est vidée. Si un message enregistré était
 // ouvert, l'éditeur est vidé aussi (son contenu est sauvegardé dans le compte) : rien du compte ne reste sur un appareil partagé.
-surOubliCompte(() => {
+// Exception : une session finie (401) avec des modifications non enregistrées ne les efface jamais en silence :
+// l'éditeur et le brouillon sont gardés, seul le lien avec le message enregistré est coupé, et une note l'explique.
+surOubliCompte(({ sessionFinie } = {}) => {
   const etaitOuvert = !!bibliotheque.ouvert
+  const aGarder = etaitOuvert && sessionFinie && modifie.value
   vider()
   fermerOuvert()
-  if (etaitOuvert) {
+  if (aGarder) {
+    bibliotheque.noteSession = true
+  } else if (etaitOuvert) {
     reinitialiser()
     effacerBrouillon()
   }
@@ -324,6 +334,7 @@ surOubliCompte(() => {
 // « Nouveau message » : le message n'est plus lié à un message enregistré.
 surReinitialisation(() => {
   fermerOuvert()
+  bibliotheque.noteSession = false
   bibliotheque.noteWebhook = null
 })
 

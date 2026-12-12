@@ -30,15 +30,19 @@ export function surOubliCompte(fn) {
   ecouteursOubli.push(fn)
 }
 
-/** Vide tout ce qui est lié au compte (déconnexion, suppression, 401). Garde le thème de l'appareil. */
-export function oublierCompte() {
+/**
+ * Vide tout ce qui est lié au compte. Garde le thème de l'appareil.
+ * `sessionFinie` : vrai quand la session a pris fin sans que l'utilisateur l'ait voulu (401, ou « moi » anonyme
+ * alors que l'on était connecté) ; faux pour la déconnexion et la suppression du compte, qui sont volontaires.
+ */
+export function oublierCompte({ sessionFinie = false } = {}) {
   utiliserJeton(null)
   compte.utilisateur = null
   compte.quotas = null
   compte.maxOctets = 0
   compte.webhooksDisponibles = false
   compte.themeNonEnregistre = false
-  for (const fn of ecouteursOubli) fn()
+  for (const fn of ecouteursOubli) fn({ sessionFinie })
 }
 
 function themeAppareil() {
@@ -61,7 +65,7 @@ function adopter(d) {
   }
   compte.raison = ''
   if (!d.authenticated || !d.user) {
-    oublierCompte()
+    oublierCompte({ sessionFinie: compte.statut === 'connecte' })
     compte.statut = 'anonyme'
     return
   }
@@ -77,8 +81,9 @@ function adopter(d) {
 }
 
 surNonAuthentifie(() => {
-  if (compte.statut === 'connecte') compte.avis = MESSAGE_SESSION_FINIE
-  oublierCompte()
+  const etaitConnecte = compte.statut === 'connecte'
+  if (etaitConnecte) compte.avis = MESSAGE_SESSION_FINIE
+  oublierCompte({ sessionFinie: etaitConnecte })
   compte.statut = 'anonyme'
 })
 surRechargementMoi((d) => adopter(d))

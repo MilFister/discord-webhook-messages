@@ -4,7 +4,7 @@
 // - avec un message ouvert : bandeau « Message enregistré « … » », « Enregistrer » et « Enregistrer comme nouveau » ;
 // - anonyme : lien discret vers la connexion (le brouillon reste sur l'appareil).
 import { computed, nextTick, ref } from 'vue'
-import { bibliotheque, enregistrer, enregistrerSous, modifie } from '../state/bibliotheque.js'
+import { MESSAGE_SESSION_FINIE_MODIFS, bibliotheque, enregistrer, enregistrerSous, modifie } from '../state/bibliotheque.js'
 import { compte } from '../state/compte.js'
 import { MESSAGE_FICHIERS_NON_ENREGISTRES, nomPropose } from '../state/formatBibliotheque.js'
 import { fichiers } from '../state/fichiers.js'
@@ -63,6 +63,10 @@ async function sauver() {
 </script>
 
 <template>
+  <div v-if="connecte || anonyme || bibliotheque.noteSession" class="enreg-zone">
+  <p v-if="bibliotheque.noteSession" class="note wa" role="alert">
+    <span aria-hidden="true">⚠</span><span>{{ MESSAGE_SESSION_FINIE_MODIFS }}</span>
+  </p>
   <div v-if="connecte" class="enreg">
     <div v-if="ouvert" class="note in ouvert" role="status">
       <span aria-hidden="true">📚</span>
@@ -98,4 +102,5 @@ async function sauver() {
   <p v-else-if="anonyme" class="hint enreg-anonyme">
     <a class="link" href="#/connexion">Se connecter pour enregistrer ce message</a>
   </p>
+  </div>
 </template>

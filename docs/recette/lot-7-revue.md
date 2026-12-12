@@ -1,6 +1,6 @@
 # Revue du lot 7 : « Lot 6 — Messages suivis, modification seule (v0.6) »
 
-Branche `lot-7-lot-6-messages-suivis-modification-seule` : 39 commits, 91 fichiers. Je n'ai modifié aucun fichier. Le build de contrôle a été écrit dans `/tmp`.
+Branche `lot-7-lot-6-messages-suivis-modification-seule` : 47 commits, 95 fichiers. Je n'ai modifié aucun fichier. Le build de contrôle et l'extraction des archives ont été faits dans `/tmp`.
 
 ## Ce que j'ai relancé
 
@@ -9,79 +9,98 @@ Branche `lot-7-lot-6-messages-suivis-modification-seule` : 39 commits, 91 fichie
 | `php tests/run.php` | **143 réussis, 0 échec, 56 ignorés** (scénarios MariaDB : ils sont écrits, mais l'atelier n'a pas de base) |
 | `composer lint` | aucune erreur |
 | `npm test` | **840 réussis, 0 échec** (40 fichiers) |
-| `vite build` vers un dossier temporaire | sortie **identique** à `public/`, et `base: './'` est conservé |
-| `bash scripts/controle-livraison.sh docs/avancement/lot-6.md` | **ÉCHEC** (voir le point 1) |
+| `vite build` vers un dossier temporaire | sortie **identique** à `public/` ; chemins relatifs conservés |
+| `bash scripts/controle-livraison.sh docs/avancement/lot-6.md` | **CONTRÔLE FINAL RÉUSSI** |
+| `sha256sum` des deux ZIP | identiques aux `.sha256` et à `docs/avancement/lot-6.md` |
+| Archives (16:28:07) et dernier commit de code `9fd33d9` (16:27:34) | les archives sont **postérieures** au dernier commit de code, et tous les fichiers de `public/assets/` du HEAD y sont |
+
+Le point bloquant des revues précédentes (archives périmées) est réglé. `scripts/livrer.sh` fixe maintenant l'ordre : compilation, tests, archives, chiffres, contrôle. Le hook `pre-commit` refuse un `public/` périmé.
 
 ## Conformité aux critères
 
-- **Architecture §18** : conforme.
-  - DDL complet de la table, avec `CASCADE` sur le compte et `SET NULL` sur le webhook.
-  - Webhook collé enregistré d'office.
-  - Routes documentées avec leur garde, leurs réponses et leurs codes d'erreur.
-  - Quota de 100 et clé d'export `tracked_messages`.
-  - Corps exact du PATCH ; POST et DELETE interdits.
-  - Formats de lien, identifiants de 17 à 20 chiffres, textes d'erreur en français.
-  - Le `LEFT JOIN` de `suivi-lien` est documenté.
-- **Serveur** : conforme.
-  - `schema.sql` en version 3, rejouable.
-  - Six routes en `Guard::USER` ; les écritures passent en POST avec CSRF.
-  - `DiscordId` est strict : chaîne uniquement, pas de trim.
-  - Quota du 101e testé, isolation en 404 testée (lecture, renommage, retrait, vérification, lien).
-  - Export à jour.
-  - Le lien du webhook est chiffré et jamais journalisé ; seul l'identifiant du suivi apparaît dans `error_log`.
-- **Logique navigateur** : conforme.
-  - `suivi.js` n'écrit que GET et PATCH.
-  - Le corps du PATCH est en liste blanche jusque dans les embeds.
-  - Le retour arrière est testé ; les embeds qui ne sont pas `rich` sont écartés.
-  - Erreurs 10008, 10015, fil, autre auteur et 429 en français et expurgées du jeton.
-  - État séparé du brouillon ; le lien n'est gardé que dans une variable de module non réactive.
-- **Aide illustrée** : conforme. Quatre SVG originaux avec texte alternatif, couleurs de la charte ou `currentColor`, charte en 1.8, titres en `h3`.
-- **Écrans** : conformes.
-  - Compteur n / 100.
-  - Vérification et aperçu avant l'enregistrement.
-  - Relecture juste avant le PATCH, avec détection d'un message « modifié ailleurs ».
-  - Confirmation qui nomme le suivi.
-  - Aucun bouton de renvoi ni de suppression (testé).
-  - « Retirer de la liste » sans appel à Discord (testé).
-  - Garde du bouton Retour : `pushState` puis `history.back()`, avec le drapeau remis à zéro. Le scénario « adresse tapée, Annuler, ‹ Retour » est désormais testé.
-- **Sécurité** : conforme.
-  - Routes présentes dans les deux scripts.
-  - CSP inchangée : `connect-src 'self' https://discord.com`.
-  - Aucun `v-html`.
-  - `docs/securite.md` §11 dit ce qui reste à vérifier sur l'aperçu.
-- **Livraison** : `VERSION` vaut 0.6.0, `INSTALLATION.md` explique la mise à jour depuis la v0.5, et le guide de test est complet. **Mais les archives ne correspondent pas au HEAD** (voir le point 1).
+### Architecture §18 : conforme
+- La section 18 est présente et la table des matières y renvoie.
+- DDL de `tracked_messages` : `schema_version` 3, `CASCADE` sur le compte, `SET NULL` sur le webhook, aucun contenu de message stocké. Le webhook collé à la main est enregistré d'office.
+- Routes documentées avec garde, corps, réponses et codes d'erreur ; quota de 100 ; clé d'export `tracked_messages`.
+- PATCH limité à `content`, `embeds`, `allowed_mentions` ; toute fonction POST ou DELETE est interdite.
+- Formats de lien, identifiants de 17 à 20 chiffres, textes d'erreur en français.
+- Le `LEFT JOIN` de `suivi-lien` est documenté.
 
-## Points relevés
+### Serveur : conforme
+- `schema.sql` est rejouable ; la migration v2 → v3 passe par le rejeu.
+- Les six routes sont en `Guard::USER` ; les écritures passent en POST avec contrôle CSRF.
+- `DiscordId` est strict : chaîne uniquement, 17 à 20 chiffres, sans trim ; erreur 422 en français.
+- Quota : le 101e suivi est refusé.
+- Isolation en 404 testée pour la lecture, le renommage, le retrait, la vérification et le lien.
+- Le webhook collé et le suivi sont créés dans la même transaction, avec un verrou sur le compte.
+- Le lien n'est jamais journalisé : seul l'identifiant du suivi apparaît dans `error_log`.
 
-### 1. Bloquant : archives v0.6.0 de nouveau périmées, et nombre de tests faux
+### Logique navigateur : conforme
+- `suivi.js` n'écrit que GET et PATCH.
+- Corps du PATCH en liste blanche, y compris à l'intérieur des embeds.
+- Aller-retour testé ; les embeds qui ne sont pas `rich` sont écartés.
+- Les images issues d'une pièce jointe sont renvoyées en `attachment://`.
+- Erreurs 10008, 10015, fil, autre auteur et 429 en français, sans le jeton.
+- État séparé du brouillon ; le lien n'est gardé que dans une variable de module non réactive.
 
-- Les archives `dist/discord-webhook-messages-v0.6.0*.zip` datent de 15:57. Le commit `855907c` (16:01) a recompilé `public/` après cette heure : `aria-describedby` est corrigé dans `DeclarationSuivi.vue`, qui est compilé dans `EcranBibliotheque`.
-- Aucun des fichiers de `public/assets/` du HEAD n'est dans les archives. Par exemple :
-  - l'archive contient `index-BFMeR1Dl.js` et `EcranBibliotheque-BehtKdFr.js` (50 210 octets) ;
-  - le HEAD contient `index-CFbgLlil.js` et `EcranBibliotheque-B1NtqLid.js` (50 224 octets).
-- MilFister installerait donc une v0.6.0 sans le dernier correctif d'accessibilité.
-- `docs/avancement/lot-6.md` (ligne 30) et `docs/securite.md` (ligne 350) annoncent **838** tests d'interface. Le résultat réel est **840**.
-- `scripts/controle-livraison.sh`, l'outil du projet prévu pour cela, échoue sur les fichiers compilés absents ou périmés et sur le nombre de tests.
-- C'est la troisième fois que les archives sont reconstruites avant le dernier commit de code. Il faut reconstruire **en dernier**, puis lancer le contrôle et ne rien commiter qui touche `frontend/` ou `public/` ensuite.
-- Le reste du contenu de l'archive de mise à jour est correct : pas de `install.php`, ni de `config.local.php`, ni de `storage/`, `docs/`, `tests/`, `frontend/` ou `scripts/`, et `schema.sql` est en version 3.
+### Aide illustrée : conforme
+- Quatre SVG originaux (`role="img"`, texte alternatif en français, légende).
+- Couleurs : variables de la charte et `currentColor` ; contrastes calculés dans la charte.
+- `summary` de 48 px ; aucune ressource externe.
+- Charte passée en version 1.8 ; titres en `h3`.
 
-### 2. Mineur : niveau de titre et `aria-labelledby` dans « C'est bien celui-ci ? »
+### Écrans : conformes
+- Compteur n / 100 ; actions Modifier, Renommer, Retirer de la liste.
+- Vérification et aperçu avant l'enregistrement.
+- Relecture juste avant le PATCH, avec détection d'un message « modifié ailleurs ».
+- Confirmation qui nomme le suivi, avec le focus sur « Annuler ».
+- Nom et avatar en lecture seule.
+- Aucun bouton de renvoi ni de suppression (testé) ; « Retirer de la liste » sans appel à Discord (testé).
+- Garde du bouton Retour : `pushState`, puis `history.back()`, et le drapeau est remis à zéro.
+- Le focus revient à la fermeture des boîtes.
+- « C'est bien celui-ci ? » est désormais un `h3` dans une `section` nommée.
 
-- Dans `DeclarationSuivi.vue`, l'aperçu du message trouvé est titré par un `<h2 id="decl-trouve">`. Il est imbriqué dans la section dont le titre est déjà le `h2` « Suivre un nouveau message ».
-- C'est la même incohérence que celle corrigée pour l'aide illustrée, qui est passée en `h3`.
-- Le `div class="sec"` qui l'entoure porte aussi `aria-labelledby` sans rôle. Sur un `div` générique, cet attribut n'est pas pris en compte par les lecteurs d'écran.
+### Sécurité : conforme
+- Les routes figurent dans les deux scripts, et `SecuriteComptesTest` vérifie le 401 et le refus sans jeton CSRF.
+- CSP inchangée : `connect-src 'self' https://discord.com`.
+- Aucun `v-html`.
+- `docs/securite.md` §11 dit ce qui reste à vérifier sur l'aperçu.
+
+### Livraison : conforme
+- `VERSION` vaut 0.6.0.
+- L'archive de mise à jour ne contient ni `install.php`, ni `config.local.php`, ni `storage/`, `docs/`, `tests/`, `frontend/` ou `scripts/`, et son `schema.sql` est en version 3 (vérifié en l'extrayant).
+- `INSTALLATION.md` explique la mise à jour depuis la v0.5. Le retour en arrière annoncé est exact : le migrateur v0.5 rejoue son schéma v2 sans erreur.
+- Le guide de test est complet, et le point d'avancement donne les chiffres réels.
+
+## Points relevés (tous mineurs)
+
+### 1. Mineur : `.githooks/pre-commit` part chez l'hébergeur
+- Les deux archives v0.6.0 contiennent `.githooks/pre-commit`, un outil de développement.
+- Il n'est pas servi par le web : le `.htaccess` racine refuse les fichiers cachés, et dans le montage recommandé il est hors de `public/`.
+- Mais il n'a rien à faire sur le serveur, au même titre que `scripts/` ou `tests/`.
+- Le contrôle des interdits de `construire-archive.sh` ne le repère pas.
+
+### 2. Mineur : focus après « Renommer » dans l'onglet Suivis
+- `CarteSuivi.vue` émet `annonce` après un renommage réussi.
+- `OngletSuivis.vue` (`surAnnonce`) envoie alors le focus sur le titre « Messages suivis », en haut de la liste.
+- C'est logique pour « Retirer », car la carte disparaît. Pour un renommage, la carte reste : quelqu'un au clavier ou au lecteur d'écran perd sa place, par exemple à la carte 57 sur 100.
+
+### 3. Mineur : compte rendu du guide de test
+- `docs/livraisons/v0.6-guide-de-test.md` demande un résultat « pour chaque test de 1 à 10 ».
+- Le test 11 (focus au clavier) existe, mais il est oublié dans le compte rendu.
+
+### Remarques sans correction demandée
+- Les erreurs des cartes (`role="alert"`) peuvent être annoncées toutes à la fois à l'ouverture de l'onglet si plusieurs suivis ont perdu leur webhook. C'est acceptable vu leur rareté.
+- `scripts/livrer.sh` écrit lui-même une ligne `Co-Authored-By` fixe dans son commit.
 
 ## Ce qui est bien fait
-
-- Le webhook collé et le suivi sont créés dans une même transaction, avec un verrou sur le propriétaire : pas de webhook orphelin si le suivi est refusé.
-- La relecture juste avant le PATCH compare des empreintes, avec les adresses des pièces jointes normalisées : pas de fausse alerte « modifié ailleurs ».
-- Le jeton n'est jamais réactif ni exporté. Il est effacé à la fermeture de l'écran et à la fin de la session, même quand celle-ci est involontaire.
-- Les garde-fous automatiques suivent les imports : pas de DELETE, ni de POST vers Discord, depuis le code des messages suivis.
+- Le circuit de livraison est enfin verrouillé : le hook `pre-commit`, `livrer.sh` et `controle-livraison.sh` empêchent des archives périmées.
+- « Modifié ailleurs » compare des empreintes, toutes deux tirées de Discord. Les adresses de pièces jointes sont normalisées en `attachment://` : pas de fausse alerte.
+- Quand la session se termine sans le vouloir, le lien est effacé mais les changements restent à l'écran. Le contrôle du propriétaire empêche un autre compte d'écrire.
 
 ## Restera à vérifier sur un vrai salon (déjà dans le guide)
-
 - Lecture et PATCH réels.
 - Pièce jointe conservée.
 - Image d'embed issue d'une pièce jointe.
 - Fil et post de forum.
-- Les 401 et l'application de `.htaccess` sur l'aperçu installé.
+- Les 401 et l'application du `.htaccess` sur l'aperçu installé.

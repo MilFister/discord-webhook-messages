@@ -12,6 +12,8 @@ use App\Repository\Pdo\PdoMessageRepository;
 use App\Repository\Pdo\PdoTrackedMessageRepository;
 use App\Repository\Pdo\PdoUserRepository;
 use App\Repository\Pdo\PdoWebhookRepository;
+use App\Repository\Pdo\PdoSettingsRepository;
+use App\Repository\SettingsRepository;
 use App\Repository\TrackedMessageRepository;
 use App\Repository\UserRepository;
 use App\Repository\WebhookRepository;
@@ -43,6 +45,7 @@ final class Services
         public readonly PasswordHasher $hasher,
         private readonly \Closure $transaction,
         ?string $keyStatus = null,
+        public readonly ?SettingsRepository $settings = null,
     ) {
         $this->keyStatus = $keyStatus ?? ($cipher === null ? AppKey::MISSING : AppKey::OK);
     }
@@ -86,7 +89,14 @@ final class Services
                 }
             },
             $appKey?->status(),
+            new PdoSettingsRepository($pdo),
         );
+    }
+
+    /** Purge RGPD des comptes inactifs ; sans dépôt des réglages (doubles de test), elle ne fait rien. */
+    public function inactivePurger(): ?InactiveAccountPurger
+    {
+        return $this->settings === null ? null : new InactiveAccountPurger($this->users, $this->settings, $this->clock);
     }
 
     public function transaction(): \Closure

@@ -19,5 +19,7 @@ final class MemoryStore
     public array $login = [];
     /** @var list<array{ip: string, at: \DateTimeImmutable}> */
     public array $signup = [];
+    /** @var array<string, string> */
+    public array $settings = [];
     public int $nextId = 1;
 }

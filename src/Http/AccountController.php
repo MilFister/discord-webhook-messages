@@ -31,6 +31,7 @@ final class AccountController
         } catch (\PDOException $e) {
             error_log('Purge des limites : ' . get_class($e)); // « moi » répond toujours
         }
+        $this->context->services()->inactivePurger()?->runIfDue(); // RGPD : 24 mois d'inactivité, au plus une fois par 24 h (§ 19.3)
         try {
             $user = $this->context->authenticator()->currentUser();
         } catch (ApiError) {

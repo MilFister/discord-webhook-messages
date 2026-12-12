@@ -180,6 +180,32 @@ describe('messages suivis dans l’application', () => {
     w.unmount()
   })
 
+  it('vrai Retour : la garde ré-empile l\'écran, Annuler puis un second Retour redemande, « Oui, quitter » mène à la liste', async () => {
+    const w = await ouvrirSuivi()
+    const attendreHash = () => new Promise((r) => window.addEventListener('hashchange', r, { once: true }))
+    const reculer = async () => {
+      const p = attendreHash()
+      history.back()
+      await p
+      await flushPromises()
+    }
+    await w.find('#suivi-texte').setValue('Texte changé')
+    await reculer()
+    expect(w.find('[role="alertdialog"]').text()).toContain('Quitter sans enregistrer ?')
+    expect(location.hash).toBe('#/suivi/modification')
+    await w.find('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Annuler').trigger('click')
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false)
+    // L'entrée de la liste est conservée : un second Retour redéclenche la confirmation.
+    await reculer()
+    expect(w.find('[role="alertdialog"]').text()).toContain('Quitter sans enregistrer ?')
+    expect(route.value).toBe('suivi-modification')
+    await w.find('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Oui, quitter').trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => expect(route.value).toBe('bibliotheque-suivis'))
+    expect(location.hash).toBe('#/bibliotheque/suivis')
+    w.unmount()
+  })
+
   it('Retour du navigateur sans modification : on quitte sans rien demander', async () => {
     const w = await ouvrirSuivi()
     await retour('#/bibliotheque/suivis')

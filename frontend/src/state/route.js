@@ -58,8 +58,9 @@ if (typeof window !== 'undefined') {
     const visee = lire()
     if (route.value === 'suivi-modification' && visee !== 'suivi-modification' && garde && garde()) {
       const hashVise = location.hash
-      // On reste sur l'écran : l'adresse est remise sans entrée d'historique en plus.
-      history.replaceState(null, '', HASHS['suivi-modification'])
+      // On reste sur l'écran : le Retour a reculé d'une entrée, on la ré-empile (pushState,
+      // pas replaceState, qui écraserait l'entrée précédente) : l'historique redevient « …, liste, modification ».
+      history.pushState(null, '', HASHS['suivi-modification'])
       sortieRetenue.value = hashVise
       return
     }

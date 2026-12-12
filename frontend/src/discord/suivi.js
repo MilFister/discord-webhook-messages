@@ -23,12 +23,37 @@ export function adresseMessage(a, messageId, threadId) {
   return url
 }
 
-/** Corps du PATCH : exactement content, embeds, allowed_mentions. Tout autre champ est écarté. */
+const simple = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
+
+/** Copie de `o` réduite aux `cles` dont la valeur est une chaîne (ou un booléen pour `inline`). */
+function garder(o, cles) {
+  const r = {}
+  if (!simple(o)) return r
+  for (const k of cles) if (typeof o[k] === 'string' || (k === 'inline' && typeof o[k] === 'boolean')) r[k] = o[k]
+  return r
+}
+
+/**
+ * Un embed au format Discord, réduit aux champs qu'un webhook peut écrire (liste blanche, docs/securite.md § 11) :
+ * aucune autre clé, à aucune profondeur, ne peut partir dans le PATCH.
+ */
+function embedPermis(e) {
+  const o = garder(e, ['title', 'description', 'url', 'timestamp'])
+  if (Number.isInteger(e.color)) o.color = e.color
+  for (const [cle, champs] of [['author', ['name', 'url', 'icon_url']], ['footer', ['text', 'icon_url']], ['image', ['url']], ['thumbnail', ['url']]]) {
+    const s = garder(e[cle], champs)
+    if (Object.keys(s).length) o[cle] = s
+  }
+  if (Array.isArray(e.fields)) o.fields = e.fields.filter(simple).map((f) => garder(f, ['name', 'value', 'inline']))
+  return o
+}
+
+/** Corps du PATCH : exactement content, embeds, allowed_mentions. Tout autre champ est écarté, y compris dans les embeds. */
 export function corpsModification(corps) {
-  const c = corps && typeof corps === 'object' ? corps : {}
+  const c = simple(corps) ? corps : {}
   return {
     content: typeof c.content === 'string' ? c.content : '',
-    embeds: Array.isArray(c.embeds) ? c.embeds : [],
+    embeds: Array.isArray(c.embeds) ? c.embeds.filter(simple).map(embedPermis) : [],
     allowed_mentions: { parse: [] },
   }
 }

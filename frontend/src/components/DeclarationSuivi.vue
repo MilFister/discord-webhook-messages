@@ -87,12 +87,12 @@ watchEffect(() => {
     </div>
 
     <!-- ───── Message trouvé : « C’est bien celui-ci ? » ───── -->
-    <div v-if="declaration.phase === 'trouve' || (declaration.phase === 'enregistrement' && declaration.trouve)" class="sec" aria-labelledby="decl-trouve">
+    <section v-if="declaration.phase === 'trouve' || (declaration.phase === 'enregistrement' && declaration.trouve)" class="sec" aria-labelledby="decl-trouve">
       <div class="note ok" role="status">
         <span aria-hidden="true">✔</span>
         <span><b>Message trouvé</b> <template v-if="genre">{{ genre }}, </template>posté par le webhook « {{ declaration.trouve.webhookNom }} ».</span>
       </div>
-      <h2 id="decl-trouve" ref="titreTrouve" tabindex="-1" class="decl-h">C’est bien celui-ci ?</h2>
+      <h3 id="decl-trouve" ref="titreTrouve" tabindex="-1" class="decl-h">C’est bien celui-ci ?</h3>
       <p class="hint"><b>Aperçu indicatif</b> : le rendu réel sur Discord peut légèrement varier. Comparez le contenu avec votre message.</p>
       <ApercuDiscord
         :texte="declaration.trouve.etat.content"
@@ -109,7 +109,7 @@ watchEffect(() => {
         <button type="button" class="btn pri" :aria-disabled="occupe ? 'true' : undefined" @click="!occupe && oui()">Oui, le suivre</button>
       </div>
       <p class="hint">« Oui, le suivre » ajoute « {{ declaration.nom.trim() }} » à votre liste. Le message n’est pas modifié sur Discord.</p>
-    </div>
+    </section>
 
     <!-- ───── Formulaire ───── -->
     <form v-else class="sec" method="post" action="#/bibliotheque/suivis" novalidate @submit.prevent="lancer">

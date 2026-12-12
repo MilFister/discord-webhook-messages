@@ -281,6 +281,11 @@ describe('déclaration d’un message suivi', () => {
     expect(appelsDiscord.map((a) => a.methode)).toEqual(['GET', 'GET']) // webhook, message : lecture seulement
     expect(appelsDiscord[1].url).toContain(`/messages/${MID}`)
     expect(w.text()).toContain('C’est bien celui-ci ?')
+    const titre = w.find('#decl-trouve')
+    expect(titre.element.tagName).toBe('H3')
+    expect(titre.attributes('tabindex')).toBe('-1')
+    expect(w.find('section.sec[aria-labelledby="decl-trouve"]').exists()).toBe(true)
+    expect(document.activeElement).toBe(titre.element) // le focus va au titre après « Vérifier le message »
     expect(w.text()).toContain('Message trouvé')
     expect(w.text()).toContain('posté par le webhook « Annonces »')
     expect(w.text()).toContain('Règlement du serveur') // aperçu

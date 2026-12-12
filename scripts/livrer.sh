@@ -37,7 +37,7 @@ etape()  { echo; echo "==> [$1/6] $2"; }
 [ -f "$DOC" ] || { echo "Usage : bash scripts/livrer.sh [--corriger] docs/avancement/lot-N.md [\"fix: message\"]" >&2; exit 2; }
 if [ "$CORRIGER" = 1 ]; then
     [ -n "$MESSAGE" ] || { echo "Usage : bash scripts/livrer.sh --corriger docs/avancement/lot-N.md \"fix: message du commit\"" >&2; exit 2; }
-    [[ "$MESSAGE" =~ ^(fix|test|refactor|perf|style|build|chore):\  ]] || { echo "Le message doit commencer par « fix: », « test: », etc." >&2; exit 2; }
+    [[ "$MESSAGE" =~ ^(fix|docs|test|refactor|perf|style|build|chore):\  ]] || { echo "Le message doit commencer par « fix: », « docs: », « test: », etc." >&2; exit 2; }
 elif [ "$#" -gt 1 ]; then
     echo "Un message de commit n'a de sens qu'avec --corriger." >&2; exit 2
 fi

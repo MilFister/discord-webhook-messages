@@ -31,6 +31,8 @@ if [ "${LIVRER_CORRIGER:-}" != "1" ]; then
         echo "  1. annule l'indexation : git restore --staged ."
         echo "  2. garde tes modifications dans le dossier de travail (non enregistrées)"
         echo "  3. lance : bash scripts/livrer.sh --corriger docs/avancement/lot-N.md \"fix: message\""
+        echo "     (« docs: » est accepté aussi, par exemple pour corriger INSTALLATION.md)"
+        echo "  4. une fois la correction enregistrée, la livraison est refaite par ce mode ; sinon relancer : bash scripts/livrer.sh docs/avancement/lot-N.md"
         echo
         echo "Pourquoi : un correctif enregistré à la main laisse des archives, des chiffres et des empreintes périmés"
         echo "(voir docs/architecture.md §11, « Gel de version »). Contournement d'urgence, à éviter : git commit --no-verify."

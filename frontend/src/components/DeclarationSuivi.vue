@@ -176,7 +176,7 @@ watchEffect(() => {
           :aria-invalid="e.fil ? 'true' : undefined" :aria-describedby="e.fil ? 'suivi-fil-aide suivi-fil-er' : 'suivi-fil-aide'"
         />
         <NoteErreur id="suivi-fil-er" :texte="e.fil" />
-        <p id="suivi-fil-aide" class="hint">Avec un lien, ce champ se remplit tout seul. Avec l’identifiant seul d’un message de fil ou de post de forum, indiquez aussi celui du fil.</p>
+        <p id="suivi-fil-aide" class="hint">Avec un lien, ce champ n’est pas nécessaire. Avec l’identifiant seul d’un message de fil ou de post de forum, indiquez aussi celui du fil.</p>
       </template>
 
       <AideLienMessage />

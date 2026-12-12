@@ -156,7 +156,7 @@ defineProps({
         <figcaption>Le message est dans le fil, pas dans le salon : le fil a son propre identifiant.</figcaption>
       </figure>
       <ul class="steps">
-        <li><b>Avec le lien</b> : ouvrez le fil (ou le post), puis copiez le lien du message comme ci-dessus. Le site repère tout seul que c’est un fil et remplit le champ « Identifiant du fil ».</li>
+        <li><b>Avec le lien</b> : ouvrez le fil (ou le post), puis copiez le lien du message comme ci-dessus. Le lien contient déjà l’identifiant du fil : le site le repère tout seul, il n’y a rien d’autre à remplir.</li>
         <li><b>Avec l’identifiant seul</b> : copiez aussi celui du fil. Mode développeur allumé, faites un appui long (téléphone) ou un clic droit (ordinateur) sur le nom du fil ou du post, puis « Copier l’identifiant du fil ». Collez-le dans « Identifiant du fil ».</li>
         <li>Un post de forum est un fil : la marche à suivre est la même.</li>
       </ul>

@@ -2,6 +2,7 @@
 // Écran « Créer un compte » (maquette compte-mobile.html). Le compte est facultatif.
 import { computed, ref } from 'vue'
 import { inscrire } from '../state/compte.js'
+import { annonceSeuil } from '../state/annonceSeuil.js'
 import { aller, apres } from '../state/route.js'
 import ChampMotDePasse from './ChampMotDePasse.vue'
 import NoteErreur from './NoteErreur.vue'
@@ -18,6 +19,13 @@ const erreur = ref(null) // { message, champ }
 const longueur = computed(() => [...mdp.value].length)
 const mdpOk = computed(() => longueur.value >= MIN)
 const identiques = computed(() => mdp.value === mdp2.value)
+const annonceRegle = annonceSeuil(
+  mdpOk,
+  `Le mot de passe a maintenant ${MIN} caractères : c’est bon.`,
+  `Le mot de passe fait moins de ${MIN} caractères.`,
+)
+const enErreur = (champ) => !!erreur.value && erreur.value.champ === champ
+const lie = (champ, ...autres) => [...autres, enErreur(champ) ? 'ins-erreur' : ''].filter(Boolean).join(' ') || undefined
 const regle = computed(() =>
   mdpOk.value
     ? `✔ ${longueur.value} caractères : c’est bon (${MIN} minimum).`
@@ -80,8 +88,8 @@ async function envoyer() {
         spellcheck="false"
         maxlength="32"
         required
-        aria-describedby="ins-id-aide"
-        :aria-invalid="erreur && erreur.champ === 'username' ? 'true' : undefined"
+        :aria-describedby="lie('username', 'ins-id-aide')"
+        :aria-invalid="enErreur('username') ? 'true' : undefined"
         :class="{ bad: erreur && erreur.champ === 'username' }"
       />
       <p id="ins-id-aide" class="hint hint-champ">3 à 32 caractères : lettres sans accent, chiffres et tirets.</p>
@@ -91,10 +99,11 @@ async function envoyer() {
         v-model="mdp"
         etiquette="Mot de passe"
         autocomplete="new-password"
-        decrit-par="ins-mdp-regle"
-        :invalide="!!erreur && erreur.champ === 'password'"
+        :decrit-par="lie('password', 'ins-mdp-regle')"
+        :invalide="enErreur('password')"
       />
-      <p id="ins-mdp-regle" class="okt" :class="{ non: !mdpOk }" role="status">{{ regle }}</p>
+      <p id="ins-mdp-regle" class="okt" :class="{ non: !mdpOk }">{{ regle }}</p>
+      <p class="vh" role="status" aria-live="polite">{{ annonceRegle }}</p>
 
       <ChampMotDePasse
         id="ins-mdp2"
@@ -102,11 +111,19 @@ async function envoyer() {
         etiquette="Confirmer le mot de passe"
         autocomplete="new-password"
         :afficheur="false"
-        :invalide="!!erreur && erreur.champ === 'confirm'"
+        :decrit-par="lie('confirm')"
+        :invalide="enErreur('confirm')"
       />
 
       <label class="chk chk-haut">
-        <input v-model="accepte" type="checkbox" name="accept_terms" required />
+        <input
+          v-model="accepte"
+          type="checkbox"
+          name="accept_terms"
+          required
+          :aria-describedby="lie('accept_terms')"
+          :aria-invalid="enErreur('accept_terms') ? 'true' : undefined"
+        />
         <span>J’ai <b>15 ans ou plus</b> et j’accepte les conditions d’utilisation et la politique de confidentialité.</span>
       </label>
       <!-- Les pages légales arrivent au lot 7 : pas de lien mort d'ici là (architecture §17.10.7). -->
@@ -117,7 +134,7 @@ async function envoyer() {
         <input v-model="piege" type="text" name="adresse_web" tabindex="-1" autocomplete="off" data-piege />
       </div>
 
-      <NoteErreur v-if="erreur" :texte="erreur.message" />
+      <NoteErreur v-if="erreur" id="ins-erreur" :texte="erreur.message" />
 
       <button type="submit" class="btn pri full btn-haut" :disabled="enCours">
         {{ enCours ? 'Création…' : 'Créer mon compte' }}

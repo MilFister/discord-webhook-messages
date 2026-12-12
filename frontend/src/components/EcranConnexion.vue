@@ -17,6 +17,7 @@ const maintenant = ref(Date.now())
 const minuteur = setInterval(() => (maintenant.value = Date.now()), 15000)
 onBeforeUnmount(() => clearInterval(minuteur))
 
+const enErreur = (champ) => !!erreur.value && erreur.value.champ === champ
 const bloque = computed(() => !!bloqueJusque.value && new Date(bloqueJusque.value).getTime() > maintenant.value)
 const heure = computed(() => heureLocale(bloqueJusque.value))
 
@@ -71,15 +72,19 @@ async function envoyer() {
         autocapitalize="off"
         spellcheck="false"
         required
+        :aria-describedby="enErreur('username') ? 'con-erreur' : undefined"
+        :aria-invalid="enErreur('username') ? 'true' : undefined"
+        :class="{ bad: enErreur('username') }"
       />
       <ChampMotDePasse
         id="con-mdp"
         v-model="mdp"
         etiquette="Mot de passe"
         autocomplete="current-password"
-        :invalide="!!erreur && erreur.champ === 'password'"
+        :decrit-par="enErreur('password') ? 'con-erreur' : ''"
+        :invalide="enErreur('password')"
       />
-      <NoteErreur v-if="erreur" :titre="erreur.titre" :texte="erreur.texte" />
+      <NoteErreur v-if="erreur" id="con-erreur" :titre="erreur.titre" :texte="erreur.texte" />
       <button
         type="submit"
         class="btn pri full btn-haut"

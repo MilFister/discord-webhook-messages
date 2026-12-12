@@ -10,6 +10,7 @@ import {
   exporter,
   supprimerCompte,
 } from '../state/compte.js'
+import { annonceSeuil } from '../state/annonceSeuil.js'
 import { BIBLIOTHEQUE_PRETE, aller, apres, route } from '../state/route.js'
 import { bibliotheque, modifie } from '../state/bibliotheque.js'
 import DialogueConfirmation from './DialogueConfirmation.vue'
@@ -39,6 +40,9 @@ onBeforeUnmount(() => window.removeEventListener('dwm-theme', relireTheme))
 
 // Chaque panneau repart propre quand on change d'écran.
 const erreur = ref('')
+const champErreur = ref('') // champ en cause (error.field du serveur, ou contrôle local)
+const enErreur = (...champs) => !!erreur.value && champs.includes(champErreur.value)
+const lie = (id, ...champs) => (enErreur(...champs) ? id : undefined)
 const reussite = ref('')
 const enCours = ref(false)
 const actuel = ref('')
@@ -48,6 +52,7 @@ const mdpSuppression = ref('')
 const caseSuppression = ref(false)
 watch(route, () => {
   erreur.value = ''
+  champErreur.value = ''
   reussite.value = ''
   actuel.value = nouveau.value = confirmation.value = mdpSuppression.value = ''
   caseSuppression.value = false
@@ -55,6 +60,11 @@ watch(route, () => {
 
 const longueur = computed(() => [...nouveau.value].length)
 const nouveauOk = computed(() => longueur.value >= MIN)
+const annonceRegle = annonceSeuil(
+  nouveauOk,
+  `Le mot de passe a maintenant ${MIN} caractères : c’est bon.`,
+  `Le mot de passe fait moins de ${MIN} caractères.`,
+)
 const regle = computed(() =>
   nouveauOk.value ? `✔ ${longueur.value} caractères : c’est bon (${MIN} minimum).` : `${longueur.value} sur ${MIN} caractères minimum.`,
 )
@@ -77,12 +87,14 @@ async function seDeconnecter() {
 }
 
 async function changer() {
-  erreur.value = reussite.value = ''
+  erreur.value = reussite.value = champErreur.value = ''
   if (!nouveauOk.value) {
+    champErreur.value = 'new_password'
     erreur.value = `Le mot de passe doit faire au moins ${MIN} caractères.`
     return
   }
   if (nouveau.value !== confirmation.value) {
+    champErreur.value = 'confirm'
     erreur.value = 'Les deux mots de passe ne sont pas identiques. Recopiez le nouveau mot de passe dans la dernière case.'
     return
   }
@@ -92,11 +104,14 @@ async function changer() {
   if (r.ok) {
     actuel.value = nouveau.value = confirmation.value = ''
     reussite.value = 'Mot de passe changé. Vos autres appareils devront se reconnecter avec le nouveau.'
-  } else erreur.value = r.message
+  } else {
+    erreur.value = r.message
+    champErreur.value = (r.details && r.details.field) || ''
+  }
 }
 
 async function telecharger() {
-  erreur.value = reussite.value = ''
+  erreur.value = reussite.value = champErreur.value = ''
   enCours.value = true
   const r = await exporter()
   enCours.value = false
@@ -106,13 +121,16 @@ async function telecharger() {
 
 const peutSupprimer = computed(() => mdpSuppression.value !== '' && caseSuppression.value)
 async function supprimer() {
-  erreur.value = ''
+  erreur.value = champErreur.value = ''
   if (!peutSupprimer.value || enCours.value) return
   enCours.value = true
   const r = await supprimerCompte({ password: mdpSuppression.value })
   enCours.value = false
   mdpSuppression.value = ''
-  if (!r.ok) erreur.value = r.message
+  if (!r.ok) {
+    erreur.value = r.message
+    champErreur.value = (r.details && r.details.field) || ''
+  }
 }
 </script>
 
@@ -166,15 +184,39 @@ async function supprimer() {
     <form method="post" action="#/compte/mot-de-passe" novalidate @submit.prevent="changer">
       <!-- Aide aux gestionnaires de mots de passe : l'identifiant, non visible. -->
       <input class="vh" type="text" name="username" autocomplete="username" :value="nom" readonly tabindex="-1" aria-hidden="true" />
-      <ChampMotDePasse id="mdp-actuel" v-model="actuel" etiquette="Mot de passe actuel" autocomplete="current-password" :afficheur="false" />
-      <ChampMotDePasse id="mdp-nouveau" v-model="nouveau" etiquette="Nouveau mot de passe" autocomplete="new-password" decrit-par="mdp-regle" />
-      <p id="mdp-regle" class="okt" :class="{ non: !nouveauOk }" role="status">{{ regle }}</p>
-      <ChampMotDePasse id="mdp-conf" v-model="confirmation" etiquette="Confirmer le nouveau mot de passe" autocomplete="new-password" :afficheur="false" />
+      <ChampMotDePasse
+        id="mdp-actuel"
+        v-model="actuel"
+        etiquette="Mot de passe actuel"
+        autocomplete="current-password"
+        :afficheur="false"
+        :decrit-par="lie('mdp-erreur', 'current_password')"
+        :invalide="enErreur('current_password')"
+      />
+      <ChampMotDePasse
+        id="mdp-nouveau"
+        v-model="nouveau"
+        etiquette="Nouveau mot de passe"
+        autocomplete="new-password"
+        :decrit-par="['mdp-regle', lie('mdp-erreur', 'new_password', 'password')].filter(Boolean).join(' ')"
+        :invalide="enErreur('new_password', 'password')"
+      />
+      <p id="mdp-regle" class="okt" :class="{ non: !nouveauOk }">{{ regle }}</p>
+      <p class="vh" role="status" aria-live="polite">{{ annonceRegle }}</p>
+      <ChampMotDePasse
+        id="mdp-conf"
+        v-model="confirmation"
+        etiquette="Confirmer le nouveau mot de passe"
+        autocomplete="new-password"
+        :afficheur="false"
+        :decrit-par="lie('mdp-erreur', 'confirm')"
+        :invalide="enErreur('confirm')"
+      />
       <div class="note wa">
         <span aria-hidden="true">⚠</span>
         <span>Il n’y a toujours <b>aucune récupération possible</b> : notez bien le nouveau mot de passe.</span>
       </div>
-      <NoteErreur :texte="erreur" />
+      <NoteErreur id="mdp-erreur" :texte="erreur" />
       <div v-if="reussite" class="note ok" role="status">
         <span aria-hidden="true">✔</span><span><b>Mot de passe changé.</b> Vos autres appareils devront se reconnecter avec le nouveau.</span>
       </div>
@@ -219,12 +261,19 @@ async function supprimer() {
         etiquette="Pour confirmer, saisissez votre mot de passe"
         autocomplete="current-password"
         :afficheur="false"
+        :decrit-par="lie('sup-erreur', 'current_password', 'password')"
+        :invalide="enErreur('current_password', 'password')"
       />
       <label class="chk chk-haut">
-        <input v-model="caseSuppression" type="checkbox" />
+        <input
+          v-model="caseSuppression"
+          type="checkbox"
+          :aria-describedby="lie('sup-erreur', 'confirm')"
+          :aria-invalid="enErreur('confirm') ? 'true' : undefined"
+        />
         <span>Je comprends que c’est définitif et que rien ne pourra être récupéré.</span>
       </label>
-      <NoteErreur :texte="erreur" />
+      <NoteErreur id="sup-erreur" :texte="erreur" />
       <div class="acts btn-haut">
         <a class="btn" href="#/compte">Annuler</a>
         <button

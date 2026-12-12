@@ -1,6 +1,6 @@
 <script setup>
 // « Mon compte » et ses panneaux : mot de passe, export, suppression (maquette compte-mobile.html).
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   THEMES,
   changerMotDePasse,
@@ -75,6 +75,11 @@ async function theme(id) {
 
 // Déconnexion : si un message enregistré est ouvert avec des modifications, on prévient avant (l'éditeur sera vidé).
 const confirmerDeconnexion = ref(false)
+const boutonDeconnexion = ref(null)
+function annulerDeconnexion() {
+  confirmerDeconnexion.value = false
+  nextTick(() => boutonDeconnexion.value?.focus())
+}
 function demanderDeconnexion() {
   if (bibliotheque.ouvert && modifie.value) confirmerDeconnexion.value = true
   else seDeconnecter()
@@ -174,7 +179,7 @@ async function supprimer() {
     <section class="sec list">
       <a class="btn" href="#/compte/mot-de-passe">Changer mon mot de passe <span aria-hidden="true">›</span></a>
       <a class="btn" href="#/compte/export">Exporter mes données <span aria-hidden="true">⇩</span></a>
-      <button type="button" class="btn" @click="demanderDeconnexion">Se déconnecter <span aria-hidden="true">⎋</span></button>
+      <button ref="boutonDeconnexion" type="button" class="btn" @click="demanderDeconnexion">Se déconnecter <span aria-hidden="true">⎋</span></button>
       <a v-if="BIBLIOTHEQUE_PRETE" class="btn" href="#/bibliotheque">Ma bibliothèque : messages et webhooks <span aria-hidden="true">›</span></a>
       <a class="btn" href="#/compte/suppression">Supprimer mon compte <span aria-hidden="true">›</span></a>
     </section>
@@ -294,7 +299,7 @@ async function supprimer() {
     titre="Se déconnecter sans enregistrer ?"
     :texte="`Le message « ${bibliotheque.ouvert ? bibliotheque.ouvert.nom : ''} » a des modifications non enregistrées. À la déconnexion, l’éditeur est vidé : ces modifications seraient perdues. Retournez dans l’éditeur pour les enregistrer.`"
     confirmer="Oui, me déconnecter"
-    @annuler="confirmerDeconnexion = false"
+    @annuler="annulerDeconnexion"
     @confirmer="seDeconnecter"
   />
 </template>

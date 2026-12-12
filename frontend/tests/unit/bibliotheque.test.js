@@ -783,8 +783,9 @@ describe('webhooks enregistrés indisponibles (clé absente ou changée, archite
     expect(bandeau.attributes('role')).toBe('note')
     expect(bandeau.text()).toContain('indisponibles')
     const bouton = w.findAll('button').find((b) => b.text().includes('Ajouter un webhook'))
-    expect(bouton.attributes('disabled')).toBeDefined()
-    expect(bouton.attributes('aria-describedby')).toBe('webhooks-indispo')
+    expect(bouton.attributes('disabled')).toBeUndefined() // aria-disabled : atteignable au clavier, l'explication reste lue
+    expect(bouton.attributes('aria-disabled')).toBe('true')
+    expect(bouton.attributes('aria-describedby')).toBe('webhooks-indispo webhook-ajout-aide')
     w.unmount()
   })
 
@@ -798,6 +799,7 @@ describe('webhooks enregistrés indisponibles (clé absente ou changée, archite
     expect(w.find('#webhooks-indispo').exists()).toBe(false)
     const bouton = w.findAll('button').find((b) => b.text().includes('Ajouter un webhook'))
     expect(bouton.attributes('disabled')).toBeUndefined()
+    expect(bouton.attributes('aria-disabled')).toBeUndefined()
     w.unmount()
   })
 

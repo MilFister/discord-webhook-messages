@@ -67,7 +67,17 @@ h2.ttl small { font-family: var(--font-texte); font-size: 13px; font-weight: 600
 .opt b { color: var(--ink); overflow-wrap: anywhere; }
 .opt small { display: block; font-size: 13px; color: var(--mut); }
 .opt:has(input:checked) small { color: var(--ink); }
+/* Choix indisponible (clé de chiffrement absente) : fond grisé, bordure en tirets, curseur interdit ; le bandeau « indisponibles » l'explique. */
+.opt:has(input:disabled) { border-style: dashed; border-color: var(--bd); background: var(--sf2); cursor: not-allowed; }
+.opt:has(input:disabled) input { cursor: not-allowed; }
+.opt:has(input:disabled) .rd { border-color: var(--bd); border-style: dashed; }
+.opt:has(input:disabled) b,
+.opt:has(input:disabled) small { color: var(--mut); }
 @media (forced-colors: active) {
   .opt:has(input:checked) { border-color: Highlight; }
+  .opt:has(input:disabled),
+  .opt:has(input:disabled) .rd { border-color: GrayText; }
+  .opt:has(input:disabled) b,
+  .opt:has(input:disabled) small { color: GrayText; }
   .opt:has(input:checked) .rd::after { forced-color-adjust: none; background: Highlight; }
 }

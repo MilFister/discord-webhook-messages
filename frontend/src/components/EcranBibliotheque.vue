@@ -42,6 +42,7 @@ const nomAjout = ref('')
 const lienAjout = ref('')
 const occupe = ref(false)
 const erreur = ref('')
+const erreurPanneau = ref('') // erreur du renommage : affichée dans le panneau, reliée au champ
 const info = ref('')
 const annonce = ref('') // lu par les lecteurs d'écran
 const confirmation = ref(null) // { id, nom } : remplacer l'éditeur ?
@@ -52,18 +53,31 @@ const estOuvert = (genre, type, id) => !!panneau.value && panneau.value.genre ==
 
 function fermerPanneau() {
   panneau.value = null
+  erreurPanneau.value = ''
   saisie.value = ''
   nomAjout.value = ''
   lienAjout.value = '' // le lien collé n'est pas gardé
 }
+// Le bouton qui ouvre un panneau porte data-ouvre : « Annuler » lui rend le focus (le panneau disparaît avec son bouton).
+const selecteurDeclencheur = (genre, type, id) => `[data-ouvre='${genre}-${type}-${id}']`
 function basculer(genre, type, id, valeurInitiale = '') {
-  erreur.value = info.value = ''
+  erreur.value = info.value = erreurPanneau.value = ''
   if (panneau.value && panneau.value.genre === genre && panneau.value.type === type && panneau.value.id === id) return fermerPanneau()
   panneau.value = { genre, type, id }
   saisie.value = valeurInitiale
-  nextTick(() => document.getElementById(`pnl-${genre}-${type}-${id ?? 'x'}`)?.querySelector('input')?.focus())
+  nextTick(() => {
+    const pnl = document.getElementById(`pnl-${genre}-${type}-${id ?? 'x'}`)
+    // Renommer : le champ. Supprimer : la boîte de confirmation (alertdialog), pour que son texte soit lu avant les boutons.
+    ;(type === 'supprimer' ? pnl?.querySelector('[role="alertdialog"]') : pnl?.querySelector('input'))?.focus()
+  })
+}
+function annulerPanneau() {
+  const p = panneau.value
+  fermerPanneau()
+  if (p) nextTick(() => document.querySelector(selecteurDeclencheur(p.genre, p.type, p.id))?.focus())
 }
 function basculerAjout() {
+  if (!compte.webhooksDisponibles) return // bouton aria-disabled : il reste atteignable au clavier mais n'agit pas
   erreur.value = info.value = ''
   if (panneau.value && panneau.value.type === 'ajouter') return fermerPanneau()
   panneau.value = { type: 'ajouter', genre: 'webhook', id: null }
@@ -94,6 +108,7 @@ watch(route, () => {
 
 // ───── Messages ─────
 async function ouvrir(m) {
+  if (occupe.value) return // bouton aria-disabled : le focus reste dessus pendant le traitement
   erreur.value = info.value = ''
   if (faudraConfirmer(m.id)) {
     confirmation.value = { id: m.id, nom: m.name }
@@ -125,6 +140,7 @@ async function confirmerOuverture() {
 }
 
 async function doubler(m) {
+  if (occupe.value) return
   erreur.value = info.value = ''
   occupe.value = true
   const r = await dupliquer(m.id)
@@ -133,8 +149,10 @@ async function doubler(m) {
   else erreur.value = r.message
 }
 async function validerRenommageMessage(m) {
+  if (occupe.value) return
+  erreurPanneau.value = ''
   const n = saisie.value.trim()
-  if (!n) return (erreur.value = 'Donnez un nom de 1 à 80 caractères.')
+  if (!n) return (erreurPanneau.value = 'Donnez un nom de 1 à 80 caractères.')
   occupe.value = true
   const r = await renommerMessage(m.id, n)
   occupe.value = false
@@ -142,9 +160,10 @@ async function validerRenommageMessage(m) {
     fermerPanneau()
     annonce.value = `Message renommé en « ${n} ».`
     focusTitre()
-  } else erreur.value = r.message
+  } else erreurPanneau.value = r.message
 }
 async function validerSuppressionMessage(m) {
+  if (occupe.value) return
   occupe.value = true
   const r = await supprimerMessage(m.id)
   occupe.value = false
@@ -168,17 +187,21 @@ async function validerAjout() {
   } else erreur.value = r.message
 }
 async function validerRenommageWebhook(w) {
+  if (occupe.value) return
+  erreurPanneau.value = ''
   const n = saisie.value.trim()
-  if (!n) return (erreur.value = 'Donnez un nom de 1 à 80 caractères.')
+  if (!n) return (erreurPanneau.value = 'Donnez un nom de 1 à 80 caractères.')
   occupe.value = true
   const r = await renommerWebhook(w.id, n)
   occupe.value = false
   if (r.ok) {
     fermerPanneau()
     annonce.value = `Webhook renommé en « ${n} ».`
-  } else erreur.value = r.message
+    focusTitre()
+  } else erreurPanneau.value = r.message
 }
 async function validerSuppressionWebhook(w) {
+  if (occupe.value) return
   occupe.value = true
   const r = await supprimerWebhook(w.id)
   occupe.value = false
@@ -250,25 +273,26 @@ function barre(el, q) {
           <h3>{{ m.name }}<b v-if="bibliotheque.ouvert && bibliotheque.ouvert.id === m.id" class="chip">Ouvert dans l’éditeur</b></h3>
           <div class="m">{{ dateModification(m.updated_at) }} · {{ libelleEmbeds(m.embed_count) }} · {{ formaterKo(m.size_bytes) }}</div>
           <div class="acts">
-            <button type="button" class="btn pri" :data-ouvrir="m.id" :disabled="occupe" @click="ouvrir(m)">✎ Ouvrir et modifier<span class="vh"> : {{ m.name }}</span></button>
-            <button type="button" class="btn" :disabled="occupe" @click="doubler(m)">⧉ Dupliquer<span class="vh"> : {{ m.name }}</span></button>
-            <button type="button" class="btn" :aria-expanded="estOuvert('message', 'renommer', m.id) ? 'true' : 'false'" @click="basculer('message', 'renommer', m.id, m.name)">Renommer<span class="vh"> : {{ m.name }}</span></button>
-            <button type="button" class="btn dng" :aria-expanded="estOuvert('message', 'supprimer', m.id) ? 'true' : 'false'" @click="basculer('message', 'supprimer', m.id)">🗑 Supprimer<span class="vh"> : {{ m.name }}</span></button>
+            <button type="button" class="btn pri" :data-ouvrir="m.id" :aria-disabled="occupe ? 'true' : undefined" @click="ouvrir(m)">✎ Ouvrir et modifier<span class="vh"> : {{ m.name }}</span></button>
+            <button type="button" class="btn" :aria-disabled="occupe ? 'true' : undefined" @click="doubler(m)">⧉ Dupliquer<span class="vh"> : {{ m.name }}</span></button>
+            <button type="button" class="btn" :data-ouvre="`message-renommer-${m.id}`" :aria-expanded="estOuvert('message', 'renommer', m.id) ? 'true' : 'false'" @click="basculer('message', 'renommer', m.id, m.name)">Renommer<span class="vh"> : {{ m.name }}</span></button>
+            <button type="button" class="btn dng" :data-ouvre="`message-supprimer-${m.id}`" :aria-expanded="estOuvert('message', 'supprimer', m.id) ? 'true' : 'false'" @click="basculer('message', 'supprimer', m.id)">🗑 Supprimer<span class="vh"> : {{ m.name }}</span></button>
           </div>
           <form v-if="estOuvert('message', 'renommer', m.id)" :id="`pnl-message-renommer-${m.id}`" class="pnl" method="post" action="#/bibliotheque" novalidate @submit.prevent="validerRenommageMessage(m)">
             <label class="l" :for="`nom-m-${m.id}`">Nouveau nom</label>
-            <input :id="`nom-m-${m.id}`" v-model="saisie" type="text" maxlength="80" autocomplete="off" />
+            <input :id="`nom-m-${m.id}`" v-model="saisie" type="text" maxlength="80" autocomplete="off" :aria-invalid="erreurPanneau ? 'true' : undefined" :aria-describedby="erreurPanneau ? `err-nom-m-${m.id}` : undefined" />
+            <NoteErreur :id="`err-nom-m-${m.id}`" :texte="erreurPanneau" />
             <div class="row">
-              <button type="button" class="btn" @click="fermerPanneau">Annuler</button>
-              <button type="submit" class="btn pri" :disabled="occupe">Enregistrer le nom</button>
+              <button type="button" class="btn" @click="annulerPanneau">Annuler</button>
+              <button type="submit" class="btn pri" :aria-disabled="occupe ? 'true' : undefined">Enregistrer le nom</button>
             </div>
           </form>
           <div v-if="estOuvert('message', 'supprimer', m.id)" :id="`pnl-message-supprimer-${m.id}`" class="pnl">
-            <div class="cf" role="alertdialog" :aria-label="`Supprimer le message « ${m.name} »`">
+            <div class="cf" role="alertdialog" tabindex="-1" :aria-label="`Supprimer le message « ${m.name} »`">
               <p><b>Supprimer le message « {{ m.name }} » ?</b> Il disparaît de votre bibliothèque. Les messages déjà publiés sur Discord ne sont pas touchés.</p>
               <div class="row">
-                <button type="button" class="btn" @click="fermerPanneau">Annuler</button>
-                <button type="button" class="btn dng" :disabled="occupe" @click="validerSuppressionMessage(m)">Oui, supprimer</button>
+                <button type="button" class="btn" @click="annulerPanneau">Annuler</button>
+                <button type="button" class="btn dng" :aria-disabled="occupe ? 'true' : undefined" @click="validerSuppressionMessage(m)">Oui, supprimer</button>
               </div>
             </div>
           </div>
@@ -291,23 +315,24 @@ function barre(el, q) {
           <h3>{{ w.name }}</h3>
           <div class="m">Lien : <span class="lnk">…{{ w.hint }}</span> · enregistré le {{ dateCourte(w.created_at) }}</div>
           <div class="acts">
-            <button type="button" class="btn" :aria-expanded="estOuvert('webhook', 'renommer', w.id) ? 'true' : 'false'" @click="basculer('webhook', 'renommer', w.id, w.name)">Renommer<span class="vh"> : {{ w.name }}</span></button>
-            <button type="button" class="btn dng" :aria-expanded="estOuvert('webhook', 'supprimer', w.id) ? 'true' : 'false'" @click="basculer('webhook', 'supprimer', w.id)">🗑 Supprimer<span class="vh"> : {{ w.name }}</span></button>
+            <button type="button" class="btn" :data-ouvre="`webhook-renommer-${w.id}`" :aria-expanded="estOuvert('webhook', 'renommer', w.id) ? 'true' : 'false'" @click="basculer('webhook', 'renommer', w.id, w.name)">Renommer<span class="vh"> : {{ w.name }}</span></button>
+            <button type="button" class="btn dng" :data-ouvre="`webhook-supprimer-${w.id}`" :aria-expanded="estOuvert('webhook', 'supprimer', w.id) ? 'true' : 'false'" @click="basculer('webhook', 'supprimer', w.id)">🗑 Supprimer<span class="vh"> : {{ w.name }}</span></button>
           </div>
           <form v-if="estOuvert('webhook', 'renommer', w.id)" :id="`pnl-webhook-renommer-${w.id}`" class="pnl" method="post" action="#/bibliotheque/webhooks" novalidate @submit.prevent="validerRenommageWebhook(w)">
             <label class="l" :for="`nom-w-${w.id}`">Nouveau nom</label>
-            <input :id="`nom-w-${w.id}`" v-model="saisie" type="text" maxlength="80" autocomplete="off" />
+            <input :id="`nom-w-${w.id}`" v-model="saisie" type="text" maxlength="80" autocomplete="off" :aria-invalid="erreurPanneau ? 'true' : undefined" :aria-describedby="erreurPanneau ? `err-nom-w-${w.id}` : undefined" />
+            <NoteErreur :id="`err-nom-w-${w.id}`" :texte="erreurPanneau" />
             <div class="row">
-              <button type="button" class="btn" @click="fermerPanneau">Annuler</button>
-              <button type="submit" class="btn pri" :disabled="occupe">Enregistrer le nom</button>
+              <button type="button" class="btn" @click="annulerPanneau">Annuler</button>
+              <button type="submit" class="btn pri" :aria-disabled="occupe ? 'true' : undefined">Enregistrer le nom</button>
             </div>
           </form>
           <div v-if="estOuvert('webhook', 'supprimer', w.id)" :id="`pnl-webhook-supprimer-${w.id}`" class="pnl">
-            <div class="cf" role="alertdialog" :aria-label="`Supprimer le webhook « ${w.name} »`">
+            <div class="cf" role="alertdialog" tabindex="-1" :aria-label="`Supprimer le webhook « ${w.name} »`">
               <p><b>Supprimer le webhook « {{ w.name }} » ?</b> Les messages déjà envoyés restent sur Discord. Vos messages enregistrés ne sont pas touchés.</p>
               <div class="row">
-                <button type="button" class="btn" @click="fermerPanneau">Annuler</button>
-                <button type="button" class="btn dng" :disabled="occupe" @click="validerSuppressionWebhook(w)">Oui, supprimer</button>
+                <button type="button" class="btn" @click="annulerPanneau">Annuler</button>
+                <button type="button" class="btn dng" :aria-disabled="occupe ? 'true' : undefined" @click="validerSuppressionWebhook(w)">Oui, supprimer</button>
               </div>
             </div>
           </div>
@@ -317,12 +342,12 @@ function barre(el, q) {
         <button
           type="button"
           class="btn full"
-          :disabled="!compte.webhooksDisponibles"
-          :aria-describedby="compte.webhooksDisponibles ? undefined : 'webhooks-indispo'"
+          :aria-disabled="compte.webhooksDisponibles ? undefined : 'true'"
+          :aria-describedby="compte.webhooksDisponibles ? undefined : 'webhooks-indispo webhook-ajout-aide'"
           :aria-expanded="panneau && panneau.type === 'ajouter' ? 'true' : 'false'"
           @click="basculerAjout"
         >＋ Ajouter un webhook</button>
-        <p v-if="!compte.webhooksDisponibles" class="hint">Ajout impossible tant que la clé de chiffrement n’est pas rétablie.</p>
+        <p v-if="!compte.webhooksDisponibles" id="webhook-ajout-aide" class="hint">Ajout impossible tant que la clé de chiffrement n’est pas rétablie.</p>
         <form v-if="compte.webhooksDisponibles && panneau && panneau.type === 'ajouter'" class="pnl" method="post" action="#/bibliotheque/webhooks" novalidate @submit.prevent="validerAjout">
           <label class="l" for="webhook-nom">Nom du webhook <span class="hint">(facultatif : sinon, celui de Discord)</span></label>
           <input id="webhook-nom" v-model="nomAjout" type="text" maxlength="80" autocomplete="off" />

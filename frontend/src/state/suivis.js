@@ -20,7 +20,20 @@ export const suivis = reactive({
   charge: false,
   chargement: false,
   erreur: '',
+  // Erreur reçue en ouvrant un suivi (message supprimé, webhook disparu…), gardée en mémoire pour sa carte :
+  // jamais écrite en base, perdue au rechargement de la page (architecture §18.6.3). { [id]: { titre, texte } }
+  erreursOuverture: {},
 })
+
+export function noterErreurOuverture(id, note) {
+  suivis.erreursOuverture = { ...suivis.erreursOuverture, [id]: { titre: note.titre, texte: note.texte } }
+}
+
+export function effacerErreurOuverture(id) {
+  if (!(id in suivis.erreursOuverture)) return
+  const { [id]: _, ...reste } = suivis.erreursOuverture
+  suivis.erreursOuverture = reste
+}
 
 const echec = (r) => ({ ok: false, statut: r.statut, code: r.code, message: r.message, details: r.details || {} })
 
@@ -46,6 +59,7 @@ export function oublier() {
   suivis.charge = false
   suivis.chargement = false
   suivis.erreur = ''
+  suivis.erreursOuverture = {}
 }
 
 /** Charge la liste et le quota (GET suivis). */
@@ -95,6 +109,7 @@ export async function retirerSuivi(id) {
   const r = await appelApi('suivi-retrait', { methode: 'POST', corps: { id } })
   if (!r.ok) return echec(r)
   suivis.liste = suivis.liste.filter((s) => s.id !== id)
+  effacerErreurOuverture(id)
   majQuota(r.donnees.quota)
   return { ok: true }
 }

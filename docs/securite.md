@@ -347,7 +347,7 @@ Toutes les autres méthodes (`PUT`, `PATCH`, `DELETE`, `GET` sur une écriture, 
 ### 11.3 Vérifié dans l'atelier (12 décembre 2026)
 
 - **PHP 8.5.4** : `php tests/run.php` donne **143 réussis, 0 échec, 56 ignorés** (scénarios MariaDB : pas de `DB_*` ni de MariaDB dans l'atelier).
-- **Interface** : `npm test` donne **829 tests réussis, 0 échec** (40 fichiers), dont les 14 de `garde-fous-suivis.test.js`.
+- **Interface** : `npm test` donne **833 tests réussis, 0 échec** (40 fichiers), dont les 14 de `garde-fous-suivis.test.js`.
 - **Les garde-fous échouent bien quand il le faut** (essais faits à la main puis annulés) : une clé `attachments` dans `corpsModification`, un `method: 'DELETE'` dans `discord/suivi.js` ou `state/suivis.js`, le lien recopié dans l'état réactif `edition`, un import d'`envoyerMessage` dans `state/suivis.js`, un `curl_init` vers Discord dans `TrackedMessageController` : chaque fois, au moins un test échoue.
 - **Scripts externes** contre `php -S` sur `public/` (site non installé) : toutes les lignes des suivis sont conformes (`GET suivis` et les 5 `POST suivi-*` refusés en `503` sans session, `403` depuis un autre site, `no-store` ; `405` en `GET` sur les écritures, en `POST` sur `suivis`, en `DELETE`/`PATCH`/`PUT`). Les autres échecs viennent de `php -S`, qui n'applique pas les `.htaccess` (§7, §10.3).
 - Aucun secret ajouté : liens factices seulement (`…/jeton-factice_…`, `GardeFouJETONfactice-…`).

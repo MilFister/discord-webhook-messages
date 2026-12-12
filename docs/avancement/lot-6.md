@@ -20,17 +20,19 @@
 - **Schéma** : `schema.sql` rejouable (`CREATE TABLE IF NOT EXISTS`), en version 3 ; la table `tracked_messages` est ajoutée sans toucher aux tables existantes.
 - **Garde-fous des messages suivis** (tests automatiques) : ni DELETE, ni POST vers un webhook, ni clé interdite dans la modification, lien jamais en clair, embeds de la modification en liste blanche, CSP, routes présentes dans les scripts d'exposition et d'aperçu.
 
+- **Focus des boîtes de l'écran de modification** : à leur fermeture (Annuler, Échap, refus de Discord), les trois boîtes (confirmation de modification, rechargement depuis Discord, sortie sans enregistrer) rendent le focus au bouton ou au lien qui les a ouvertes, comme `EditeurMessage.vue`. Un test par boîte dans `ecrans-suivis.test.js` ; ils échouent sans le correctif.
+
 ### Tests automatiques (résultats réels, après la dernière construction)
 
 - **Site (PHP 8.5.4)** : 143 réussis, 0 échec, 56 ignorés. Les 56 ignorés sont les scénarios qui demandent une vraie base MariaDB (comptes, webhooks, messages, messages suivis, schéma) : l'atelier n'en a pas.
-- **Interface (tests automatiques)** : 829 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
+- **Interface (tests automatiques)** : 833 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
 
 ### Empreintes des archives (SHA-256)
 
-- Installation complète : `discord-webhook-messages-v0.6.0.zip` (230257 octets)
-  - `0d53b81be6725ab83173bd99c7f17e8c482a3fc10d20b6ccb8a45751ccb24e6c`
-- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (229375 octets)
-  - `93931b9aab9d2d78654d430cc4839d1d114636defb360b915e9196bbe0198e6e`
+- Installation complète : `discord-webhook-messages-v0.6.0.zip` (230407 octets)
+  - `c48fcf80ffcc2c82bbca9f9a3e528752d2131166b810610867dba0e4b665ccdf`
+- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (229525 octets)
+  - `6de354aaa89173e1968de566be6c31ec74f8654ba567ce1b775abb94495208a2`
 
 Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 
@@ -65,8 +67,8 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur**. Donc :
 ## Comment tester la v0.6
 
 - Installation complète : `discord-webhook-messages-v0.6.0.zip` (empreinte : `…zip.sha256`)
-  - `0d53b81be6725ab83173bd99c7f17e8c482a3fc10d20b6ccb8a45751ccb24e6c`
+  - `c48fcf80ffcc2c82bbca9f9a3e528752d2131166b810610867dba0e4b665ccdf`
 - Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip`
-  - `93931b9aab9d2d78654d430cc4839d1d114636defb360b915e9196bbe0198e6e`
+  - `6de354aaa89173e1968de566be6c31ec74f8654ba567ce1b775abb94495208a2`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.5 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

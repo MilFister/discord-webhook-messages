@@ -126,4 +126,31 @@ describe('règles de la CSP et chemins', () => {
       expect(s, f).not.toMatch(/localStorage|sessionStorage/)
     }
   })
+
+  it('#/bibliotheque sans session : redirection vers la connexion ; connecté : l’écran et la pastille y mènent', async () => {
+    let w = await monter({ accounts_available: true, authenticated: false }, '#/bibliotheque')
+    expect(location.hash).toBe('#/connexion')
+    w.unmount()
+    compte.statut = 'inconnu' // nouvelle page : la session est de nouveau à lire
+    const moi = {
+      accounts_available: true,
+      authenticated: true,
+      user: { username: 'milfister', theme: 'auto', created_at: '2026-11-03T10:00:00Z' },
+      csrf_token: 'tok',
+      quotas: { webhooks: { used: 0, max: 50 }, messages: { used: 0, max: 200 } },
+      max_message_bytes: 65536,
+      webhooks_available: true,
+    }
+    w = await monter(moi, '#/bibliotheque')
+    expect(w.find('header h1').text()).toBe('Ma bibliothèque')
+    expect(w.find('.biblio').exists()).toBe(true)
+    expect(w.text()).toContain('0 / 200')
+    expect(w.text()).toContain('0 / 50')
+    expect(w.text()).not.toContain('Suivis')
+    w.unmount()
+    compte.statut = 'inconnu'
+    w = await monter(moi, '#/editeur')
+    expect(w.find('a.compte-pastille').attributes('href')).toBe('#/bibliotheque')
+    w.unmount()
+  })
 })

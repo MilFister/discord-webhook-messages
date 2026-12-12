@@ -20,9 +20,16 @@ import {
 import { compte, MESSAGE_WEBHOOKS_INDISPONIBLES } from '../state/compte.js'
 import { dateCourte, dateModification, formaterKo, libelleEmbeds } from '../state/formatBibliotheque.js'
 import { fichiers } from '../state/fichiers.js'
+import { demanderNouveau } from '../state/message.js'
 import { aller, route } from '../state/route.js'
 import DialogueConfirmation from './DialogueConfirmation.vue'
 import NoteErreur from './NoteErreur.vue'
+
+// « Nouveau message » passe par le flux de l'éditeur (confirmation si le message a du contenu).
+function nouveauMessage() {
+  aller('editeur')
+  demanderNouveau()
+}
 
 const onglet = computed(() => (route.value === 'bibliotheque-webhooks' ? 'webhooks' : 'messages'))
 const nom = computed(() => (compte.utilisateur ? compte.utilisateur.username : ''))
@@ -198,7 +205,7 @@ function barre(el, q) {
           <b>{{ nom }}</b>
           <small>Connecté</small>
         </div>
-        <a class="btn pri hello-nouveau" href="#/editeur">＋ Nouveau message</a>
+        <button type="button" class="btn pri hello-nouveau" @click="nouveauMessage">＋ Nouveau message</button>
       </div>
     </section>
 

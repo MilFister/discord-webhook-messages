@@ -135,9 +135,15 @@ export function faudraConfirmer(id) {
   return true
 }
 
+// Compteur de génération : incrémenté à chaque « Nouveau message », ouverture ou oubli du compte. Une requête
+// qui revient après un de ces événements n'écrit plus dans l'éditeur ni dans « ouvert ».
+let generation = 0
+
 /** Charge le message dans l'éditeur (le lien collé et les fichiers sont retirés ; un webhook enregistré choisi est gardé). */
 export async function ouvrirMessage(id) {
+  const g = ++generation
   const r = await appelApi('message', { params: { id: String(id) } })
+  if (g !== generation) return { ok: false, code: 'obsolete', message: 'Cette ouverture a été remplacée par une autre action.' }
   if (!r.ok) {
     if (r.code === 'not_found') chargerMessages()
     return echec(r)
@@ -178,9 +184,18 @@ export async function enregistrerSous(nom) {
   const trop = refusTaille(contenu)
   if (trop) return { ok: false, code: 'message_too_large', message: trop }
   const empreinte = empreinteDe(message)
+  const g = generation
   const r = await appelApi('message-creation', { methode: 'POST', corps: { name: nom, content: contenu } })
   if (!r.ok) return echec(r)
   const m = r.donnees.message
+  if (g !== generation) {
+    // « Nouveau message », autre ouverture ou déconnexion pendant la requête : l'éditeur n'est pas lié au message créé.
+    if (compte.statut === 'connecte') {
+      placerEnTete(m)
+      majQuotaMessages(r.donnees.quota)
+    }
+    return { ok: true, nom: m.name, obsolete: true }
+  }
   bibliotheque.ouvert = { id: m.id, nom: m.name, empreinte }
   bibliotheque.noteSession = false
   ecrireOuvert()
@@ -320,7 +335,9 @@ function vider() {
 // Exception : une session finie (401) avec des modifications non enregistrées ne les efface jamais en silence :
 // l'éditeur et le brouillon sont gardés, seul le lien avec le message enregistré est coupé, et une note l'explique.
 surOubliCompte(({ sessionFinie } = {}) => {
-  const etaitOuvert = !!bibliotheque.ouvert
+  generation++
+  // Au démarrage, « ouvert » n'est pas encore restauré : le marqueur gardé sur l'appareil compte aussi (§17.10.2).
+  const etaitOuvert = !!bibliotheque.ouvert || !!lireOuvert()
   const aGarder = etaitOuvert && sessionFinie && modifie.value
   vider()
   fermerOuvert()
@@ -333,6 +350,7 @@ surOubliCompte(({ sessionFinie } = {}) => {
 })
 // « Nouveau message » : le message n'est plus lié à un message enregistré.
 surReinitialisation(() => {
+  generation++
   fermerOuvert()
   bibliotheque.noteSession = false
   bibliotheque.noteWebhook = null

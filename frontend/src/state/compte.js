@@ -9,6 +9,7 @@ import { appelApi, surNonAuthentifie, surRechargementMoi, utiliserJeton } from '
 
 export const THEMES = ['auto', 'light', 'dark']
 export const MESSAGE_SESSION_FINIE = 'Votre session a pris fin. Reconnectez-vous.'
+export const MESSAGE_DECONNEXION_NON_CONFIRMEE = 'Déconnexion non confirmée par le site. Réessayez.'
 export const MESSAGE_WEBHOOKS_INDISPONIBLES =
   'Les webhooks enregistrés sont indisponibles : la clé de chiffrement du site est absente ou a changé. Le propriétaire du site doit restaurer le fichier config/config.local.php (ou storage/app-key.php) depuis sa sauvegarde. Vous pouvez toujours coller un lien à la main.'
 export const MESSAGE_THEME_NON_ENREGISTRE = 'Thème non enregistré dans le compte'
@@ -130,7 +131,8 @@ export async function deconnecter() {
   // Même si le réseau tombe, l'appareil oublie le compte.
   oublierCompte()
   compte.statut = 'anonyme'
-  compte.avis = ''
+  // Si le site n'a pas confirmé, la session peut rester ouverte côté serveur : on le dit.
+  compte.avis = r.ok ? '' : MESSAGE_DECONNEXION_NON_CONFIRMEE
   return r
 }
 

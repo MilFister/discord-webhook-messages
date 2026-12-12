@@ -912,3 +912,150 @@ describe('changement de compte dans un autre onglet (403 puis « moi »)', () =>
     expect(bibliotheque.webhooks).toEqual([])
   })
 })
+
+describe('courses et états restants (enregistrement, déconnexion, session expirée)', () => {
+  const differee = () => {
+    let fin
+    const p = new Promise((r) => (fin = r))
+    return { p, fin }
+  }
+
+  it('« Nouveau message » pendant message-creation : l’éditeur vidé n’est pas lié au message créé', async () => {
+    connecter()
+    const d = differee()
+    installerApi({ 'message-creation': () => d.p })
+    message.content = 'Texte à enregistrer'
+    const en = enregistrerSous('Copie')
+    reinitialiser() // « Nouveau message » pendant la requête
+    d.fin(ok({ message: MSG(9, 'Copie'), quota: { used: 4, max: 200 } }))
+    const r = await en
+    expect(r.ok).toBe(true)
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+    expect(bibliotheque.messages.map((m) => m.id)).toEqual([9]) // le message existe bien dans la bibliothèque
+  })
+
+  it('déconnexion pendant message-creation ou pendant l’ouverture : rien n’est écrit', async () => {
+    connecter()
+    const d = differee()
+    installerApi({ 'message-creation': () => d.p })
+    const en = enregistrerSous('Copie')
+    oublierCompte()
+    compte.statut = 'anonyme' // comme deconnecter() / adopter()
+    d.fin(ok({ message: MSG(9, 'Copie'), quota: { used: 4, max: 200 } }))
+    await en
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(bibliotheque.messages).toEqual([])
+
+    connecter()
+    const d2 = differee()
+    installerApi({ message: () => d2.p })
+    const ou = ouvrirMessage(3)
+    oublierCompte()
+    d2.fin(ok({ message: MSG(3, 'Règlement', { content: { v: 3, content: 'contenu du compte' } }) }))
+    await ou
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(message.content).toBe('')
+  })
+
+  it('deux ouvertures qui se croisent : seule la dernière s’applique', async () => {
+    connecter()
+    const d = differee()
+    installerApi({
+      message: (a) =>
+        a.params.id === '3' ? d.p : ok({ message: MSG(4, 'Second', { content: { v: 3, content: 'second' } }) }),
+    })
+    const premiere = ouvrirMessage(3)
+    await ouvrirMessage(4)
+    d.fin(ok({ message: MSG(3, 'Premier', { content: { v: 3, content: 'premier' } }) }))
+    await premiere
+    expect(bibliotheque.ouvert.id).toBe(4)
+    expect(message.content).toBe('second')
+  })
+
+  it('EnregistrerMessage : réussite, erreur, panneau et nom remis à zéro à la déconnexion et à la réinitialisation', async () => {
+    connecter()
+    installerApi({
+      'message-creation': ok({ message: MSG(9, 'Copie'), quota: { used: 4, max: 200 } }),
+      'message-modification': ko(400, 'invalid', 'Refusé.'),
+    })
+    const w = mount(EnregistrerMessage, { attachTo: document.body })
+    message.content = 'Texte'
+    // réussite visible, puis effacée par « Nouveau message »
+    await w.find('button.btn').trigger('click')
+    await w.find('#enreg-nom').setValue('Copie')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain('Message enregistré sous « Copie ».')
+    reinitialiser()
+    await flushPromises()
+    expect(w.text()).not.toContain('Message enregistré sous')
+    // panneau ouvert avec un nom, puis déconnexion
+    await w.find('button.btn').trigger('click')
+    expect(w.find('#enreg-nom').exists()).toBe(true)
+    oublierCompte()
+    connecter()
+    await flushPromises()
+    expect(w.find('#enreg-nom').exists()).toBe(false)
+    // erreur effacée par la déconnexion
+    message.content = 'Autre'
+    await w.find('button.btn').trigger('click')
+    await w.find('#enreg-nom').setValue('   ')
+    await w.find('form').trigger('submit')
+    expect(w.text()).toContain('Donnez un nom')
+    oublierCompte()
+    connecter()
+    await flushPromises()
+    expect(w.text()).not.toContain('Donnez un nom')
+    w.unmount()
+  })
+
+  it('démarrage avec session expirée : le message ouvert mémorisé et le brouillon sont effacés de l’appareil', () => {
+    localStorage.setItem('dwm.ouvert', JSON.stringify({ v: 1, id: 3, nom: 'Règlement' }))
+    localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'contenu du compte' }))
+    message.content = 'contenu du compte'
+    expect(bibliotheque.ouvert).toBeNull() // pas encore restauré au démarrage
+    oublierCompte() // « moi » répond anonyme
+    expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+    expect(localStorage.getItem('dwm.brouillon')).toBeNull()
+    expect(message.content).toBe('')
+  })
+
+  it('déconnexion non confirmée : l’appareil oublie le compte et l’avis français est affiché', async () => {
+    connecter()
+    installerApi({ 'compte-deconnexion': ko(500, 'server_error', 'Erreur.') })
+    const r = await deconnecter()
+    expect(r.ok).toBe(false)
+    expect(compte.statut).toBe('anonyme')
+    expect(compte.utilisateur).toBeNull()
+    expect(compte.avis).toBe('Déconnexion non confirmée par le site. Réessayez.')
+    connecter()
+    installerApi({ 'compte-deconnexion': ok({ authenticated: false }) })
+    await deconnecter()
+    expect(compte.avis).toBe('')
+  })
+
+  it('« ＋ Nouveau message » de la bibliothèque passe par la confirmation de l’éditeur', async () => {
+    connecter()
+    installerApi({ messages: ok({ messages: [], quota: { used: 0, max: 200 }, max_size_bytes: 65536 }), webhooks: ok({ webhooks: [], quota: { used: 0, max: 50 } }) })
+    const ed = mount(EditeurMessage, { attachTo: document.body })
+    const w = mount(EcranBibliotheque, { attachTo: document.body })
+    await flushPromises()
+    message.content = 'Texte à ne pas perdre'
+    await w.find('.hello-nouveau').trigger('click')
+    await flushPromises()
+    expect(location.hash).toBe('#/editeur')
+    expect(document.body.textContent).toContain('Repartir d’un message vide ?')
+    expect(message.content).toBe('Texte à ne pas perdre') // rien n'est effacé sans confirmation
+    ;[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Annuler')).click()
+    await flushPromises()
+    expect(message.content).toBe('Texte à ne pas perdre')
+    // éditeur vide : pas de confirmation, repart de zéro
+    reinitialiser()
+    await w.find('.hello-nouveau').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).not.toContain('Repartir d’un message vide ?')
+    w.unmount()
+    ed.unmount()
+  })
+})

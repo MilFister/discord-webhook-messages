@@ -2,9 +2,9 @@
 // Écran « Éditeur de message » : onglets Éditer/Aperçu (mobile), deux colonnes (≥ 768 px), sommaire (≥ 1 200 px).
 // Les deux colonnes restent dans le DOM : le CSS (mise-en-page.css) n'affiche que la bonne, donc la saisie
 // est conservée quand on change d'onglet. Les sections suivantes (comptes…) viendront plus tard.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { LIMITES, compter } from '../discord/limits.js'
-import { estVide, message, reinitialiser } from '../state/message.js'
+import { demandeNouveau, estVide, message, reinitialiser } from '../state/message.js'
 import { validerAvatar, validerNom } from '../discord/webhook.js'
 import { identite, raison } from '../state/webhook.js'
 import { compteurs } from '../state/compteurs.js'
@@ -100,6 +100,7 @@ function nouveau() {
   }
   confirmation.value = true
 }
+watch(demandeNouveau, () => nouveau())
 function fermer() {
   confirmation.value = false
   nextTick(() => boutonNouveau.value?.focus())

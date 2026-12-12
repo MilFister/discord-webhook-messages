@@ -5,10 +5,10 @@
 // - anonyme : lien discret vers la connexion (le brouillon reste sur l'appareil).
 import { computed, nextTick, ref } from 'vue'
 import { MESSAGE_SESSION_FINIE_MODIFS, bibliotheque, enregistrer, enregistrerSous, modifie } from '../state/bibliotheque.js'
-import { compte } from '../state/compte.js'
+import { compte, surOubliCompte } from '../state/compte.js'
 import { MESSAGE_FICHIERS_NON_ENREGISTRES, nomPropose } from '../state/formatBibliotheque.js'
 import { fichiers } from '../state/fichiers.js'
-import { donneesBrouillon, message } from '../state/message.js'
+import { donneesBrouillon, message, surReinitialisation } from '../state/message.js'
 import NoteErreur from './NoteErreur.vue'
 
 const connecte = computed(() => compte.statut === 'connecte')
@@ -22,6 +22,14 @@ const erreur = ref('')
 const reussite = ref('')
 const champNom = ref(null)
 const boutonOuvrir = ref(null)
+
+// Déconnexion ou « Nouveau message » : rien de l'ancien message (réussite, erreur, nom) ne reste affiché.
+function remettreAZero() {
+  reussite.value = erreur.value = nom.value = ''
+  panneau.value = false
+}
+surOubliCompte(remettreAZero)
+surReinitialisation(remettreAZero)
 
 function ouvrirPanneau() {
   erreur.value = reussite.value = ''
@@ -45,7 +53,8 @@ async function valider() {
   erreur.value = reussite.value = ''
   const r = await enregistrerSous(n)
   enCours.value = false
-  if (r.ok) {
+  if (r.ok && r.obsolete) panneau.value = false // le message a changé pendant la requête : rien à annoncer ici
+  else if (r.ok) {
     panneau.value = false
     reussite.value = `Message enregistré sous « ${r.nom} ».`
   } else erreur.value = r.message

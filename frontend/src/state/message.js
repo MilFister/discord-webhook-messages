@@ -5,7 +5,7 @@
  * il n'est jamais écrit dans localStorage, ni dans le brouillon, ni ailleurs. Seuls les champs
  * listés dans CHAMPS_BROUILLON peuvent être enregistrés.
  */
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { viderFichiers } from './fichiers.js'
 import { embedSansSaisie, embedsEnregistrables, nettoyerEmbeds } from '../discord/embeds.js'
 
@@ -50,6 +50,12 @@ export function appliquer(donnees, etat = message) {
   etat.proteger = donnees.proteger !== false // absente (brouillon v1 ou v2) → protection activée
   for (const k of ['silencieux', 'masquerLiens', 'fil', 'forum']) etat[k] = donnees[k] === true // option absente → désactivée
   if (etat.fil && etat.forum) etat.forum = false // « fil » et « post de forum » s'excluent
+}
+
+/** « ＋ Nouveau message » demandé depuis un autre écran : l'éditeur (toujours monté) lance son flux, confirmation comprise. */
+export const demandeNouveau = ref(0)
+export function demanderNouveau() {
+  demandeNouveau.value++
 }
 
 const ecouteursReinitialisation = []

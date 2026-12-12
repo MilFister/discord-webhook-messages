@@ -6,12 +6,14 @@ import EnvoiMessage from './components/EnvoiMessage.vue'
 import { chargerSession, compte } from './state/compte.js'
 import { ECRANS_CONNECTES, apres, remplacer, route } from './state/route.js'
 import { demarrerBibliotheque } from './state/bibliotheque.js'
+import { edition } from './state/modificationSuivi.js'
 import { demarrerVerification, raison } from './state/webhook.js'
 
 const EcranConnexion = defineAsyncComponent(() => import('./components/EcranConnexion.vue'))
 const EcranInscription = defineAsyncComponent(() => import('./components/EcranInscription.vue'))
 const EcranCompte = defineAsyncComponent(() => import('./components/EcranCompte.vue'))
 const EcranBibliotheque = defineAsyncComponent(() => import('./components/EcranBibliotheque.vue'))
+const EcranModificationSuivi = defineAsyncComponent(() => import('./components/EcranModificationSuivi.vue'))
 
 const version = __APP_VERSION__
 const API_ETAT = 'api/index.php?route=etat'
@@ -33,14 +35,18 @@ const TITRES = {
   'compte-suppression': 'Supprimer mon compte',
   bibliotheque: 'Ma bibliothèque',
   'bibliotheque-webhooks': 'Ma bibliothèque',
+  'bibliotheque-suivis': 'Messages suivis',
+  'suivi-modification': '', // « Modifier « nom » » : le nom du suivi ouvert
 }
-const estCompte = computed(() => route.value in TITRES)
-const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : estCompte.value ? 'compte' : 'editeur'))
-const retour = computed(() => (route.value.startsWith('compte-') ? '#/compte' : '#/editeur'))
+const estSuivi = computed(() => route.value === 'suivi-modification')
+const estCompte = computed(() => route.value in TITRES && !estSuivi.value)
+const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : estSuivi.value ? 'suivi' : estCompte.value ? 'compte' : 'editeur'))
+const retour = computed(() => (estSuivi.value ? '#/bibliotheque/suivis' : route.value.startsWith('compte-') ? '#/compte' : '#/editeur'))
+const titreEcran = computed(() => (estSuivi.value ? `Modifier « ${edition.nom} »` : ecran.value === 'envoi' ? 'Envoyer le message' : TITRES[route.value] || ''))
 const estBibliotheque = computed(() => route.value.startsWith('bibliotheque'))
 // Un écran réservé aux comptes n'est montré qu'une fois la session connue et ouverte.
 const attente = computed(() => ECRANS_CONNECTES.includes(route.value) && compte.statut === 'inconnu')
-const indisponible = computed(() => estCompte.value && compte.statut === 'indisponible')
+const indisponible = computed(() => (estCompte.value || estSuivi.value) && compte.statut === 'indisponible')
 const accesConnecte = computed(() => ECRANS_CONNECTES.includes(route.value) && (compte.statut === 'connecte' || compte.supprime))
 
 // Redirections : écran connecté sans session → connexion (on retient où l'on allait) ; connexion et inscription
@@ -66,6 +72,15 @@ watch(
   route,
   () => {
     if (route.value === 'envoi' && raison.value) remplacer('editeur')
+  },
+  { immediate: true },
+)
+// On n'arrive sur #/suivi/modification qu'avec un message suivi ouvert (en mémoire) : après un rechargement de la page ou
+// avec un lien direct, on retombe sur la liste. L'adresse ne contient jamais ni lien ni identifiant.
+watch(
+  [route, () => compte.statut],
+  () => {
+    if (route.value === 'suivi-modification' && compte.statut === 'connecte' && edition.suiviId === null) remplacer('bibliotheque-suivis')
   },
   { immediate: true },
 )
@@ -128,7 +143,7 @@ function eviter(e, id) {
       <a class="skip cols" href="#editeur" @click="eviter($event, 'editeur')">Aller à l’éditeur</a>
       <a class="skip cols" href="#apercu" @click="eviter($event, 'apercu')">Aller à l’aperçu et à l’envoi</a>
     </template>
-    <BarreHaute :sous-titre="ecran === 'envoi' ? 'Envoyer le message' : TITRES[route] || ''" :retour="retour" />
+    <BarreHaute :sous-titre="titreEcran" :retour="retour" />
     <main v-show="ecran === 'editeur'">
       <h1 class="vh">Éditeur de message</h1>
       <div v-if="nonInstalle" class="note in" role="note">
@@ -143,7 +158,18 @@ function eviter(e, id) {
     <main v-if="ecran === 'envoi'">
       <EnvoiMessage />
     </main>
-    <main v-if="ecran === 'compte'" class="page">
+    <main v-if="ecran === 'suivi'" class="page-suivi">
+      <p v-if="attente" class="hint chargement" role="status">Chargement du compte…</p>
+      <div v-else-if="indisponible" class="note in" role="status">
+        <span aria-hidden="true">ℹ</span>
+        <span>
+          Les comptes sont momentanément indisponibles. Vos changements restent dans cet écran tant que la page est ouverte.
+          <a class="link" href="#/editeur">Retour à l’éditeur</a>
+        </span>
+      </div>
+      <EcranModificationSuivi v-else-if="accesConnecte && edition.suiviId !== null" />
+    </main>
+    <main v-if="ecran === 'compte'" class="page" :class="{ large: route === 'bibliotheque-suivis' }">
       <p v-if="attente" class="hint chargement" role="status">Chargement du compte…</p>
       <div v-else-if="indisponible" class="note in" role="status">
         <span aria-hidden="true">ℹ</span>

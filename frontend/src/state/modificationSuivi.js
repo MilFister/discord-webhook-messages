@@ -30,6 +30,7 @@ const vide = () => ({
   identite: { nom: '', avatar: '' }, // lecture seule
   piecesJointes: [], // lecture seule
   ignores: { apercus: 0 },
+  imagesPieces: false, // une image d'embed vient d'une pièce jointe (adresse remplacée par attachment://)
   horodatage: '',
   modifieLe: null,
   origine: '', // empreinte du contenu de l'éditeur à l'ouverture (ou après le dernier enregistrement)
@@ -57,6 +58,7 @@ let lectureAilleurs = null // conversion de la version trouvée sur Discord quan
 let identiteWebhook = null // nom et avatar du webhook, pour le mode de repli
 let generation = 0 // une fermeture ou une nouvelle ouverture rend périmées les réponses en cours
 
+const avecAction = (note, action) => ({ ...note, action }) // action du bouton « Réessayer » : 'recharger' | 'enregistrer'
 const noteApi = (r) => ({ role: 'alert', niveau: 'er', icone: '✖', titre: '', texte: r.message, reessayer: false })
 const noteRepli = () => ({
   role: 'alert', niveau: 'wa', icone: '⚠', reessayer: true,
@@ -77,6 +79,7 @@ export function ouvrirEdition(suivi, messageDiscord) {
   edition.identite = c.identite
   edition.piecesJointes = c.piecesJointes
   edition.ignores = c.ignores
+  edition.imagesPieces = Object.values(conserves).some((x) => x && x.pieces)
   edition.horodatage = c.horodatage
   edition.modifieLe = c.modifieLe
   edition.origine = empreinteSuivi(c.etat, conserves)
@@ -120,7 +123,7 @@ export function marquerEnregistre() {
 async function recupererLien() {
   const l = await lienDuSuivi(edition.suiviId)
   if (!l.ok) {
-    edition.note = noteApi(l)
+    edition.note = avecAction(noteApi(l), 'recharger')
     return false
   }
   lien = l.url
@@ -182,13 +185,13 @@ async function lire(contexte, g) {
 function echecLecture(r, contexte) {
   if (r.erreur === 'reseau' && contexte === 'ouverture') {
     edition.phase = 'repli'
-    edition.note = noteRepli()
+    edition.note = avecAction(noteRepli(), 'recharger')
     lireIdentiteWebhook()
     return { ok: false, repli: true }
   }
   if (contexte === 'ouverture') {
     const n = messageSuivi(r, { phase: 'ouverture', nom: edition.nom })
-    edition.note = n
+    edition.note = avecAction(n, 'recharger')
     edition.phase = 'erreur'
     if (['introuvable', 'introuvablePourCeWebhook', 'webhookSupprime', 'fil', 'autreAuteur'].includes(r.erreur)) {
       noterErreurOuverture(edition.suiviId, carteErreur(r.erreur, n))
@@ -196,7 +199,7 @@ function echecLecture(r, contexte) {
     return { ok: false }
   }
   // Rechargement : on reste sur l'écran, les changements sont gardés.
-  edition.note = messageSuivi(r, { phase: 'modification', nom: edition.nom })
+  edition.note = avecAction(messageSuivi(r, { phase: 'modification', nom: edition.nom }), 'recharger')
   return { ok: false }
 }
 
@@ -332,13 +335,13 @@ export async function confirmerModification({ forcer = false } = {}) {
     if (g !== generation) return { ok: false, obsolete: true }
     if (!r.ok) {
       edition.occupe = false
-      edition.note = messageSuivi(r, { phase: 'modification', nom: edition.nom })
+      edition.note = avecAction(messageSuivi(r, { phase: 'modification', nom: edition.nom }), 'enregistrer')
       return { ok: false }
     }
     const c = messageVersEtatSuivi(r.message)
     if (!c.ok) {
       edition.occupe = false
-      edition.note = messageSuivi({ ok: false, erreur: c.erreur }, { phase: 'modification', nom: edition.nom })
+      edition.note = avecAction(messageSuivi({ ok: false, erreur: c.erreur }, { phase: 'modification', nom: edition.nom }), 'enregistrer')
       return { ok: false }
     }
     if (empreinteSuivi(c.etat, c.conserves) !== dernierDiscord) {
@@ -353,7 +356,7 @@ export async function confirmerModification({ forcer = false } = {}) {
   if (g !== generation) return { ok: false, obsolete: true }
   edition.occupe = false
   if (!res.ok) {
-    edition.note = messageSuivi(res, { phase: 'modification', nom: edition.nom })
+    edition.note = avecAction(messageSuivi(res, { phase: 'modification', nom: edition.nom }), 'enregistrer')
     return { ok: false }
   }
   // Réussite : ce que Discord renvoie devient la nouvelle référence ; l'éditeur garde ce que la personne voit.

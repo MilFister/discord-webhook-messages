@@ -22,17 +22,19 @@
 
 - **Focus des boîtes de l'écran de modification** : à leur fermeture (Annuler, Échap, refus de Discord), les trois boîtes (confirmation de modification, rechargement depuis Discord, sortie sans enregistrer) rendent le focus au bouton ou au lien qui les a ouvertes, comme `EditeurMessage.vue`. Un test par boîte dans `ecrans-suivis.test.js` ; ils échouent sans le correctif.
 
+- **Retouches de l'écran de modification et de la déclaration** : le drapeau de sortie par le bouton Retour est remis à zéro après « Annuler » (et à chaque nouvelle demande de sortie), si bien qu'une sortie ultérieure ne fait plus `history.back()` à tort ; le champ du lien de message ne renvoie vers « lien reconnu » (`aria-describedby`) que lorsque cet élément existe.
+
 ### Tests automatiques (résultats réels, après la dernière construction)
 
 - **Site (PHP 8.5.4)** : 143 réussis, 0 échec, 56 ignorés. Les 56 ignorés sont les scénarios qui demandent une vraie base MariaDB (comptes, webhooks, messages, messages suivis, schéma) : l'atelier n'en a pas.
-- **Interface (tests automatiques)** : 833 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
+- **Interface (tests automatiques)** : 838 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
 
 ### Empreintes des archives (SHA-256)
 
-- Installation complète : `discord-webhook-messages-v0.6.0.zip` (230407 octets)
-  - `f8198821a77800e67b4229c2f1328da19fb8d67c0076211816c22b3e22e99845`
-- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (229525 octets)
-  - `3123b6ef08826a1d6e26fe27d7a2da26b183f7acc322310b1cd84d67bec00bd7`
+- Installation complète : `discord-webhook-messages-v0.6.0.zip` (230531 octets)
+  - `b540307b77802f000b82cfad9f12022b26b5f7ba0c6297ec211dd2b361a76ad1`
+- Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (229649 octets)
+  - `d6af88642cb8d2436aaff3e8510b34bc186c7b93e792675f726b990a642761d0`
 
 Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 
@@ -67,8 +69,8 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur**. Donc :
 ## Comment tester la v0.6
 
 - Installation complète : `discord-webhook-messages-v0.6.0.zip` (empreinte : `…zip.sha256`)
-  - `f8198821a77800e67b4229c2f1328da19fb8d67c0076211816c22b3e22e99845`
+  - `b540307b77802f000b82cfad9f12022b26b5f7ba0c6297ec211dd2b361a76ad1`
 - Mise à jour depuis la v0.5 : `discord-webhook-messages-v0.6.0-mise-a-jour.zip`
-  - `3123b6ef08826a1d6e26fe27d7a2da26b183f7acc322310b1cd84d67bec00bd7`
+  - `d6af88642cb8d2436aaff3e8510b34bc186c7b93e792675f726b990a642761d0`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.5 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

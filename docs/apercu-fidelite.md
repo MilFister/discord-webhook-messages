@@ -55,7 +55,7 @@ Les contrastes de toutes ces paires sont calculés dans la charte (§3.2) : tous
 
 De haut en bas, dans la colonne de gauche de la carte (chaque bloc est facultatif ; un bloc absent **ne laisse aucun espace**) :
 
-1. **Auteur** : icône ronde de 24 px (facultative), puis le nom ; le nom est un lien si l'auteur a une adresse.
+1. **Auteur** : icône ronde de 24 px (facultative), puis le nom ; le nom est un lien si l'auteur a une adresse. **L'auteur n'apparaît que si son nom est rempli** : une icône seule ne s'affiche pas et ne rend pas un embed affichable (Discord ne l'affiche jamais, et `construireEmbed` ne l'envoie pas). L'éditeur signale l'erreur près du champ.
 2. **Titre** : un lien si l'embed a une adresse (couleur de lien), sinon texte de la couleur des noms.
 3. **Description**.
 4. **Champs** (grille, §6).

@@ -73,7 +73,7 @@ export function embedAffichable(e) {
   if (!e || typeof e !== 'object') return false
   const a = e.author && typeof e.author === 'object' ? e.author : {}
   return (
-    net(e.title) !== '' || net(e.description) !== '' || net(a.name) !== '' || imageSure(a.icon_url) !== '' ||
+    net(e.title) !== '' || net(e.description) !== '' || net(a.name) !== '' ||
     net(e.footer_text) !== '' || formaterDate(e.timestamp) !== '' ||
     imageSure(e.image_url) !== '' || imageSure(e.thumbnail_url) !== '' || (Array.isArray(e.fields) && e.fields.some(champAffichable))
   )

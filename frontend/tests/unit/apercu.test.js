@@ -63,4 +63,16 @@ describe('aperçu Discord', () => {
     expect(themeApercu.value).toBe('dark')
     expect(document.documentElement.getAttribute('data-theme')).not.toBe('dark')
   })
+
+  it('un auteur réduit à son icône n’est pas affiché et ne rend pas l’embed affichable', () => {
+    const icone = 'https://exemple.fr/a.png'
+    const seul = mount(ApercuDiscord, { props: { texte: '', embeds: [{ author: { icon_url: icone } }] } })
+    expect(seul.findAll('.em')).toHaveLength(0)
+    const avecTitre = mount(ApercuDiscord, { props: { texte: '', embeds: [{ title: 'T', author: { icon_url: icone } }] } })
+    expect(avecTitre.findAll('.em')).toHaveLength(1)
+    expect(avecTitre.find('.ea').exists()).toBe(false)
+    const avecNom = mount(ApercuDiscord, { props: { texte: '', embeds: [{ author: { name: 'Moi', icon_url: icone } }] } })
+    expect(avecNom.find('.ea').exists()).toBe(true)
+    expect(avecNom.find('.ea img.ic').exists()).toBe(true)
+  })
 })

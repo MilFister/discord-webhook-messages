@@ -28,7 +28,7 @@ const rangees = computed(() =>
   rangeesDeChamps(champs.value, miniature.value !== '').map((r) => ({ classe: classeRangee(r.length), champs: r })),
 )
 const aPied = computed(() => plein(e.value.footer_text) || date.value !== '')
-const aAuteur = computed(() => plein(auteur.value.name) || iconeAuteur.value !== '')
+const aAuteur = computed(() => plein(auteur.value.name))
 const LIEN = { target: '_blank', rel: 'noopener noreferrer nofollow' }
 </script>
 

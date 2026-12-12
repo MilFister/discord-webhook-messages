@@ -131,7 +131,7 @@ case "$BASE" in
     *) info "site en HTTP : Strict-Transport-Security non attendu" ;;
 esac
 ROBOTS=$(entete "$H" 'X-Robots-Tag')
-[ -n "$ROBOTS" ] && info "X-Robots-Tag: $ROBOTS (à retirer en v1.0)" || info "pas de X-Robots-Tag (normal à partir de la v1.0)"
+[ -n "$ROBOTS" ] && info "X-Robots-Tag: $ROBOTS (attendu seulement en 0.x)" || info "pas de X-Robots-Tag (normal à partir de la v1.0)"
 echo
 
 echo "3. API : en-têtes posés par PHP"
@@ -182,6 +182,14 @@ if [ "$code" = "200" ] && grep -q '"authenticated":false' "$TMP/c"; then
     fi
 else
     echec "GET moi → $code (attendu 200 et « authenticated »: false)"
+fi
+# Lot 7 : route publique « legal » (nom de l'éditeur et contact), 200 même avant l'installation, ni CORS ni cookie.
+code=$(api GET legal)
+api_entetes "GET legal"
+if [ "$code" = "200" ] && grep -q '"publisher_name"' "$TMP/c" && grep -q '"contact_email"' "$TMP/c"; then
+    ok "GET legal → 200, publique, no-store, sans cookie"
+else
+    echec "GET legal → ${code:-aucune réponse} (attendu 200 avec publisher_name et contact_email)"
 fi
 # Refus sans session : 401 attendu (503 si les comptes sont indisponibles).
 refus_sans_session() {

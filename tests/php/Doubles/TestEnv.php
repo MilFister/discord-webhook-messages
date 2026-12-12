@@ -45,6 +45,8 @@ final class TestEnv
             $cipher,
             self::cheapHasher(),
             static fn (callable $work): mixed => $work(),
+            null,
+            new MemorySettingsRepository($store),
         );
         $env = new self($services, 'mémoire');
         $env->store = $store;
@@ -60,7 +62,7 @@ final class TestEnv
         if ($services->cipher === null) {
             $services = new Services(
                 $services->users, $services->attempts, $services->webhooks, $services->messages, $services->trackedMessages, $services->clock,
-                WebhookCipher::fromBase64(base64_encode(random_bytes(32))), $services->hasher, $services->transaction(),
+                WebhookCipher::fromBase64(base64_encode(random_bytes(32))), $services->hasher, $services->transaction(), null, $services->settings,
             );
         }
         $env = new self($services, 'MariaDB');
@@ -151,6 +153,29 @@ final class TestEnv
             'INSERT INTO messages (user_id, name, content, size_bytes, created_at, updated_at) VALUES (:u, :n, :c, :s, UTC_TIMESTAMP(), UTC_TIMESTAMP())'
         );
         $stmt->execute(['u' => $userId, 'n' => $name, 'c' => $contentJson, 's' => strlen($contentJson)]);
+    }
+
+    /** Fixe la dernière visite d'un compte (« Y-m-d H:i:s », UTC). */
+    public function setLastSeen(int $userId, string $date): void
+    {
+        if ($this->pdo === null) {
+            $this->store->users[$userId]['last_seen_at'] = $date;
+
+            return;
+        }
+        $stmt = $this->pdo->prepare('UPDATE users SET last_seen_at = :d WHERE id = :u');
+        $stmt->execute(['d' => $date, 'u' => $userId]);
+    }
+
+    /** Efface la réservation de la purge (MariaDB : la table settings est partagée entre les tests). */
+    public function resetPurgeSlot(): void
+    {
+        if ($this->pdo === null) {
+            $this->store->settings = [];
+
+            return;
+        }
+        $this->pdo->exec("DELETE FROM settings WHERE name = 'inactive_purge_at'");
     }
 
     /** Lignes de ce compte dans une table (webhooks, messages) ou « users » : pour vérifier la cascade. */

@@ -33,4 +33,11 @@ interface UserRepository
 
     /** Supprime le compte ; la cascade efface webhooks, messages… Renvoie false s'il n'existait pas. */
     public function delete(int $id): bool;
+
+    /**
+     * Supprime les comptes dont last_seen_at est strictement plus ancien que $cutoff (la cascade efface leurs données).
+     *
+     * @return int nombre de comptes supprimés
+     */
+    public function deleteInactiveBefore(\DateTimeImmutable $cutoff): int;
 }

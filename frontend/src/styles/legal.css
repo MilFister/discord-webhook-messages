@@ -1,0 +1,47 @@
+/*
+ * Pages légales (maquette docs/maquettes/pages-legales.html) et liens du pied de page.
+ * Couleurs uniquement par les variables de variables.css : les contrastes AA des deux thèmes sont ceux de la charte.
+ */
+
+/* Sommaire : quatre liens, 44 px de haut au moins. */
+.toc { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px; padding: 4px; background: var(--sf2); border-radius: 16px; }
+.toc a {
+  flex: 1 1 140px; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 8px;
+  border: 2px solid transparent; border-radius: 12px; font-weight: 700; color: var(--ink); text-decoration: none; text-align: center;
+}
+.toc a:hover, .toc a[aria-current='location'] { background: var(--sf); }
+/* État courant : contour 2 px --acc (pas d'ombre : la seule de l'interface est celle du bouton principal, charte §4.2). */
+.toc a[aria-current='location'] { border-color: var(--acc); }
+
+/* Texte de lecture. */
+/* Marge de défilement : barre collante (.top.sub) + contour de focus (3 px + 2 px de décalage) + un peu d'air.
+   Dès 420 px la barre tient sur une ligne (65 px) : 84 px, comme section[id] de mise-en-page.css (les .doc sont des <article>).
+   Sous 420 px elle passe sur deux lignes (95 px : Retour + thème, puis le titre, voir editeur.css) : 104 px. */
+.doc { scroll-margin-top: 84px; }
+@media (max-width: 419px) {
+  .doc { scroll-margin-top: 104px; }
+}
+.doc h2 { display: block; font-size: 22px; }
+.doc h3 { font-size: 17px; margin: 18px 0 6px; }
+.doc p, .doc li { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.doc ul { margin: 0 0 10px; padding-left: 22px; }
+.doc .upd { font-size: 13px; color: var(--mut); margin: 0 0 12px; }
+.doc dl { margin: 0 0 10px; }
+.doc dt { font-weight: 700; margin-top: 10px; }
+.doc dd { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.doc a.lnkrow { display: inline-flex; }
+.doc code { font-size: 0.92em; background: var(--sf2); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }
+.doc a.lien-contact { color: var(--acci); font-weight: 700; text-decoration: underline; }
+.doc :focus-visible { outline: 3px solid var(--foc); outline-offset: 2px; }
+
+/* Tableaux : défilement horizontal dans leur cadre sur un petit écran, jamais dans la page. */
+.table-legal { overflow-x: auto; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; }
+.table-legal table { border-collapse: collapse; width: 100%; min-width: 440px; font-size: 14px; line-height: 1.45; }
+.table-legal th, .table-legal td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line); }
+.table-legal thead th { border-top: 0; background: var(--sf2); color: var(--ink); }
+
+/* Inscription : liens vers les CGU et la confidentialité. */
+.liens-legaux { display: flex; flex-direction: column; margin: 4px 0 0; }
+
+/* Pied de page : quatre liens, puis la mention et la version. */
+.foot-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; margin-bottom: 6px; }

@@ -8,6 +8,8 @@ set -euo pipefail
 
 RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RACINE"
+# shellcheck source=scripts/lib-livraison.sh
+. scripts/lib-livraison.sh
 
 erreur() { echo "ERREUR : $*" >&2; exit 1; }
 info()   { echo "==> $*"; }
@@ -42,8 +44,10 @@ trap 'rm -rf "$TMP"' EXIT
 STAGE="$TMP/complet"
 mkdir -p "$STAGE"
 
-info "Copie des fichiers suivis par git"
-git ls-files -z --cached --others --exclude-standard \
+info "Copie des fichiers de scripts/fichiers-livres.txt (suivis par git)"
+mapfile -t ENTREES < <(entrees_livrees complet)
+[ "${#ENTREES[@]}" -gt 0 ] || erreur "scripts/fichiers-livres.txt est vide"
+git ls-files -z --cached --others --exclude-standard -- "${ENTREES[@]}" \
     | tar --null -T - -cf - \
     | tar -xf - -C "$STAGE"
 
@@ -66,7 +70,12 @@ cd "$RACINE"
 # --- 3. Archive de mise à jour : sans install.php, config locale, storage/ ---
 MAJ="$TMP/maj"
 cp -a "$STAGE" "$MAJ"
-rm -f "$MAJ/public/install.php" "$MAJ/config/config.local.php"
+# Ce qui n'est que de portée « complet » dans scripts/fichiers-livres.txt n'est pas dans la mise à jour.
+mapfile -t COMMUNS < <(entrees_livrees)
+while IFS= read -r e; do
+    printf '%s\n' "${COMMUNS[@]}" | grep -qxF "$e" || rm -rf "${MAJ:?}/${e%/}"
+done < <(entrees_livrees complet)
+rm -f "$MAJ/config/config.local.php"
 rm -rf "$MAJ/storage"
 
 # --- 4. ZIP + vérifications -------------------------------------------------

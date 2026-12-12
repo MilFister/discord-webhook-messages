@@ -87,6 +87,11 @@ final class EspionUtilisateurs implements UserRepository
     {
         return $this->inner->delete($id);
     }
+
+    public function deleteInactiveBefore(\DateTimeImmutable $cutoff): int
+    {
+        return $this->inner->deleteInactiveBefore($cutoff);
+    }
 }
 
 /** Environnement en mémoire dont le dépôt d'utilisateurs est espionné. @return array{TestEnv, EspionUtilisateurs} */

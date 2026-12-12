@@ -21,7 +21,8 @@ ini_set('log_errors', '1');
 $dwmLogDir = APP_ROOT . '/storage/logs';
 if (is_dir($dwmLogDir) || (is_writable(APP_ROOT . '/storage') && @mkdir($dwmLogDir, 0750))) {
     if (is_writable($dwmLogDir)) {
-        ini_set('error_log', $dwmLogDir . '/php-' . gmdate('Y-m') . '.log');
+        // Un fichier par jour : App\LogPurger efface ceux de plus de 90 jours (cahier des charges § 4).
+        ini_set('error_log', $dwmLogDir . '/php-' . gmdate('Y-m-d') . '.log');
     }
 }
 unset($dwmLogDir);

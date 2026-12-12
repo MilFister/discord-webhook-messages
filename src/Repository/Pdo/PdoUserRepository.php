@@ -89,6 +89,14 @@ final class PdoUserRepository implements UserRepository
         return $stmt->rowCount() > 0; // la suppression peut se fier à rowCount() (§ 17.8.1)
     }
 
+    public function deleteInactiveBefore(\DateTimeImmutable $cutoff): int
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM users WHERE last_seen_at < :cutoff'); // index users_last_seen_at
+        $stmt->execute(['cutoff' => PdoDates::format($cutoff)]);
+
+        return $stmt->rowCount();
+    }
+
     /** @return array<string, mixed>|null */
     private static function row(mixed $row): ?array
     {

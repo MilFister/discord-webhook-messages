@@ -18,6 +18,7 @@ final class Api
     {
         return [
             'etat' => ['GET' => [StatusController::class, 'show', Guard::PUBLIC]],
+            'legal' => ['GET' => [LegalController::class, 'show', Guard::PUBLIC]],
             'moi' => ['GET' => [AccountController::class, 'me', Guard::DATABASE_SOFT]],
             'compte-inscription' => ['POST' => [AccountController::class, 'register', Guard::ANONYMOUS_WRITE]],
             'compte-connexion' => ['POST' => [AccountController::class, 'login', Guard::ANONYMOUS_WRITE]],

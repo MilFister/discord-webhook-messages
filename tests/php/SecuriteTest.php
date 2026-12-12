@@ -63,6 +63,17 @@ return [
         assertSame('noindex, nofollow', SecurityHeaders::common(false, '0.1.0')['X-Robots-Tag']);
         assertTrue(!isset(SecurityHeaders::common(false, '1.0.0')['X-Robots-Tag']), 'noindex en v1.0');
     },
+    'v1.0 : plus de noindex dans public/.htaccess, robots.txt autorise sauf api/ et install.php' => function (): void {
+        assertSame('1.0.0', trim((string) file_get_contents(APP_ROOT . '/VERSION')), 'VERSION');
+        $ht = (string) file_get_contents(APP_ROOT . '/public/.htaccess');
+        assertTrue(preg_match('/^\s*Header\b.*X-Robots-Tag/mi', $ht) !== 1, 'X-Robots-Tag encore posé par public/.htaccess');
+        $robots = (string) file_get_contents(APP_ROOT . '/public/robots.txt');
+        assertTrue(preg_match('/^\s*Disallow:\s*\/\s*$/m', $robots) !== 1, 'robots.txt interdit tout le site');
+        assertTrue(preg_match('/^Disallow:\s*\/api\/\s*$/m', $robots) === 1, 'api/ doit être exclu');
+        assertTrue(preg_match('/^Disallow:\s*\/install\.php\s*$/m', $robots) === 1, 'install.php doit être exclu');
+        $page = (string) file_get_contents(APP_ROOT . '/public/index.html');
+        assertTrue(stripos($page, 'name="robots"') === false, 'meta robots dans la page publique');
+    },
     'chemin de base vu par le navigateur' => function (): void {
         assertSame('/', Request::baseDir(['REQUEST_URI' => '/install.php', 'SCRIPT_NAME' => '/install.php']));
         assertSame('/projet/', Request::baseDir(['REQUEST_URI' => '/projet/install.php?etape=2', 'SCRIPT_NAME' => '/projet/install.php']));
@@ -168,6 +179,56 @@ return [
         assertTrue(str_contains($out, 'fournis par l’hébergement'), 'texte neutre absent');
         assertTrue(!str_contains($out, 'hote-secret.exemple'), 'DB_HOST affiché');
         assertTrue(!str_contains($out, 'base_secrete_xyz'), 'DB_NAME affiché');
+    },
+    'installeur, base injoignable (critère 23) : message clair, aucun identifiant affiché, pas de plantage' => function (): void {
+        $root = makeTempRoot();
+        mkdir($root . '/src');
+        mkdir($root . '/storage/sessions', 0700);
+        $env = ' putenv("DB_HOST=127.0.0.1"); putenv("DB_PORT=1"); putenv("DB_NAME=nom_secret_xyz"); putenv("DB_USER=util_secret_xyz"); putenv("DB_PASSWORD=mdp_secret_xyz");';
+        $boot = '<?php define("APP_ROOT", ' . var_export(APP_ROOT, true) . '); require APP_ROOT . "/src/bootstrap.php"; ini_set("error_log", "/dev/null");';
+        // Premier accès : le contrôle du verrou ne peut pas lire la base ; l'étape 1 s'affiche quand même.
+        $out = runIsolated($boot . $env . ' $_SERVER["REQUEST_METHOD"] = "GET";'
+            . ' App\Install\Installer::run(' . var_export($root, true) . ', App\Http\SecurityHeaders::newNonce()); echo "\nCODE=" . (int) http_response_code();');
+        assertTrue(str_contains($out, 'Étape 1 sur 6'), 'étape 1 non rendue : ' . substr($out, 0, 200));
+        assertTrue(str_contains($out, 'CODE=0') || str_contains($out, 'CODE=200'), 'code HTTP d’erreur : ' . substr($out, -20)); // 0 : aucun code posé (200)
+        // Étape 2, « Tester la connexion » : message en français, sans aucun des accès.
+        $sid = bin2hex(random_bytes(16));
+        file_put_contents($root . '/storage/sessions/sess_' . $sid, 'csrf|s:4:"abcd";done|i:1;');
+        $out = runIsolated($boot . $env . ' $_SERVER["REQUEST_METHOD"] = "POST"; $_GET["etape"] = "2";'
+            . ' $_COOKIE["dwm_install"] = ' . var_export($sid, true) . '; $_POST = ["csrf" => "abcd", "action" => "test"];'
+            . ' App\Install\Installer::run(' . var_export($root, true) . ', App\Http\SecurityHeaders::newNonce());');
+        assertTrue(str_contains($out, 'Le serveur de base de données ne répond pas'), 'message de base injoignable absent : ' . substr($out, 0, 300));
+        assertTrue(str_contains($out, 'Étape 2 sur 6'), 'l’étape 2 n’est pas réaffichée');
+        foreach (['nom_secret_xyz', 'util_secret_xyz', 'mdp_secret_xyz', 'SQLSTATE', 'Fatal', 'Warning'] as $s) {
+            assertTrue(!str_contains($out, $s), "« $s » apparaît dans la page");
+        }
+    },
+    'installeur étape 5 : une adresse de contact qui détournerait le lien mailto: est refusée (revue v1.0)' => function (): void {
+        // FILTER_VALIDATE_EMAIL admet « ? », « & », « = » et « % » avant le @ : « mailto:contact?bcc=… »
+        // ajouterait un destinataire caché à chaque e-mail écrit depuis les pages légales.
+        $post = static function (string $contact): string {
+            $root = makeTempRoot();
+            mkdir($root . '/src');
+            mkdir($root . '/storage/sessions', 0700);
+            $sid = bin2hex(random_bytes(16));
+            file_put_contents($root . '/storage/sessions/sess_' . $sid, 'csrf|s:4:"abcd";done|i:4;');
+
+            return runIsolated('<?php define("APP_ROOT", ' . var_export(APP_ROOT, true) . '); require APP_ROOT . "/src/bootstrap.php";'
+                . ' putenv("DB_NAME"); $_SERVER["REQUEST_METHOD"] = "POST"; $_GET["etape"] = "5";'
+                . ' $_COOKIE["dwm_install"] = ' . var_export($sid, true) . ';'
+                . ' $_POST = ["csrf" => "abcd", "editor" => "Éditeur", "contact" => ' . var_export($contact, true) . '];'
+                . ' App\Install\Installer::run(' . var_export($root, true) . ', App\Http\SecurityHeaders::newNonce());');
+        };
+        foreach (['contact?bcc=espion@exemple.org', 'x?bcc=a%40b.fr&body=y@exemple.fr', 'a&cc=b@exemple.fr', '%0Abcc=b@exemple.fr', 'a=b@exemple.fr'] as $bad) {
+            $out = $post($bad);
+            assertTrue(str_contains($out, 'Étape 5 sur 6'), "étape 5 non rendue pour « $bad » : " . substr($out, 0, 200));
+            assertTrue(str_contains($out, 'adresse de contact simple'), "adresse « $bad » acceptée par l'installeur");
+            assertTrue(!str_contains($out, 'ne permet pas de joindre la base'), "adresse « $bad » transmise à la base");
+        }
+        // Une adresse ordinaire passe la validation (puis bute ici sur l'absence de base, ce qui est attendu).
+        $out = $post('contact.site+legal@mon-exemple.fr');
+        assertTrue(!str_contains($out, 'adresse de contact simple'), 'adresse ordinaire refusée');
+        assertTrue(str_contains($out, 'ne permet pas de joindre la base'), 'adresse ordinaire non transmise : ' . substr($out, 0, 200));
     },
     'public/.htaccess : CSP stricte, seul Discord en connect-src' => function () use ($csp): void {
         $policy = $csp();

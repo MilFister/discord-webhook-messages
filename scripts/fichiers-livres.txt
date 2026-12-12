@@ -1,0 +1,22 @@
+# Liste UNIQUE des fichiers livrés à l'hébergeur (docs/architecture.md §11).
+# Lue par scripts/construire-archive.sh (ce qui entre dans les ZIP), par scripts/controle-livraison.sh
+# (comparaison de chaque fichier des ZIP avec le dépôt) et par .githooks/pre-commit (toute modification
+# d'un de ces fichiers est une modification de code : refusée hors de « livrer.sh --corriger »).
+# Format : « portée chemin ». Un chemin qui finit par / désigne tout un dossier suivi par git.
+#   tous     : dans l'archive d'installation complète ET dans l'archive de mise à jour
+#   complet  : dans l'installation complète seulement (même si un dossier « tous » le contient, comme public/install.php)
+# Non listé ici = jamais livré (docs/, tests/, frontend/, scripts/…). vendor/ est produit par
+# « composer install --no-dev » à la construction : il n'est pas dans git, donc pas dans cette liste.
+tous    .htaccess
+tous    INSTALLATION.md
+tous    VERSION
+tous    composer.json
+tous    composer.lock
+tous    config/.htaccess
+tous    config/config.example.php
+tous    database/
+tous    public/
+tous    src/
+complet public/install.php
+complet storage/.gitkeep
+complet storage/.htaccess

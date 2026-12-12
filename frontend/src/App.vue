@@ -4,7 +4,7 @@ import BarreHaute from './components/BarreHaute.vue'
 import EditeurMessage from './components/EditeurMessage.vue'
 import EnvoiMessage from './components/EnvoiMessage.vue'
 import { chargerSession, compte } from './state/compte.js'
-import { ECRANS_CONNECTES, apres, remplacer, route } from './state/route.js'
+import { ECRANS_CONNECTES, ECRANS_LEGAUX, HASHS, apres, remplacer, route } from './state/route.js'
 import { demarrerBibliotheque } from './state/bibliotheque.js'
 import { edition } from './state/modificationSuivi.js'
 import { demarrerVerification, raison } from './state/webhook.js'
@@ -13,6 +13,7 @@ const EcranConnexion = defineAsyncComponent(() => import('./components/EcranConn
 const EcranInscription = defineAsyncComponent(() => import('./components/EcranInscription.vue'))
 const EcranCompte = defineAsyncComponent(() => import('./components/EcranCompte.vue'))
 const EcranBibliotheque = defineAsyncComponent(() => import('./components/EcranBibliotheque.vue'))
+const EcranLegal = defineAsyncComponent(() => import('./components/EcranLegal.vue'))
 const EcranModificationSuivi = defineAsyncComponent(() => import('./components/EcranModificationSuivi.vue'))
 
 const version = __APP_VERSION__
@@ -38,11 +39,12 @@ const TITRES = {
   'bibliotheque-suivis': 'Messages suivis',
   'suivi-modification': '', // « Modifier « nom » » : le nom du suivi ouvert
 }
+const estLegal = computed(() => ECRANS_LEGAUX.includes(route.value))
 const estSuivi = computed(() => route.value === 'suivi-modification')
 const estCompte = computed(() => route.value in TITRES && !estSuivi.value)
-const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : estSuivi.value ? 'suivi' : estCompte.value ? 'compte' : 'editeur'))
-const retour = computed(() => (estSuivi.value ? '#/bibliotheque/suivis' : route.value.startsWith('compte-') ? '#/compte' : '#/editeur'))
-const titreEcran = computed(() => (estSuivi.value ? `Modifier « ${edition.nom} »` : ecran.value === 'envoi' ? 'Envoyer le message' : TITRES[route.value] || ''))
+const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : estLegal.value ? 'legal' : estSuivi.value ? 'suivi' : estCompte.value ? 'compte' : 'editeur'))
+const retour = computed(() => (estLegal.value ? '#/editeur' : estSuivi.value ? '#/bibliotheque/suivis' : route.value.startsWith('compte-') ? '#/compte' : '#/editeur'))
+const titreEcran = computed(() => (estLegal.value ? 'Pages légales' : estSuivi.value ? `Modifier « ${edition.nom} »` : ecran.value === 'envoi' ? 'Envoyer le message' : TITRES[route.value] || ''))
 const estBibliotheque = computed(() => route.value.startsWith('bibliotheque'))
 // Un écran réservé aux comptes n'est montré qu'une fois la session connue et ouverte.
 const attente = computed(() => ECRANS_CONNECTES.includes(route.value) && compte.statut === 'inconnu')
@@ -94,7 +96,7 @@ watch(ecran, (e, avant) => {
   if (e === 'envoi') {
     window.scrollTo?.(0, 0)
     nextTick(() => donnerFocus(document.querySelector('header h1')))
-  } else if (avant === 'envoi' || avant === 'compte') {
+  } else if (avant === 'envoi' || avant === 'compte' || avant === 'legal') {
     // Retour à l'éditeur : le focus ne doit pas retomber sur <body>.
     window.scrollTo?.(0, 0)
     nextTick(() => donnerFocus(document.querySelector('main h1.vh')))
@@ -158,6 +160,9 @@ function eviter(e, id) {
     <main v-if="ecran === 'envoi'">
       <EnvoiMessage />
     </main>
+    <main v-if="ecran === 'legal'" class="page">
+      <EcranLegal />
+    </main>
     <main v-if="ecran === 'suivi'" class="page-suivi">
       <p v-if="attente" class="hint chargement" role="status">Chargement du compte…</p>
       <div v-else-if="indisponible" class="note in" role="status">
@@ -184,6 +189,12 @@ function eviter(e, id) {
       <EcranCompte v-else-if="accesConnecte" />
     </main>
     <footer class="foot">
+      <nav class="foot-liens" aria-label="Informations légales">
+        <a :href="HASHS['legal-mentions']">Mentions légales</a>
+        <a :href="HASHS['legal-confidentialite']">Confidentialité</a>
+        <a :href="HASHS['legal-cgu']">CGU</a>
+        <a :href="HASHS['legal-contact']">Contact</a>
+      </nav>
       Service non affilié à Discord · Réservé aux 15 ans et plus<br />
       <span class="ver">Version {{ version }}</span>
     </footer>

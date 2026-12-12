@@ -84,6 +84,37 @@ final class MemoryUserRepository implements UserRepository
 
         return true;
     }
+
+    public function deleteInactiveBefore(\DateTimeImmutable $cutoff): int
+    {
+        $count = 0;
+        foreach ($this->store->users as $id => $u) {
+            if ($u['last_seen_at'] < $cutoff->format('Y-m-d H:i:s')) {
+                $this->delete($id);
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+}
+
+final class MemorySettingsRepository implements \App\Repository\SettingsRepository
+{
+    public function __construct(private readonly MemoryStore $store)
+    {
+    }
+
+    public function claim(string $name, \DateTimeImmutable $now, int $seconds): bool
+    {
+        $last = $this->store->settings[$name] ?? null;
+        if ($last !== null && $last > $now->modify('-' . $seconds . ' seconds')->format('Y-m-d H:i:s')) {
+            return false;
+        }
+        $this->store->settings[$name] = $now->format('Y-m-d H:i:s');
+
+        return true;
+    }
 }
 
 final class MemoryAttemptRepository implements AttemptRepository

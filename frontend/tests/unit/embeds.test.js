@@ -212,6 +212,12 @@ describe('validation', () => {
     expect(raisonEmbeds([plein()])).toBeNull()
     expect(raisonEmbeds([])).toBeNull()
   })
+  it('raisonEmbeds : un problème global est renvoyé tel quel, sans « ✖ » ni numéro', () => {
+    const l = Array.from({ length: LIMITES.embeds + 1 }, () => plein())
+    const r = raisonEmbeds(l)
+    expect(r).toBe(problemesEmbeds(l)[0].texte)
+    expect(r).not.toMatch(/^✖|^Embed \d/)
+  })
 })
 
 describe('raisonIndisponible avec des embeds', () => {

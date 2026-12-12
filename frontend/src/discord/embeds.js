@@ -301,7 +301,7 @@ export function problemesEmbeds(embeds) {
 export function raisonEmbeds(embeds) {
   const p = problemesEmbeds(embeds)[0]
   if (!p) return null
-  return p.embed === null ? `✖ ${p.texte}` : `Embed ${p.embed + 1} : ${p.texte}`
+  return p.embed === null ? p.texte : `Embed ${p.embed + 1} : ${p.texte}`
 }
 
 /* ───────────────────────── État → corps Discord ───────────────────────── */

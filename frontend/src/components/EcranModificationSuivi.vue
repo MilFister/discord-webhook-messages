@@ -15,7 +15,7 @@ import {
   aDesModifications, annulerConfirmation, confirmerModification, continuerAModifier, demanderEnregistrement, edition, etatSuivi,
   fermerSuivi, listerMessagesEnregistres, partirDeVide, partirDuMessageEnregistre, raisonBlocage, rechargerSuivi,
 } from '../state/modificationSuivi.js'
-import { aller } from '../state/route.js'
+import { aller, definirGardeSortie, retirerGardeSortie, sortieRetenue } from '../state/route.js'
 import { suivreHauteurBarre } from '../reserveBarre.js'
 import ApercuDiscord from './ApercuDiscord.vue'
 import AssistantsEditeur from './AssistantsEditeur.vue'
@@ -166,13 +166,23 @@ function retourListe() {
   }
 }
 
+// Bouton Retour du navigateur : la garde retient la sortie, on affiche la même confirmation.
+watch(sortieRetenue, (hash) => {
+  if (!hash) return
+  sortieRetenue.value = ''
+  sortie.value = hash
+})
+
 onMounted(() => {
+  sortieRetenue.value = ''
+  definirGardeSortie(() => edition.actif && aDesModifications())
   requeteLarge?.addEventListener('change', surLargeur)
   document.addEventListener('click', surClic, true)
   window.addEventListener('beforeunload', avantDecharger)
   minuteur = setInterval(() => (maintenant.value = Date.now()), 15000)
 })
 onBeforeUnmount(() => {
+  retirerGardeSortie()
   requeteLarge?.removeEventListener('change', surLargeur)
   document.removeEventListener('click', surClic, true)
   window.removeEventListener('beforeunload', avantDecharger)

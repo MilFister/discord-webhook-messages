@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App.vue'
 import { utiliserFetchApi } from '../../src/api/client.js'
 import { compte, oublierCompte } from '../../src/state/compte.js'
-import { fermerSuivi } from '../../src/state/modificationSuivi.js'
+import { edition, fermerSuivi } from '../../src/state/modificationSuivi.js'
 import { nomDepuisHash, route } from '../../src/state/route.js'
 
 globalThis.__APP_VERSION__ = 'test'
@@ -140,6 +140,52 @@ describe('messages suivis dans l’application', () => {
     await w.find('header a.back').trigger('click')
     await flushPromises()
     expect(w.find('[role="alertdialog"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  async function ouvrirSuivi() {
+    const w = await monter('#/bibliotheque/suivis')
+    await w.findAll('button').find((b) => b.text().startsWith('✎ Modifier')).trigger('click')
+    await flushPromises()
+    await new Promise((r) => setTimeout(r, 50))
+    await flushPromises()
+    return w
+  }
+  const retour = async (hash) => {
+    location.hash = hash
+    window.dispatchEvent(new Event('hashchange'))
+    await flushPromises()
+  }
+
+  it('Retour du navigateur avec des changements : confirmation, Annuler garde tout, « Oui, quitter » vide', async () => {
+    const w = await ouvrirSuivi()
+    await w.find('#suivi-texte').setValue('Texte changé')
+    await retour('#/bibliotheque/suivis')
+    const d = w.find('[role="alertdialog"]')
+    expect(d.text()).toContain('Quitter sans enregistrer ?')
+    expect(w.find('#suivi-texte').element.value).toBe('Texte changé')
+    expect(route.value).toBe('suivi-modification')
+    expect(location.hash).toBe('#/suivi/modification')
+    await d.findAll('button').find((b) => b.text() === 'Annuler').trigger('click')
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false)
+    expect(w.find('#suivi-texte').element.value).toBe('Texte changé')
+    await retour('#/bibliotheque/suivis')
+    await w.find('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Oui, quitter').trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => expect(route.value).toBe('bibliotheque-suivis'))
+    expect(w.find('#suivi-texte').exists()).toBe(false)
+    expect(edition.actif).toBe(false)
+    expect(localStorage.length).toBe(0)
+    expect(location.href).not.toContain('SECRETtoken')
+    w.unmount()
+  })
+
+  it('Retour du navigateur sans modification : on quitte sans rien demander', async () => {
+    const w = await ouvrirSuivi()
+    await retour('#/bibliotheque/suivis')
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(route.value).toBe('bibliotheque-suivis'))
+    expect(w.find('#suivi-texte').exists()).toBe(false)
     w.unmount()
   })
 })

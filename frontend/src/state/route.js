@@ -41,8 +41,30 @@ export const route = ref(lire())
 /** Écran demandé avant une redirection vers la connexion : on y retourne après. */
 export const apres = ref('')
 
+/** Garde de sortie de l'écran de modification d'un message suivi (Retour du navigateur, geste Retour du téléphone). */
+let garde = null
+export function definirGardeSortie(fn) {
+  garde = typeof fn === 'function' ? fn : null
+}
+export function retirerGardeSortie() {
+  garde = null
+}
+
+/** Hash visé par une sortie retenue par la garde : l'écran ouvre alors sa confirmation, puis le vide. */
+export const sortieRetenue = ref('')
+
 if (typeof window !== 'undefined') {
-  window.addEventListener('hashchange', () => (route.value = lire()))
+  window.addEventListener('hashchange', () => {
+    const visee = lire()
+    if (route.value === 'suivi-modification' && visee !== 'suivi-modification' && garde && garde()) {
+      const hashVise = location.hash
+      // On reste sur l'écran : l'adresse est remise sans entrée d'historique en plus.
+      history.replaceState(null, '', HASHS['suivi-modification'])
+      sortieRetenue.value = hashVise
+      return
+    }
+    route.value = visee
+  })
 }
 
 function nomValide(nom) {

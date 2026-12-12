@@ -2,7 +2,7 @@
 // Pages légales (maquette docs/maquettes/pages-legales.html) : sommaire, quatre sections, texte de src/legal/textes.js.
 // Une adresse par section (#/legal/mentions…) : le pied de page y mène, le bouton Retour du navigateur marche,
 // et l'écran fait défiler jusqu'à la section demandée.
-import { nextTick, onMounted, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { SECTIONS } from '../legal/textes.js'
 import { analyser, adresseValide } from '../legal/inline.js'
 import { chargerLegal, legal } from '../state/legal.js'
@@ -38,10 +38,23 @@ function aller() {
     }
   }
 }
+// Un clic sur un lien dont le href égale déjà l'adresse en cours ne déclenche pas hashchange : on relance aller()
+// à la main (sommaire, « ↑ Haut de la page », pied de page). Touches de modification : comportement du navigateur.
+function surClic(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+  const a = e.target instanceof Element ? e.target.closest('.toc a, .legal a.lnkrow, nav.foot-liens a') : null
+  if (!a || a.target === '_blank') return
+  const href = a.getAttribute('href')
+  if (!href || !href.startsWith('#/legal') || href !== location.hash) return
+  e.preventDefault()
+  aller()
+}
 onMounted(() => {
   chargerLegal()
   nextTick(aller)
+  document.addEventListener('click', surClic)
 })
+onBeforeUnmount(() => document.removeEventListener('click', surClic))
 watch(route, () => nextTick(aller))
 </script>
 

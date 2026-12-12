@@ -304,3 +304,55 @@ describe('accessibilité des couleurs', () => {
     expect(feuille).toMatch(/\.toc a \{[^}]*min-height: 44px/)
   })
 })
+
+describe('liens vers l’adresse en cours (pas de hashchange)', () => {
+  const clic = (el, init = {}) => {
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init })
+    el.dispatchEvent(ev)
+    return ev
+  }
+  const remettre = async () => {
+    await flushPromises()
+    window.scrollTo.mockClear()
+    Element.prototype.scrollIntoView.mockClear()
+  }
+
+  it('« ↑ Haut de la page » sur #/legal remonte et donne le focus au titre, à chaque clic', async () => {
+    const w = await monterApp('#/legal')
+    for (let i = 0; i < 2; i++) {
+      await remettre()
+      document.body.focus()
+      const ev = clic(w.find('a.lnkrow[href="#/legal"]').element)
+      await flushPromises()
+      expect(ev.defaultPrevented).toBe(true)
+      expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+      expect(document.activeElement).toBe(document.querySelector('header h1'))
+    }
+    w.unmount()
+  })
+
+  it('le sommaire et le pied de page ramènent à la section CGU sur #/legal/cgu', async () => {
+    const w = await monterApp('#/legal/cgu')
+    for (const sel of ['nav.toc a[href="#/legal/cgu"]', 'nav.foot-liens a[href="#/legal/cgu"]']) {
+      await remettre()
+      document.body.focus()
+      const ev = clic(w.find(sel).element)
+      await flushPromises()
+      expect(ev.defaultPrevented).toBe(true)
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+      expect(document.activeElement).toBe(document.getElementById('cgu'))
+    }
+    w.unmount()
+  })
+
+  it('une touche de modification laisse le navigateur ouvrir un nouvel onglet', async () => {
+    const w = await monterApp('#/legal/cgu')
+    await remettre()
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+      const ev = clic(w.find('nav.toc a[href="#/legal/cgu"]').element, init)
+      expect(ev.defaultPrevented).toBe(false)
+    }
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    w.unmount()
+  })
+})

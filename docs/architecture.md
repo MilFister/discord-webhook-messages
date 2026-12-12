@@ -1449,3 +1449,21 @@ Il n'est donc plus nécessaire d'attendre une confirmation de MilForge. Le mode 
 - **Aucun en-tête CORS** n'est jamais émis : les requêtes d'un autre site restent bloquées (§17.3).
 - **Cookie** : posé par PHP seulement (`session_set_cookie_params`). `public/.user.ini` fixe déjà `cookie_httponly` et `cookie_samesite = "Strict"`, ce qui est cohérent.
 - `docs/securite.md` §9 (lignes « 5 ») est traité par cette section. L'audit de sécurité du lot mettra ce document à jour.
+
+### 17.13 Décisions de mise en œuvre (serveur des comptes)
+
+*Ajouté lors du développement de la tâche « comptes, sessions, CSRF et limites ». Ce sont des précisions : rien ci-dessus n'est remis en cause.*
+
+- **`Services`** : le constructeur est public (dépôts, horloge, chiffreur, hachage, transaction). `Services::fromPdo()` sert en production et en test MariaDB ; il n'y a pas de `Services::inMemory()` dans `src/`, parce qu'elle aurait dépendu des doubles de `tests/`. Les tests sans base construisent `Services` avec les doubles (`TestEnv::memory()`).
+- **Gardes** : deux valeurs s'ajoutent à `Guard` : `DATABASE_SOFT` (route `moi` : base absente = `200 accounts_available: false`, jamais d'erreur) et `OPTIONAL_USER_WRITE` (route `compte-deconnexion` : le jeton `X-CSRF-Token` n'est exigé que si une session existe). `ANONYMOUS_WRITE` ne sert qu'à l'inscription et à la connexion.
+- **Ordre des contrôles d'un `POST`** : JSON (`415`), origine (`403`), base (`503`), utilisateur (`401`), jeton (`403`).
+- **Message du `429` de connexion** : il ajoute « Réessayez dans N minutes. » (durée relative, calculée par le serveur) à la phrase de l'architecture. `retry_at` reste fourni : l'interface peut remplacer la durée par l'heure locale. Le `429` d'inscription garde son texte tel quel.
+- **Réponses d'un mot de passe invalide en forme** : un mot de passe qui n'est pas une chaîne UTF-8 valide donne `422 invalid_password` (« Le mot de passe n'est pas valide. »). À la connexion, un mot de passe qui n'est pas une chaîne donne `400 invalid_json`, et un mot de passe de plus de 1 024 octets est refusé comme faux **sans calcul de hachage** (pas de coût imposé par un corps géant).
+- **Changement de mot de passe** : la règle de longueur du nouveau mot de passe est contrôlée avant l'ancien (rien de secret n'est révélé) ; un succès efface les échecs de connexion de l'identifiant.
+- **Session finie** : `moi` répond simplement `authenticated: false` (et la session est détruite) ; les routes protégées répondent `401` « Votre session a pris fin. Reconnectez-vous. ».
+- **Inscription** : la limite par IP est contrôlée **avant** le champ piège ; une inscription refusée pour un identifiant pris ou invalide n'est pas comptée, seule une inscription réussie ou un champ piège l'est.
+- **Dépôts de webhooks et de messages** : seules `count(int $userId)` et `allForExport(int $userId)` existent (quota de `moi`, export). La tâche des routes de webhooks et de messages complète les interfaces, avec `int $userId` toujours en premier paramètre.
+- **Clé de chiffrement** : l'export et `webhooks_available` utilisent `Config::appKey()` (valide si base64 de 32 octets). `AppKey` (empreinte `app_key_id`, copie de secours `storage/app-key.php`, état `mismatch`) reste à faire dans la tâche des webhooks : tant qu'elle n'existe pas, une clé différente donne simplement des liens illisibles (`url: null`) à l'export.
+- **IP en base** : les empreintes d'IP (`BINARY(16)`) sont liées en `PDO::PARAM_LOB` pour éviter toute conversion de jeu de caractères sur des octets bruts.
+- **`HEAD`** : traité comme `GET` par `Api::run()`, sans corps (point réglé de `docs/securite.md` §9).
+- **Tests** : `tests/run.php` charge `tests/php/Doubles/*.php` et expose `realEnv()`, car chaque test part d'un environnement vide. Les scénarios de `AccountTest.php` tournent en mémoire puis sur MariaDB (`DB_*`), ce qui prouve que doubles et vrais dépôts se comportent pareil. Les attributs du cookie sont vérifiés dans un processus à part (`tests/php/Fixtures/session_probe.php`), car le SAPI CLI ne conserve pas les en-têtes.

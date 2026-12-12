@@ -25,7 +25,7 @@ export const NOM_MAX = 80
 export const MESSAGE_SESSION_FINIE_MODIFS =
   'Votre session a pris fin. Vos modifications sont gardées sur cet appareil : reconnectez-vous, puis enregistrez-les comme nouveau message ou dans le message d’origine.'
 export const MESSAGE_COMPTES_INDISPONIBLES_MODIFS =
-  'Les comptes sont momentanément indisponibles. Vos modifications sont gardées sur cet appareil : réessayez plus tard, puis enregistrez-les.'
+  'Les comptes sont momentanément indisponibles. Vos modifications sont gardées sur cet appareil : rechargez la page plus tard pour les enregistrer.'
 
 export const bibliotheque = reactive({
   messages: [], // { id, name, embed_count, size_bytes, created_at, updated_at }
@@ -258,6 +258,11 @@ export async function restaurerOuvert() {
   const tmp = etatVide()
   appliquer(r.donnees.message.content || {}, tmp)
   bibliotheque.ouvert = { id: d.id, nom: r.donnees.message.name, empreinte: empreinteDe(tmp) }
+  // Relié de nouveau : la note d'indisponibilité n'a plus lieu d'être ; « modifie » est recalculé.
+  if (bibliotheque.noteIndisponible) {
+    bibliotheque.noteIndisponible = false
+    bibliotheque.noteSession = false
+  }
 }
 
 // ───── Webhooks enregistrés ─────
@@ -356,7 +361,10 @@ surOubliCompte(({ sessionFinie, involontaire } = {}) => {
   const peutEtreModifie = marqueur ? aBrouillonStocke() : modifie.value
   const aGarder = etaitOuvert && !!(involontaire || sessionFinie) && peutEtreModifie
   vider()
-  fermerOuvert()
+  // Indisponibilité passagère (ni 401, ni autre compte) : la session est sans doute encore valide. On garde
+  // dwm.ouvert ({ v, id, nom }, ni contenu ni lien) pour que restaurerOuvert() relie l'éditeur au retour.
+  if (aGarder && !sessionFinie) bibliotheque.ouvert = null
+  else fermerOuvert()
   if (aGarder) {
     bibliotheque.noteIndisponible = !sessionFinie
     bibliotheque.noteSession = true

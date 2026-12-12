@@ -763,7 +763,8 @@ describe('session finie avec un message ouvert', () => {
         expect(message.content).toBe('texte modifié')
         expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
         expect(bibliotheque.ouvert).toBeNull()
-        expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+        if (nom === 'anonyme') expect(localStorage.getItem('dwm.ouvert')).toBeNull()
+        else expect(JSON.parse(localStorage.getItem('dwm.ouvert'))).toEqual({ v: 1, id: 3, nom: 'Règlement' })
         expect(bibliotheque.noteSession).toBe(true)
         expect(bibliotheque.noteIndisponible).toBe(nom !== 'anonyme')
         const w = mount(EnregistrerMessage)
@@ -783,10 +784,50 @@ describe('session finie avec un message ouvert', () => {
     expect(message.content).toBe('modifié')
     expect(localStorage.getItem('dwm.brouillon')).not.toBeNull()
     expect(bibliotheque.ouvert).toBeNull()
+    expect(JSON.parse(localStorage.getItem('dwm.ouvert'))).toEqual({ v: 1, id: 3, nom: 'Règlement' })
     expect(bibliotheque.noteIndisponible).toBe(true)
     const w = mount(EnregistrerMessage)
-    expect(w.find('[role="alert"]').text()).toContain('momentanément indisponibles')
+    expect(w.find('[role="alert"]').text()).toContain('rechargez la page plus tard')
     w.unmount()
+  })
+
+  it('démarrage avec « moi » indisponible puis rechargement connecté : message de nouveau ouvert, modifié si le brouillon diffère', async () => {
+    localStorage.setItem('dwm.ouvert', JSON.stringify({ v: 1, id: 3, nom: 'Règlement' }))
+    localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'texte modifié' }))
+    message.content = 'texte modifié'
+    compte.statut = 'inconnu'
+    installerApi({ moi: ok({ accounts_available: false, reason: 'database_unavailable' }) })
+    const { chargerSession } = await import('../../src/state/compte.js')
+    await chargerSession()
+    expect(bibliotheque.ouvert).toBeNull()
+    expect(localStorage.getItem('dwm.ouvert')).not.toBeNull()
+    // Rechargement : la base est revenue, la session est valide.
+    connecter()
+    installerApi({ message: ok({ message: MSG(3, 'Règlement', { content: { v: 3, content: 'texte du compte' } }) }) })
+    await restaurerOuvert()
+    expect(bibliotheque.ouvert).toMatchObject({ id: 3, nom: 'Règlement' })
+    expect(bibliotheque.noteSession).toBe(false)
+    expect(modifie.value).toBe(true)
+    const w = mount(EnregistrerMessage)
+    await flushPromises()
+    expect(w.text()).toContain('Modifications non enregistrées')
+    w.unmount()
+  })
+
+  it('même scénario, brouillon identique au message enregistré : relié, sans pastille', async () => {
+    await ouvrirConnecte()
+    message.content = 'modifié'
+    localStorage.setItem('dwm.brouillon', JSON.stringify({ v: 3, content: 'modifié' }))
+    installerApi({ moi: ok({ accounts_available: false, reason: 'database_unavailable' }) })
+    const { chargerSession } = await import('../../src/state/compte.js')
+    await chargerSession()
+    expect(localStorage.getItem('dwm.ouvert')).not.toBeNull()
+    message.content = 'texte du compte'
+    connecter()
+    installerApi({ message: ok({ message: MSG(3, 'Règlement', { content: { v: 3, content: 'texte du compte' } }) }) })
+    await restaurerOuvert()
+    expect(bibliotheque.ouvert).toMatchObject({ id: 3 })
+    expect(modifie.value).toBe(false)
   })
 
   it('403 csrf_failed puis « moi » indisponible : rien n’est vidé', async () => {

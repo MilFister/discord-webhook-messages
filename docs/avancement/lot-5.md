@@ -27,14 +27,14 @@
 ### Tests automatiques (résultats réels, après la dernière construction)
 
 - **Site (PHP 8.5.4)** : 131 réussis, 0 échec, 41 ignorés. Les 41 ignorés sont les scénarios qui demandent une vraie base MariaDB (comptes, webhooks, messages, schéma) : l'atelier n'en a pas.
-- **Interface (tests automatiques)** : 680 réussis, 0 échec, 0 ignoré (31 fichiers de tests).
+- **Interface (tests automatiques)** : 682 réussis, 0 échec, 0 ignoré (31 fichiers de tests).
 
 ### Empreintes des archives (SHA-256)
 
-- Installation complète : `discord-webhook-messages-v0.5.0.zip` (197621 octets)
-  - `a92fa2cce171cc61166074e7acd6be8d790d6135ffee19434f923599dbdcef0e`
-- Mise à jour depuis la v0.4 : `discord-webhook-messages-v0.5.0-mise-a-jour.zip` (196739 octets)
-  - `5e21a178e36056ce09568de50d164c7c86f69a0b4c59d4ab6f327473fb3a0cd0`
+- Installation complète : `discord-webhook-messages-v0.5.0.zip` (197661 octets)
+  - `56b1d40cfb9f190244e2186e853c73174314e0a164ed3cecff30b35cb472f434`
+- Mise à jour depuis la v0.4 : `discord-webhook-messages-v0.5.0-mise-a-jour.zip` (196779 octets)
+  - `b1709dbb6eecba713b59738b8e23fc72ec47f0216b63703e4da59e328f498b31`
 
 Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 
@@ -75,9 +75,9 @@ MilForge t'envoie ces fichiers :
 
 - Installation complète : `discord-webhook-messages-v0.5.0.zip`
   - empreinte : `discord-webhook-messages-v0.5.0.zip.sha256`
-  - `a92fa2cce171cc61166074e7acd6be8d790d6135ffee19434f923599dbdcef0e`
+  - `56b1d40cfb9f190244e2186e853c73174314e0a164ed3cecff30b35cb472f434`
 - Mise à jour depuis la v0.4 : `discord-webhook-messages-v0.5.0-mise-a-jour.zip`
   - empreinte : `discord-webhook-messages-v0.5.0-mise-a-jour.zip.sha256`
-  - `5e21a178e36056ce09568de50d164c7c86f69a0b4c59d4ab6f327473fb3a0cd0`
+  - `b1709dbb6eecba713b59738b8e23fc72ec47f0216b63703e4da59e328f498b31`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.4 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

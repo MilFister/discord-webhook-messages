@@ -197,3 +197,7 @@
 .apercu-comparer[open] { padding-bottom: 14px; }
 .apercu-comparer .l { margin: 10px 0 4px; font-size: 13px; font-weight: 700; color: var(--mut); }
 .apercu-comparer .dc { margin: 0; }
+
+/* Image jointe (v0.4) : largeur bornée, jamais de défilement horizontal. */
+.dc .pj-img { display: block; max-width: 100%; max-height: 300px; width: auto; height: auto; margin-top: 8px; border-radius: var(--r-s); object-fit: contain; }
+.dc .fi > span:last-child { min-width: 0; overflow-wrap: anywhere; }

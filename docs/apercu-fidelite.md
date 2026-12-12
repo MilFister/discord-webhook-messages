@@ -171,7 +171,9 @@ Le nom du champ est en gras, la valeur dessous ; les retours à la ligne de la v
 - Jusqu'à **10 embeds** par message (`LIMITES.embeds`), et **6 000 caractères au total** (`LIMITES.embedsTotal`).
 - Ils sont **empilés dans l'ordre du tableau `embeds`**, sous le texte du message, **8 px entre deux cartes** (la marge du haut de chaque carte). Chaque carte a **sa barre, sa couleur, sa largeur** : deux cartes d'une même pile peuvent avoir deux largeurs différentes. **⚠** (l'ajustement de chaque carte à son contenu).
 - Un embed **sans couleur** au milieu de la pile garde la barre grise du §2.
-- Les **fichiers joints** (v0.4) sont placés **après** les embeds dans les maquettes ; l'ordre exact sur Discord est à vérifier à ce moment-là. **⚠**
+- Les **fichiers joints** (v0.4) sont placés **après** les embeds, dans l'ordre où ils ont été ajoutés. **⚠ à vérifier sur Discord** : l'ordre (sur Discord, les pièces jointes s'affichent en général sous le texte, avant ou après les embeds selon le type) et la taille d'affichage.
+  - **PNG, JPEG, GIF, WebP** : affichés comme une image, via une URL `blob:` locale ; largeur bornée à celle du message, hauteur à 300 px, `object-fit: contain`, jamais de défilement horizontal de 320 à 1 440 px. **⚠ à vérifier sur Discord** (taille d'affichage réelle).
+  - **Tous les autres fichiers**, SVG compris (non affiché comme image, par prudence) : pastille `.fi` avec une icône, le nom (`.fn`) et la taille (`.fs`, en Ko ou en Mo). Le nom est du texte, jamais du HTML.
 - Un embed qui n'a **aucun contenu visible** (aucun texte, aucune image) : l'aperçu n'invente pas de carte vide, et l'éditeur doit prévenir l'utilisateur. **⚠** (Discord refuse probablement un embed vide.)
 
 ---
@@ -303,6 +305,6 @@ La fonction de mise en forme de la date doit donc recevoir **le moment présent 
 | Couleur `0` (noir) : barre noire ou « sans couleur » | (non couvert) | barre noire |
 | Lien masqué dans un titre ; spoiler dans un titre ou un nom de champ | 4 | non rendus |
 | Titres `#` dans une valeur de champ | 4 | rendus |
-| Ordre des fichiers joints et des embeds | v0.4 | fichiers après les embeds |
+| Ordre des fichiers joints et des embeds, taille d'affichage des images jointes | v0.4 | fichiers après les embeds ; image bornée à 300 px de haut — ⚠ à vérifier sur Discord |
 
 **Rien de ce document n'est à afficher à l'utilisateur** : seules les règles s'appliquent. Il garde la mention « Aperçu indicatif : le rendu réel sur Discord peut légèrement varier » (cahier §3).

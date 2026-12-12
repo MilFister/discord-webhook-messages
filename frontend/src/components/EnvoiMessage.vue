@@ -1,10 +1,12 @@
 <script setup>
 // Écran « Envoyer le message » (#/envoi) : récapitulatif, compteurs, résultat de l'envoi.
-// Les options d'envoi et les fichiers viendront au lot 4. Le lien n'est montré que tronqué.
+// Les options d'envoi viendront plus tard. Le lien n'est montré que tronqué.
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { message, reinitialiser } from '../state/message.js'
 import { effacerBrouillon } from '../state/brouillon.js'
 import { identite, raison, webhook } from '../state/webhook.js'
+import { fichiers } from '../state/fichiers.js'
+import { formaterTaille, libelleNombre } from '../discord/fichiers.js'
 import { compteurs } from '../state/compteurs.js'
 import { envoi, envoyer, reinitialiserEnvoi } from '../state/envoi.js'
 import { aller } from '../state/route.js'
@@ -64,6 +66,7 @@ function effacer() {
           </div>
         </div>
       </div>
+      <p class="recap">{{ libelleNombre(fichiers.liste.length) }}</p>
       <Compteurs :limites="compteurs" variante="box" />
       <p class="note ok">
         <span aria-hidden="true">✔</span>
@@ -78,6 +81,17 @@ function effacer() {
         <span>Protection des notifications désactivée : les mentions préviendront les personnes concernées{{ avertirTous ? ', et @everyone ou @here préviendra tout le salon' : '' }}.</span>
       </p>
       <a class="btn full" href="#/editeur">‹ Modifier le message</a>
+    </section>
+
+    <section v-if="fichiers.liste.length" class="sec" aria-labelledby="t-fic">
+      <h2 id="t-fic">Fichier{{ fichiers.liste.length > 1 ? 's' : '' }} à joindre</h2>
+      <ul class="liste-fichiers liste-envoi">
+        <li v-for="f in fichiers.liste" :key="f.id"><span aria-hidden="true">{{ f.url ? '📷' : '📎' }}</span> {{ f.nom }} · {{ formaterTaille(f.taille) }}</li>
+      </ul>
+      <p class="note in">
+        <span aria-hidden="true">ℹ</span>
+        <span>{{ fichiers.liste.length > 1 ? 'Ils partent' : 'Il part' }} <b>directement vers Discord</b> et {{ fichiers.liste.length > 1 ? 'ne sont pas stockés' : 'n’est pas stocké' }} chez nous. Les fichiers ne sont pas enregistrés avec le message : il faudra les rajouter la prochaine fois.</span>
+      </p>
     </section>
 
     <section ref="zoneResultat" class="sec" aria-labelledby="t-res" :hidden="!envoi.resultat">

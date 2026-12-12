@@ -601,7 +601,7 @@ default-src 'self';
 script-src 'self';
 style-src 'self';
 font-src 'self';
-img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net;
+img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net;
 connect-src 'self' https://discord.com https://discordapp.com https://canary.discord.com https://ptb.discord.com;
 object-src 'none';
 base-uri 'self';
@@ -613,7 +613,7 @@ worker-src 'self'
 
 - **Jamais `'unsafe-inline'` ni `'unsafe-eval'`.** D'où le script anti-flash en fichier séparé (N6) et le CSS extrait par Vite. Les liaisons `:style` de Vue passent par le DOM et restent autorisées.
 - `connect-src` : notre API et Discord (envoi direct depuis le navigateur). Si le plan B est activé, les domaines Discord en sont retirés.
-- `img-src` : **à élargir à `https:`** si MilFister retient la réserve R1 (images par lien dans l'aperçu). Le lot 4 ajoutera `blob:` pour l'aperçu des photos de l'appareil. Ces changements se font **uniquement** dans `public/.htaccess` et dans ce paragraphe.
+- `img-src` : **à élargir à `https:`** si MilFister retient la réserve R1 (images par lien dans l'aperçu). **Lot 4 (v0.4) : `blob:` est ajouté** (`img-src 'self' data: blob: https:`) pour l'aperçu des photos de l'appareil ; rien d'autre ne change. Ces changements se font **uniquement** dans `public/.htaccess` et dans ce paragraphe.
 
 ### 10.4 CSP de l'API et de l'installeur
 
@@ -635,7 +635,7 @@ worker-src 'self'
   4. **Archives ZIP et empreintes** : `bash scripts/construire-archive.sh` (c'est la dernière étape qui touche au code ou aux archives).
   5. **Point d'avancement et guide de test** : `docs/avancement/lot-N.md` et `docs/livraisons/vX.Y-guide-de-test.md`, avec les chiffres des étapes 3 et 4.
   6. **Contrôle final** : `bash scripts/controle-livraison.sh docs/avancement/lot-N.md`. Il compare le document aux archives réelles : empreintes, fichiers compilés présents dans les deux ZIP, nombre de tests, dépôt propre. S'il échoue, on corrige le document (ou on reprend à l'étape 1 si le code a bougé), on enregistre, et on **relance le contrôle**. Un lot n'est livré que si ce contrôle réussit.
-- **Fichiers des visiteurs** : aucun en V1 (ils partent directement vers Discord). Si un lot en a un jour besoin : `storage/` (hors web), ou `public/uploads/` avec un `.htaccess` qui désactive PHP (`RemoveHandler .php .phtml` + `php_flag engine off`).
+- **Fichiers des visiteurs** : aucun en V1 (ils partent directement vers Discord). **Lot 4 (v0.4)** : les fichiers joints d'un message restent en mémoire du navigateur (`frontend/src/state/fichiers.js`) ; ils ne sont ni dans le brouillon, ni dans `localStorage`, ni envoyés à notre serveur. `envoyerMessage` les poste en `multipart/form-data` (`payload_json` avec `attachments`, puis `files[i]`) directement vers discord.com, sans fixer `Content-Type`. Les URL `blob:` de l'aperçu sont libérées au retrait et à « Nouveau message ». Si un lot en a un jour besoin : `storage/` (hors web), ou `public/uploads/` avec un `.htaccess` qui désactive PHP (`RemoveHandler .php .phtml` + `php_flag engine off`).
 
 ---
 

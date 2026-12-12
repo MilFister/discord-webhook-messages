@@ -6,6 +6,7 @@
  * d'erreur ni dans le stockage ; le texte renvoyé par Discord est expurgé du jeton avant affichage.
  */
 import { construireEmbeds, embedEstVide } from './embeds.js'
+import { MESSAGE_FICHIERS_LOURDS, attachements } from './fichiers.js'
 import { MESSAGE_LIEN_INVALIDE, analyserLien, secondes, urlAvatarWebhook, validerAvatar, validerNom } from './webhook.js'
 
 const OPTIONS = Object.freeze({ credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-store' })
@@ -106,6 +107,30 @@ export function lieuErreurDiscord(corps, embeds = []) {
   return parts.join(', ')
 }
 
+const fichiersJoints = (message) => (message && Array.isArray(message.fichiers) ? message.fichiers : [])
+
+/** Erreur 400 de Discord sur la taille de la requête (code 40005, « Request entity too large »). */
+function tropLourd(corps) {
+  return !!corps && (corps.code === 40005 || /too large/i.test(String(corps.message || '')))
+}
+
+/**
+ * En-têtes et corps de la requête. Sans fichier : JSON. Avec fichiers : FormData (`payload_json` + `files[i]`),
+ * SANS en-tête Content-Type : le navigateur le fixe lui-même, avec la frontière multipart.
+ */
+function requete(message) {
+  const corps = construireCorps(message)
+  const fichiers = fichiersJoints(message)
+  if (fichiers.length === 0) {
+    return { headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(corps) }
+  }
+  corps.attachments = attachements(fichiers)
+  const donnees = new FormData()
+  donnees.append('payload_json', JSON.stringify(corps))
+  fichiers.forEach((x, i) => donnees.append(`files[${i}]`, x.file, x.nom))
+  return { headers: { Accept: 'application/json' }, body: donnees }
+}
+
 /**
  * Envoie le message (POST ?wait=true). Renvoie { ok: true } ou
  * { ok: false, erreur: 'refuse' | 'supprime' | 'lourd' | 'limite' | 'reseau' | 'autre', detail?, attente?, code? }.
@@ -113,19 +138,15 @@ export function lieuErreurDiscord(corps, embeds = []) {
 export async function envoyerMessage(lien, message, { fetch: f = globalThis.fetch, signal } = {}) {
   const a = typeof lien === 'string' ? analyserLien(lien) : lien
   if (!a || !a.ok) return { ok: false, erreur: 'format' }
+  const avecFichiers = fichiersJoints(message).length > 0
   try {
-    const rep = await f(a.url + '?wait=true', {
-      ...OPTIONS,
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(construireCorps(message)),
-      signal,
-    })
+    const rep = await f(a.url + '?wait=true', { ...OPTIONS, method: 'POST', ...requete(message), signal })
     if (rep.ok) return { ok: true }
     if (rep.status === 401 || rep.status === 404) return { ok: false, erreur: 'supprime' }
-    if (rep.status === 413) return { ok: false, erreur: 'lourd' }
+    if (rep.status === 413) return { ok: false, erreur: 'lourd', fichiers: avecFichiers }
     const corps = await lireJson(rep)
     if (rep.status === 429) return { ok: false, erreur: 'limite', attente: attenteDemandee(corps, rep) }
+    if (rep.status === 400 && avecFichiers && tropLourd(corps)) return { ok: false, erreur: 'lourd', fichiers: true }
     if (rep.status === 400) return { ok: false, erreur: 'refuse', detail: premierMessageDiscord(corps, a.token), lieu: lieuErreurDiscord(corps, message && message.embeds) }
     return { ok: false, erreur: 'autre', code: rep.status }
   } catch {
@@ -152,6 +173,7 @@ export function messageEnvoi(res) {
     case 'supprime':
       return { role: 'alert', niveau: 'er', icone: '✖', titre: 'Envoi impossible.', texte: 'Ce webhook n’existe plus : il a peut-être été supprimé dans Discord. Vérifiez le lien.', reessayer: false }
     case 'lourd':
+      if (res.fichiers) return { role: 'alert', niveau: 'wa', icone: '⚠', ...MESSAGE_FICHIERS_LOURDS, reessayer: false }
       return { role: 'alert', niveau: 'wa', icone: '⚠', titre: 'Message trop lourd.', texte: 'Discord refuse un envoi de cette taille. Réduisez le message, puis réessayez.', reessayer: false }
     case 'limite':
       return { role: 'alert', niveau: 'wa', icone: '⚠', titre: 'Trop d’envois d’affilée.', texte: `Réessayez dans ${secondes(res.attente)} : votre message est conservé.`, reessayer: true }

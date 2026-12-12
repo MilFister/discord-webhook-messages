@@ -6,6 +6,7 @@
  * listés dans CHAMPS_BROUILLON peuvent être enregistrés.
  */
 import { reactive } from 'vue'
+import { viderFichiers } from './fichiers.js'
 import { embedSansSaisie, embedsEnregistrables, nettoyerEmbeds } from '../discord/embeds.js'
 
 /** Les seuls champs qui peuvent quitter la mémoire (brouillon sur l'appareil). Jamais webhookUrl. */
@@ -45,7 +46,8 @@ export function appliquer(donnees, etat = message) {
   etat.proteger = donnees.proteger !== false // absente (brouillon v1 ou v2) → protection activée
 }
 
-/** Repart d'un message vide, lien du webhook compris. */
+/** Repart d'un message vide, lien du webhook et fichiers joints compris. */
 export function reinitialiser(etat = message) {
   Object.assign(etat, vide())
+  if (etat === message) viderFichiers() // les fichiers joints ne vivent qu'en mémoire : « Nouveau message » les libère
 }

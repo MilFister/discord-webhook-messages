@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import TexteDiscord from './TexteDiscord.js'
 import ApercuEmbed from './ApercuEmbed.vue'
 import { adresseHttp } from '../discord/markdown.js'
+import { formaterTaille } from '../discord/fichiers.js'
 import { embedAffichable } from '../discord/apercu.js'
 
 const props = defineProps({
@@ -12,6 +13,8 @@ const props = defineProps({
   nom: { type: String, default: '' },
   avatarUrl: { type: String, default: '' },
   embeds: { type: Array, default: () => [] },
+  // Fichiers joints (état des fichiers) : images en image, autres fichiers en pastille, après les embeds.
+  fichiers: { type: Array, default: () => [] },
   // 'light' | 'dark' : thème figé ; absent : suit le thème choisi pour l'aperçu.
   theme: { type: String, default: undefined },
   etiquette: { type: String, default: 'Aperçu du message' },
@@ -26,7 +29,8 @@ watch(() => props.avatarUrl, () => (avatarOk.value = true))
 const avatar = computed(() => (avatarOk.value && adresseHttp(props.avatarUrl.trim()) ? props.avatarUrl.trim() : ''))
 const heure = computed(() => new Date(props.maintenant ?? Date.now()).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))
 const cartes = computed(() => (Array.isArray(props.embeds) ? props.embeds : []).filter(embedAffichable))
-const aTexte = computed(() => props.texte.trim() !== '' || cartes.value.length === 0)
+const pieces = computed(() => (Array.isArray(props.fichiers) ? props.fichiers : []))
+const aTexte = computed(() => props.texte.trim() !== '' || (cartes.value.length === 0 && pieces.value.length === 0))
 </script>
 
 <template>
@@ -44,6 +48,13 @@ const aTexte = computed(() => props.texte.trim() !== '' || cartes.value.length =
         </div>
         <TexteDiscord v-if="aTexte" :source="texte" />
         <ApercuEmbed v-for="(em, i) in cartes" :key="em.id ?? i" :embed="em" :maintenant="maintenant" />
+        <template v-for="f in pieces" :key="f.id">
+          <img v-if="f.url" class="pj-img" :src="f.url" :alt="f.nom" />
+          <div v-else class="fi">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+            <span><span class="fn">{{ f.nom }}</span><br /><span class="fs">{{ formaterTaille(f.taille) }}</span></span>
+          </div>
+        </template>
       </div>
     </div>
   </div>

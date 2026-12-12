@@ -6,6 +6,7 @@
  */
 import { raisonEmbeds } from './embeds.js'
 import { LIMITES, compter } from './limits.js'
+import { formaterMo, totalOctets } from './fichiers.js'
 
 const HOTES = ['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com']
 const MOTIF_LIEN = /^https:\/\/([a-z.]+)\/api(?:\/v\d+)?\/webhooks\/(\d{17,20})\/([A-Za-z0-9_-]+)\/?$/i
@@ -114,7 +115,7 @@ export function secondes(n) {
  * problème, ou null si tout est prêt. `statut` : état de la vérification du lien.
  * Un échec réseau n'empêche pas de tenter l'envoi.
  */
-export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [] } = {}) {
+export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [], fichiers = [] } = {}) {
   const lien = analyserLien(webhookUrl)
   if (!lien.ok) {
     return lien.raison === 'vide'
@@ -125,7 +126,9 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (statut === 'supprime') return messageVerification('supprime').texte
   if (statut === 'limite') return 'Le lien n’a pas pu être vérifié : Discord demande d’attendre. Utilisez « Vérifier le lien » dans un instant.'
   if (statut !== 'ok' && statut !== 'reseau') return 'Le lien du webhook n’a pas encore été vérifié.'
-  if (String(content).trim() === '' && embeds.length === 0) return 'Écrivez un texte ou ajoutez un embed : Discord refuse un message vide.'
+  if (String(content).trim() === '' && embeds.length === 0 && fichiers.length === 0) {
+    return 'Écrivez un texte, ajoutez un embed ou joignez un fichier : Discord refuse un message vide.'
+  }
   if (compter(content) > LIMITES.contenu) {
     const ecart = compter(content) - LIMITES.contenu
     return (
@@ -133,6 +136,12 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
       `Discord n’en accepte que ${LIMITES.contenu.toLocaleString('fr-FR')}. ` +
       'Raccourcissez-le : le bouton se réactive dès que la limite est respectée.'
     )
+  }
+  if (fichiers.length > LIMITES.fichiers) {
+    return `✖ Il y a ${fichiers.length} fichiers joints : Discord en accepte ${LIMITES.fichiers} au plus. Retirez-en pour envoyer.`
+  }
+  if (totalOctets(fichiers) > LIMITES.fichiersOctets) {
+    return `✖ Les fichiers pèsent ${formaterMo(totalOctets(fichiers))} : Discord en accepte ${formaterMo(LIMITES.fichiersOctets)} au total. Retirez ou remplacez un fichier.`
   }
   const nom = validerNom(username)
   if (!nom.ok) return nom.erreur

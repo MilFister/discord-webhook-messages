@@ -38,6 +38,12 @@ final class Api
             'message-duplication' => ['POST' => [MessageController::class, 'duplicate', Guard::USER]],
             'message-renommage' => ['POST' => [MessageController::class, 'rename', Guard::USER]],
             'message-suppression' => ['POST' => [MessageController::class, 'delete', Guard::USER]],
+            'suivis' => ['GET' => [TrackedMessageController::class, 'list', Guard::USER]],
+            'suivi-ajout' => ['POST' => [TrackedMessageController::class, 'add', Guard::USER]],
+            'suivi-renommage' => ['POST' => [TrackedMessageController::class, 'rename', Guard::USER]],
+            'suivi-retrait' => ['POST' => [TrackedMessageController::class, 'remove', Guard::USER]],
+            'suivi-verification' => ['POST' => [TrackedMessageController::class, 'markChecked', Guard::USER]],
+            'suivi-lien' => ['POST' => [TrackedMessageController::class, 'reveal', Guard::USER]],
         ];
     }
 

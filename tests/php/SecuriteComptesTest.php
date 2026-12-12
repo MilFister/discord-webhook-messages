@@ -95,7 +95,7 @@ function envEspionne(): array
     $e = TestEnv::memory();
     $s = $e->services;
     $espion = new EspionUtilisateurs($s->users);
-    $e->services = new Services($espion, $s->attempts, $s->webhooks, $s->messages, $s->clock, $s->cipher, $s->hasher, $s->transaction());
+    $e->services = new Services($espion, $s->attempts, $s->webhooks, $s->messages, $s->trackedMessages, $s->clock, $s->cipher, $s->hasher, $s->transaction());
 
     return [$e, $espion];
 }
@@ -245,7 +245,7 @@ return [
                 assertTrue(in_array($m, ['GET', 'POST'], true), $route . ' : seules GET (lecture) et POST (écriture) existent');
             }
         }
-        assertSame(16, count($posts), 'toutes les écritures du lot 5 sont recensées');
+        assertSame(21, count($posts), 'toutes les écritures du lot 5 et du lot 6 sont recensées');
         $anonymes = ['compte-inscription', 'compte-connexion'];
         $e = TestEnv::memory();
         $etrangers = [

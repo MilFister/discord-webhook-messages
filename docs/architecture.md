@@ -2093,3 +2093,13 @@ Sur son serveur Discord de test (cahier §5, lot 6) :
 7. Modifier le message dans Discord (ou avec un autre outil) pendant que l'écran de modification est ouvert, puis enregistrer : avertissement « Ce message a changé sur Discord… ».
 
 Si l'étape 1 ou 2 échoue pour une raison de CORS, le résultat est signalé tel quel et le plan B (§12) est proposé à MilFister pour l'envoi, la lecture et la modification ensemble ; rien n'est activé sans son accord.
+
+### 18.11 Décisions de mise en œuvre (serveur des messages suivis)
+
+Précisions apportées en écrivant le serveur du lot 6 ; elles ne changent aucune décision du §18.
+
+- **Ordre des contrôles de `suivi-ajout`** : nom, `message_id`, `thread_id`, choix du webhook (`webhook_id` entier ≥ 1 **ou** `webhook_url`, jamais les deux ni aucun : `invalid_webhook_choice` ; un `webhook_id` qui n'est pas un entier JSON positif donne `invalid_id`), lien collé (`invalid_webhook_url`), clé de chiffrement (`503`), puis la transaction (§18.3.3). Un `webhook_url` vide ou `null` compte comme absent.
+- **`SchemaMigrator`** n'a pas changé : le passage v2 → v3 est celui du rejeu complet (§18.1.4). Seuls son test et `schema.sql` changent.
+- **`suivi-lien` et suivi sans webhook** : `revealRow` renvoie `null` si le suivi n'existe pas (ou est à un autre compte) → `404` ; chiffré et nonce à `null` si le webhook a été supprimé → `409 tracked_webhook_missing`, avant tout accès à la clé de chiffrement.
+- **Suppression d'un webhook** : le nombre de suivis rattachés est compté juste avant l'effacement (`detached_tracked`) ; le détachement lui-même est fait par `ON DELETE SET NULL`. Le double en mémoire reproduit ce `SET NULL` et la cascade de `users`.
+- **Tests** : `tests/php/TrackedMessageTest.php`. Les scénarios tournent en mémoire (vrai routeur, vrais gardes) et, si `DB_*` est défini, sur MariaDB ; le rejeu du schéma et la migration d'une base v2 (table supprimée, version remise à 2) ne tournent que sur MariaDB, et sont ignorés dans l'atelier.

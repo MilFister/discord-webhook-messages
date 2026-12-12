@@ -109,6 +109,7 @@ final class AccountController
             'quotas' => [
                 'webhooks' => ['used' => $services->webhooks->count($user['id']), 'max' => Quotas::WEBHOOKS],
                 'messages' => ['used' => $services->messages->count($user['id']), 'max' => Quotas::MESSAGES],
+                'tracked_messages' => ['used' => $services->trackedMessages->count($user['id']), 'max' => Quotas::TRACKED_MESSAGES],
             ],
             'max_message_bytes' => Quotas::MESSAGE_BYTES,
             'webhooks_available' => $services->keyStatus === AppKey::OK,

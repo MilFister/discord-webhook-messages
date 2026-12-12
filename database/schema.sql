@@ -1,4 +1,4 @@
--- schema_version: 2
+-- schema_version: 3
 -- Discord Webhook Messages — schéma complet, rejouable sans erreur (MariaDB, utf8mb4).
 -- Format : une instruction se termine par « ; » en fin de ligne ; commentaires sur des lignes entières.
 
@@ -82,3 +82,24 @@ CREATE TABLE IF NOT EXISTS signup_attempts (
 
 CREATE INDEX IF NOT EXISTS signup_attempts_ip ON signup_attempts (ip_hash, attempted_at);
 CREATE INDEX IF NOT EXISTS signup_attempts_at ON signup_attempts (attempted_at);
+
+-- Lot 6 : messages suivis (modification seule). Aucun contenu de message : il reste sur Discord et y est relu à chaque fois.
+-- webhook_id passe à NULL si le webhook est supprimé du site : le suivi reste listé mais ne peut plus être modifié.
+CREATE TABLE IF NOT EXISTS tracked_messages (
+    id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id            BIGINT UNSIGNED NOT NULL,
+    webhook_id         BIGINT UNSIGNED NULL,
+    name               VARCHAR(80)     NOT NULL,
+    discord_message_id VARCHAR(20)     CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    discord_thread_id  VARCHAR(20)     CHARACTER SET ascii COLLATE ascii_bin NULL,
+    last_checked_at    DATETIME        NULL,
+    created_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY tracked_messages_user_message (user_id, discord_message_id),
+    KEY tracked_messages_webhook (webhook_id),
+    CONSTRAINT tracked_messages_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT tracked_messages_webhook_fk FOREIGN KEY (webhook_id) REFERENCES webhooks (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX IF NOT EXISTS tracked_messages_user_name ON tracked_messages (user_id, name);

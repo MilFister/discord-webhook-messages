@@ -601,7 +601,7 @@ $tests = [
         assertTrue(!str_contains((string) file_get_contents($logs), $secret), 'journal propre');
         unlink($logs);
     },
-    'schéma v2 : rejoué deux fois, puis migration d\'une base v1 (MariaDB)' => function (): void {
+    'schéma v3 : rejoué deux fois, puis migration d\'une base v1 (MariaDB)' => function (): void {
         $pdo = testPdo();
         SchemaMigrator::apply($pdo);
         SchemaMigrator::apply($pdo);
@@ -611,11 +611,11 @@ $tests = [
         }
         // La cascade existe vraiment : une clé étrangère ON DELETE CASCADE sur webhooks et messages.
         $fk = $pdo->query("SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND DELETE_RULE = 'CASCADE' AND REFERENCED_TABLE_NAME = 'users'")->fetchColumn();
-        assertTrue((int) $fk >= 2);
+        assertTrue((int) $fk >= 3, 'webhooks, messages et tracked_messages');
         $before = App\Installation::getSetting($pdo, 'schema_version');
         App\Installation::setSetting($pdo, 'schema_version', '1');
-        assertTrue(SchemaMigrator::ensureUpToDate($pdo), 'v1 → v2 rejoue le fichier');
-        assertSame('2', App\Installation::getSetting($pdo, 'schema_version'));
+        assertTrue(SchemaMigrator::ensureUpToDate($pdo), 'v1 → v3 rejoue le fichier');
+        assertSame('3', App\Installation::getSetting($pdo, 'schema_version'));
         if ($before !== null) {
             App\Installation::setSetting($pdo, 'schema_version', $before);
         }

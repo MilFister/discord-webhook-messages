@@ -102,42 +102,52 @@ const sortie = ref(null) // hash visé, en attente de confirmation (quitter l'é
 const choixMessages = ref(false)
 const erreurRepli = ref('')
 
-// ── Focus rendu au bouton qui a ouvert une boîte (modèle : EditeurMessage.vue, fermer()) ──
-// L'élément est retenu à l'ouverture, depuis l'événement du clic (certains navigateurs ne donnent pas le focus au bouton
-// cliqué, donc document.activeElement ne suffit pas). À la fermeture (Annuler, Échap, refus de Discord, ou confirmation),
-// le focus y retourne s'il est toujours dans la page ; sinon on prend le repli. La réussite garde la main : son bandeau
-// prend le focus plus tard, après la réponse de Discord.
+// ── Focus rendu à la fermeture des boîtes (modèle : EditeurMessage.vue, fermer()) ──
+// Annuler ou Échap : le focus retourne au bouton qui a ouvert la boîte. Après « Oui », il va sur la note qui annonce le
+// résultat (échec, modifié ailleurs, contenu rechargé) ; la réussite d'une modification garde la main : son bandeau prend
+// le focus. Les notes sont focalisables par programme (tabindex="-1").
 const rechargeBouton = ref(null)
-let ouvreurConfirmation = null
-let ouvreurRecharge = null
+const boutonEnregistrer = ref(null) // mise en page large (.sendbox)
+const boutonEnregistrerBarre = ref(null) // téléphone (.bar)
+const noteErreur = ref(null)
+const noteAilleurs = ref(null)
+const noteRecharge = ref(null)
 let ouvreurSortie = null
 const retenir = (e) => (e && e.currentTarget && e.currentTarget.isConnected ? e.currentTarget : null)
-function rendreFocus(element, repli = null) {
+function rendreFocus(...cibles) {
   nextTick(() => {
-    const cible = element && element.isConnected ? element : repli && repli.isConnected ? repli : null
+    const cible = cibles.map((c) => (typeof c === 'function' ? c() : c)).find((c) => c && c.isConnected)
     if (cible) cible.focus({ preventScroll: true })
   })
 }
-watch(() => edition.confirmation, (ouverte, avant) => {
-  if (avant && !ouverte) rendreFocus(ouvreurConfirmation)
-})
-watch(confirmationRecharge, (ouverte, avant) => {
-  if (avant && !ouverte) rendreFocus(ouvreurRecharge, rechargeBouton.value)
-})
-watch(sortie, (ouverte, avant) => {
-  if (avant && !ouverte) rendreFocus(ouvreurSortie)
-})
+const boiteEnregistrer = () => (large.value ? boutonEnregistrer.value : boutonEnregistrerBarre.value)
+
+function annulerConfirmationEtFocus() {
+  annulerConfirmation()
+  rendreFocus(boiteEnregistrer)
+}
+async function confirmerEtFocus() {
+  const r = await confirmerModification()
+  if (!r || r.ok || r.obsolete) return
+  rendreFocus(() => noteErreur.value, () => noteAilleurs.value, boiteEnregistrer)
+}
+function annulerRecharge() {
+  confirmationRecharge.value = false
+  rendreFocus(() => rechargeBouton.value)
+}
+function annulerSortie() {
+  sortie.value = null
+  rendreFocus(ouvreurSortie, () => zoneTexte.value)
+}
 
 function enregistrer(e) {
   if (occupe.value) return
   if (raison.value) return document.getElementById(large.value ? 'why-suivi' : 'why-suivi-bar')?.focus()
-  ouvreurConfirmation = retenir(e)
   demanderEnregistrement()
 }
-async function recharger(e) {
+async function recharger() {
   if (occupe.value) return
   if (edition.actif && modifie.value) {
-    ouvreurRecharge = retenir(e)
     return (confirmationRecharge.value = true)
   }
   await rechargerSuivi()
@@ -145,10 +155,10 @@ async function recharger(e) {
 async function rechargerConfirme() {
   confirmationRecharge.value = false
   await rechargerSuivi()
+  rendreFocus(() => noteErreur.value, () => noteRecharge.value, () => rechargeBouton.value)
 }
-async function reessayer(e) {
+async function reessayer() {
   if (edition.note && edition.note.action === 'enregistrer') {
-    ouvreurConfirmation = retenir(e)
     demanderEnregistrement()
   } else await rechargerSuivi()
 }
@@ -265,7 +275,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
         </div>
       </div>
 
-      <div v-if="edition.ailleurs" class="note wa" role="alert">
+      <div v-if="edition.ailleurs" ref="noteAilleurs" class="note wa" role="alert" tabindex="-1">
         <span aria-hidden="true">⚠</span>
         <div>
           <p class="sans-marge"><b>Ce message a changé sur Discord depuis que vous l’avez ouvert</b> (dans Discord ou avec un autre outil). Rien n’a été modifié. Vous pouvez voir la version actuelle (vos changements seront perdus) ou la remplacer quand même par la vôtre.</p>
@@ -276,7 +286,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
         </div>
       </div>
 
-      <div v-if="edition.note && !(edition.phase === 'repli' && !edition.actif)" :class="`note ${edition.note.niveau}`" :role="edition.note.role">
+      <div v-if="edition.note && !(edition.phase === 'repli' && !edition.actif)" ref="noteErreur" :class="`note ${edition.note.niveau}`" :role="edition.note.role" tabindex="-1">
         <span aria-hidden="true">{{ edition.note.icone }}</span>
         <div>
           <p class="sans-marge"><b v-if="edition.note.titre">{{ edition.note.titre }}</b> {{ edition.note.texte }}</p>
@@ -330,7 +340,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
             <button ref="rechargeBouton" type="button" class="btn full" :aria-disabled="occupe ? 'true' : undefined" @click="recharger">↻ Réessayer le rechargement</button>
           </template>
           <template v-else>
-            <div class="note ok" role="status">
+            <div ref="noteRecharge" class="note ok" role="status" tabindex="-1">
               <span aria-hidden="true">✔</span>
               <span><b>Contenu rechargé depuis Discord</b> {{ ilYa }} (texte et embeds).</span>
             </div>
@@ -387,7 +397,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
         </div>
         <div class="sendbox">
           <Compteurs :limites="compteurs" variante="box" />
-          <button type="button" class="btn pri full" :aria-disabled="raison || occupe ? 'true' : 'false'" :aria-describedby="raison ? 'why-suivi' : undefined" @click="enregistrer">Enregistrer la modification</button>
+          <button ref="boutonEnregistrer" type="button" class="btn pri full" :aria-disabled="raison || occupe ? 'true' : 'false'" :aria-describedby="raison ? 'why-suivi' : undefined" @click="enregistrer">Enregistrer la modification</button>
           <div id="why-suivi" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"><p v-if="raison" class="why">{{ raison }}</p></div>
         </div>
       </aside>
@@ -396,7 +406,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
 
   <div v-if="edition.actif" ref="barre" class="bar">
     <Compteurs :limites="compteurs.slice(0, 2)" variante="bar" />
-    <button type="button" class="btn pri full" :aria-disabled="raison || occupe ? 'true' : 'false'" :aria-describedby="raison ? 'why-suivi-bar' : undefined" @click="enregistrer">Enregistrer la modification</button>
+    <button ref="boutonEnregistrerBarre" type="button" class="btn pri full" :aria-disabled="raison || occupe ? 'true' : 'false'" :aria-describedby="raison ? 'why-suivi-bar' : undefined" @click="enregistrer">Enregistrer la modification</button>
     <div id="why-suivi-bar" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"><p v-if="raison" class="why">{{ raison }}</p></div>
   </div>
 
@@ -404,14 +414,14 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
     v-if="edition.confirmation"
     :nom="edition.nom" :webhook-nom="edition.webhookNom" :message-id="edition.messageId" :changements="edition.changements"
     :nb-pieces="edition.piecesJointes.length" :repli="!!edition.repli"
-    @annuler="annulerConfirmation" @confirmer="confirmerModification()"
+    @annuler="annulerConfirmationEtFocus" @confirmer="confirmerEtFocus"
   />
   <DialogueConfirmation
     v-if="confirmationRecharge"
     titre="Recharger depuis Discord ?"
     :texte="`Vos modifications non enregistrées sur « ${edition.nom} » seront perdues : le contenu actuel du message sur Discord les remplacera.`"
     confirmer="Oui, recharger"
-    @annuler="confirmationRecharge = false"
+    @annuler="annulerRecharge"
     @confirmer="rechargerConfirme"
   />
   <DialogueConfirmation
@@ -419,7 +429,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
     titre="Quitter sans enregistrer ?"
     :texte="`Vos changements sur « ${edition.nom} » seront perdus : ils ne sont gardés nulle part.`"
     confirmer="Oui, quitter"
-    @annuler="sortie = null"
+    @annuler="annulerSortie"
     @confirmer="quitter"
   />
 </template>

@@ -580,11 +580,60 @@ describe('écran de modification', () => {
       await dans(w, 'Oui, modifier').trigger('click')
       await flushPromises()
       expect(w.find('.note.er[role="alert"]').exists()).toBe(true)
-      expect(document.activeElement).toBe(ouvreur.element)
+      expect(document.activeElement).toBe(w.find('.note.er[role="alert"]').element) // échec : la note d'erreur
       w.unmount()
     })
 
-    it('rechargement depuis Discord : Annuler, Échap et refus de Discord rendent le focus à « Recharger depuis Discord »', async () => {
+    it('confirmation de modification : le bouton de la barre du téléphone récupère le focus quand l’écran n’est pas large', async () => {
+      const { w } = await ouvrir()
+      await w.find('#suivi-texte').setValue('Mon texte')
+      const barre = w.find('.bar button.pri')
+      w.vm.$.setupState.large = false
+      await barre.trigger('click')
+      await flushPromises()
+      await dans(w, 'Annuler').trigger('click')
+      await flushPromises()
+      expect(document.activeElement).toBe(barre.element)
+      w.unmount()
+    })
+
+    it('message modifié ailleurs : le focus va sur le bandeau « Ce message a changé sur Discord »', async () => {
+      const { w } = await ouvrir()
+      await w.find('#suivi-texte').setValue('Ma version')
+      await bouton(w, 'Enregistrer la modification').trigger('click')
+      await flushPromises()
+      reponseDiscord = (url, opts) => repDiscord(200, messageDiscord({ content: opts.method === 'PATCH' ? 'Ma version' : 'Quelqu’un d’autre' }))
+      await dans(w, 'Oui, modifier').trigger('click')
+      await flushPromises()
+      const bandeau = w.findAll('.note.wa').find((n) => n.text().includes('Ce message a changé sur Discord'))
+      expect(bandeau.attributes('tabindex')).toBe('-1')
+      expect(document.activeElement).toBe(bandeau.element)
+      w.unmount()
+    })
+
+    it('« Oui, recharger » : le focus va sur la note « Contenu rechargé »', async () => {
+      const { w } = await ouvrir()
+      await w.find('#suivi-texte').setValue('Changé')
+      await bouton(w, '↻ Recharger depuis Discord').trigger('click')
+      await flushPromises()
+      await dans(w, 'Oui, recharger').trigger('click')
+      await flushPromises()
+      expect(document.activeElement.textContent).toContain('Contenu rechargé depuis Discord')
+      w.unmount()
+    })
+
+    it('sortie par le bouton Retour du navigateur : Annuler rend le focus à la zone de texte', async () => {
+      const { w } = await ouvrir()
+      await w.find('#suivi-texte').setValue('Changé')
+      w.vm.$.setupState.sortie = '#/bibliotheque'
+      await flushPromises()
+      await dans(w, 'Annuler').trigger('click')
+      await flushPromises()
+      expect(document.activeElement).toBe(w.find('#suivi-texte').element)
+      w.unmount()
+    })
+
+    it('rechargement depuis Discord : Annuler et Échap rendent le focus à « Recharger depuis Discord », un échec le donne à la note d’erreur', async () => {
       const { w } = await ouvrir()
       await w.find('#suivi-texte').setValue('Changé')
       const ouvreur = bouton(w, '↻ Recharger depuis Discord')
@@ -604,8 +653,8 @@ describe('écran de modification', () => {
       await dans(w, 'Oui, recharger').trigger('click')
       await flushPromises()
       expect(dialogue(w).exists()).toBe(false)
-      expect(document.activeElement).toBeInstanceOf(HTMLButtonElement)
-      expect(document.activeElement.textContent).toContain('Recharger depuis Discord')
+      expect(document.activeElement.classList.contains('note')).toBe(true) // échec : la note d'erreur
+      expect(document.activeElement.getAttribute('tabindex')).toBe('-1')
       w.unmount()
     })
 

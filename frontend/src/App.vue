@@ -1,10 +1,15 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BarreHaute from './components/BarreHaute.vue'
 import EditeurMessage from './components/EditeurMessage.vue'
 import EnvoiMessage from './components/EnvoiMessage.vue'
-import { remplacer, route } from './state/route.js'
+import { chargerSession, compte } from './state/compte.js'
+import { ECRANS_CONNECTES, apres, remplacer, route } from './state/route.js'
 import { demarrerVerification, raison } from './state/webhook.js'
+
+const EcranConnexion = defineAsyncComponent(() => import('./components/EcranConnexion.vue'))
+const EcranInscription = defineAsyncComponent(() => import('./components/EcranInscription.vue'))
+const EcranCompte = defineAsyncComponent(() => import('./components/EcranCompte.vue'))
 
 const version = __APP_VERSION__
 const API_ETAT = 'api/index.php?route=etat'
@@ -15,7 +20,43 @@ const nonInstalle = ref(false)
 
 // Écran affiché : celui de la route. On n'arrive sur #/envoi qu'avec un message prêt (sinon retour à l'éditeur) ;
 // une fois sur l'écran d'envoi, un changement de `raison` (option cochée, champ vidé) ne renvoie plus à l'éditeur.
-const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : 'editeur'))
+// Les écrans de compte (connexion, inscription, « Mon compte » et ses panneaux) s'ouvrent à la place de l'éditeur,
+// qui reste monté (v-show) : le message en cours n'est jamais perdu.
+const TITRES = {
+  connexion: 'Se connecter',
+  inscription: 'Créer un compte',
+  compte: 'Mon compte',
+  'compte-mot-de-passe': 'Changer mon mot de passe',
+  'compte-export': 'Exporter mes données',
+  'compte-suppression': 'Supprimer mon compte',
+}
+const estCompte = computed(() => route.value in TITRES)
+const ecran = computed(() => (route.value === 'envoi' ? 'envoi' : estCompte.value ? 'compte' : 'editeur'))
+const retour = computed(() => (route.value.startsWith('compte-') ? '#/compte' : '#/editeur'))
+// Un écran réservé aux comptes n'est montré qu'une fois la session connue et ouverte.
+const attente = computed(() => ECRANS_CONNECTES.includes(route.value) && compte.statut === 'inconnu')
+const indisponible = computed(() => estCompte.value && compte.statut === 'indisponible')
+const accesConnecte = computed(() => ECRANS_CONNECTES.includes(route.value) && (compte.statut === 'connecte' || compte.supprime))
+
+// Redirections : écran connecté sans session → connexion (on retient où l'on allait) ; connexion et inscription
+// quand on est déjà connecté → mon compte.
+watch(
+  [route, () => compte.statut],
+  () => {
+    if (compte.supprime) {
+      // Écran de fin après suppression : on y reste tant qu'on est sur un écran de compte.
+      if (!ECRANS_CONNECTES.includes(route.value)) compte.supprime = false
+      return
+    }
+    if (ECRANS_CONNECTES.includes(route.value) && compte.statut === 'anonyme') {
+      apres.value = route.value
+      remplacer('connexion')
+    } else if ((route.value === 'connexion' || route.value === 'inscription') && compte.statut === 'connecte') {
+      remplacer('compte')
+    }
+  },
+  { immediate: true },
+)
 watch(
   route,
   () => {
@@ -23,11 +64,17 @@ watch(
   },
   { immediate: true },
 )
+watch(route, (r) => {
+  if (r in TITRES) {
+    window.scrollTo?.(0, 0)
+    nextTick(() => donnerFocus(document.querySelector('header h1')))
+  }
+})
 watch(ecran, (e, avant) => {
   if (e === 'envoi') {
     window.scrollTo?.(0, 0)
     nextTick(() => donnerFocus(document.querySelector('header h1')))
-  } else if (avant === 'envoi') {
+  } else if (avant === 'envoi' || avant === 'compte') {
     // Retour à l'éditeur : le focus ne doit pas retomber sur <body>.
     window.scrollTo?.(0, 0)
     nextTick(() => donnerFocus(document.querySelector('main h1.vh')))
@@ -43,6 +90,8 @@ function donnerFocus(el) {
 let arreterVerification = null
 onMounted(async () => {
   arreterVerification = demarrerVerification()
+  // Session de compte : ne bloque rien, l'éditeur marche pendant ce temps.
+  chargerSession()
   try {
     const rep = await fetch(API_ETAT, { headers: { Accept: 'application/json' } })
     const json = await rep.json()
@@ -69,7 +118,7 @@ function eviter(e, id) {
       <a class="skip cols" href="#editeur" @click="eviter($event, 'editeur')">Aller à l’éditeur</a>
       <a class="skip cols" href="#apercu" @click="eviter($event, 'apercu')">Aller à l’aperçu et à l’envoi</a>
     </template>
-    <BarreHaute :sous-titre="ecran === 'envoi' ? 'Envoyer le message' : ''" />
+    <BarreHaute :sous-titre="ecran === 'envoi' ? 'Envoyer le message' : TITRES[route] || ''" :retour="retour" />
     <main v-show="ecran === 'editeur'">
       <h1 class="vh">Éditeur de message</h1>
       <div v-if="nonInstalle" class="note in" role="note">
@@ -83,6 +132,19 @@ function eviter(e, id) {
     </main>
     <main v-if="ecran === 'envoi'">
       <EnvoiMessage />
+    </main>
+    <main v-if="ecran === 'compte'" class="page">
+      <p v-if="attente" class="hint chargement" role="status">Chargement du compte…</p>
+      <div v-else-if="indisponible" class="note in" role="status">
+        <span aria-hidden="true">ℹ</span>
+        <span>
+          Les comptes sont momentanément indisponibles. L’éditeur et l’envoi par lien collé marchent toujours.
+          <a class="link" href="#/editeur">Retour à l’éditeur</a>
+        </span>
+      </div>
+      <EcranConnexion v-else-if="route === 'connexion'" />
+      <EcranInscription v-else-if="route === 'inscription'" />
+      <EcranCompte v-else-if="accesConnecte" />
     </main>
     <footer class="foot">
       Service non affilié à Discord · Réservé aux 15 ans et plus<br />

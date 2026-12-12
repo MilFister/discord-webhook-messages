@@ -1,0 +1,225 @@
+<script setup>
+// « Mon compte » et ses panneaux : mot de passe, export, suppression (maquette compte-mobile.html).
+import { computed, ref, watch } from 'vue'
+import {
+  THEMES,
+  changerMotDePasse,
+  choisirTheme,
+  compte,
+  deconnecter,
+  exporter,
+  supprimerCompte,
+} from '../state/compte.js'
+import { BIBLIOTHEQUE_PRETE, aller, apres, route } from '../state/route.js'
+import ChampMotDePasse from './ChampMotDePasse.vue'
+import NoteErreur from './NoteErreur.vue'
+
+const NOMS_THEMES = { auto: 'Automatique', light: 'Clair', dark: 'Sombre' }
+const MIN = 10
+
+const nom = computed(() => (compte.utilisateur ? compte.utilisateur.username : ''))
+const initiale = computed(() => nom.value.slice(0, 1).toUpperCase())
+const creeLe = computed(() => {
+  const d = compte.utilisateur && new Date(compte.utilisateur.created_at)
+  return d && !Number.isNaN(d.getTime())
+    ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+    : ''
+})
+const themeCourant = computed(() => (compte.utilisateur && compte.utilisateur.theme) || 'auto')
+
+// Chaque panneau repart propre quand on change d'écran.
+const erreur = ref('')
+const reussite = ref('')
+const enCours = ref(false)
+const actuel = ref('')
+const nouveau = ref('')
+const confirmation = ref('')
+const mdpSuppression = ref('')
+const caseSuppression = ref(false)
+watch(route, () => {
+  erreur.value = ''
+  reussite.value = ''
+  actuel.value = nouveau.value = confirmation.value = mdpSuppression.value = ''
+  caseSuppression.value = false
+})
+
+const longueur = computed(() => [...nouveau.value].length)
+const nouveauOk = computed(() => longueur.value >= MIN)
+const regle = computed(() =>
+  nouveauOk.value ? `✔ ${longueur.value} caractères : c’est bon (${MIN} minimum).` : `${longueur.value} sur ${MIN} caractères minimum.`,
+)
+
+async function theme(id) {
+  await choisirTheme(id)
+}
+
+async function seDeconnecter() {
+  await deconnecter()
+  aller('connexion')
+  apres.value = ''
+}
+
+async function changer() {
+  erreur.value = reussite.value = ''
+  if (!nouveauOk.value) {
+    erreur.value = `Le mot de passe doit faire au moins ${MIN} caractères.`
+    return
+  }
+  if (nouveau.value !== confirmation.value) {
+    erreur.value = 'Les deux mots de passe ne sont pas identiques. Recopiez le nouveau mot de passe dans la dernière case.'
+    return
+  }
+  enCours.value = true
+  const r = await changerMotDePasse({ actuel: actuel.value, nouveau: nouveau.value })
+  enCours.value = false
+  if (r.ok) {
+    actuel.value = nouveau.value = confirmation.value = ''
+    reussite.value = 'Mot de passe changé. Vos autres appareils devront se reconnecter avec le nouveau.'
+  } else erreur.value = r.message
+}
+
+async function telecharger() {
+  erreur.value = reussite.value = ''
+  enCours.value = true
+  const r = await exporter()
+  enCours.value = false
+  if (r.ok) reussite.value = `Fichier « ${r.nom} » téléchargé. Gardez-le en lieu sûr.`
+  else erreur.value = r.message
+}
+
+const peutSupprimer = computed(() => mdpSuppression.value !== '' && caseSuppression.value)
+async function supprimer() {
+  erreur.value = ''
+  if (!peutSupprimer.value || enCours.value) return
+  enCours.value = true
+  const r = await supprimerCompte({ password: mdpSuppression.value })
+  enCours.value = false
+  mdpSuppression.value = ''
+  if (!r.ok) erreur.value = r.message
+}
+</script>
+
+<template>
+  <!-- Écran de fin : après la suppression, l'état « connecté » n'existe plus. -->
+  <template v-if="compte.supprime">
+    <div class="fin-compte">
+      <div class="note ok" role="status">
+        <span aria-hidden="true">✔</span>
+        <span><b>Compte supprimé.</b> Toutes vos données ont été effacées de ce site. Les messages publiés sur Discord sont restés en place.</span>
+      </div>
+      <a class="btn full" href="#/editeur">Retour à l’éditeur</a>
+    </div>
+  </template>
+
+  <template v-else-if="route === 'compte'">
+    <section class="sec">
+      <div class="hello">
+        <div class="av2" aria-hidden="true">{{ initiale }}</div>
+        <div>
+          <b>{{ nom }}</b>
+          <small>Connecté<template v-if="creeLe"> · compte créé le {{ creeLe }}</template></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Thème du site</h2>
+      <div class="seg" role="radiogroup" aria-label="Thème du site, enregistré dans votre compte">
+        <label v-for="t in THEMES" :key="t">
+          <input type="radio" name="theme-compte" :value="t" :checked="themeCourant === t" @change="theme(t)" />
+          <span>{{ NOMS_THEMES[t] }}</span>
+        </label>
+      </div>
+      <p class="hint hint-champ">Retrouvé sur tous vos appareils. Ces trois boutons commandent les mêmes réglages que ◐ ☀ ☾ en haut.</p>
+      <p v-if="compte.themeNonEnregistre" class="note wa" role="status">
+        <span aria-hidden="true">⚠</span><span>Thème non enregistré dans le compte</span>
+      </p>
+    </section>
+
+    <section class="sec list">
+      <a class="btn" href="#/compte/mot-de-passe">Changer mon mot de passe <span aria-hidden="true">›</span></a>
+      <a class="btn" href="#/compte/export">Exporter mes données <span aria-hidden="true">⇩</span></a>
+      <button type="button" class="btn" @click="seDeconnecter">Se déconnecter <span aria-hidden="true">⎋</span></button>
+      <a v-if="BIBLIOTHEQUE_PRETE" class="btn" href="#/bibliotheque">Mes webhooks et mes messages <span aria-hidden="true">›</span></a>
+      <a class="btn" href="#/compte/suppression">Supprimer mon compte <span aria-hidden="true">›</span></a>
+    </section>
+  </template>
+
+  <section v-else-if="route === 'compte-mot-de-passe'" class="sec">
+    <form method="post" action="#/compte/mot-de-passe" novalidate @submit.prevent="changer">
+      <!-- Aide aux gestionnaires de mots de passe : l'identifiant, non visible. -->
+      <input class="vh" type="text" name="username" autocomplete="username" :value="nom" readonly tabindex="-1" aria-hidden="true" />
+      <ChampMotDePasse id="mdp-actuel" v-model="actuel" etiquette="Mot de passe actuel" autocomplete="current-password" :afficheur="false" />
+      <ChampMotDePasse id="mdp-nouveau" v-model="nouveau" etiquette="Nouveau mot de passe" autocomplete="new-password" decrit-par="mdp-regle" />
+      <p id="mdp-regle" class="okt" :class="{ non: !nouveauOk }" role="status">{{ regle }}</p>
+      <ChampMotDePasse id="mdp-conf" v-model="confirmation" etiquette="Confirmer le nouveau mot de passe" autocomplete="new-password" :afficheur="false" />
+      <div class="note wa">
+        <span aria-hidden="true">⚠</span>
+        <span>Il n’y a toujours <b>aucune récupération possible</b> : notez bien le nouveau mot de passe.</span>
+      </div>
+      <NoteErreur :texte="erreur" />
+      <div v-if="reussite" class="note ok" role="status">
+        <span aria-hidden="true">✔</span><span><b>Mot de passe changé.</b> Vos autres appareils devront se reconnecter avec le nouveau.</span>
+      </div>
+      <button type="submit" class="btn pri full btn-haut" :disabled="enCours">Changer mon mot de passe</button>
+    </form>
+  </section>
+
+  <section v-else-if="route === 'compte-export'" class="sec">
+    <p>Vous recevez un fichier lisible avec tout ce que le site garde à votre sujet :</p>
+    <ul class="liste-compte">
+      <li>votre identifiant et votre thème ;</li>
+      <li>vos webhooks (noms et liens) ;</li>
+      <li>vos messages enregistrés.</li>
+    </ul>
+    <button type="button" class="btn pri full" :disabled="enCours" @click="telecharger">⇩ Télécharger mes données</button>
+    <div class="note wa">
+      <span aria-hidden="true">⚠</span>
+      <span><b>Gardez ce fichier en lieu sûr.</b> Il contient vos liens de webhook en entier : quiconque les a peut écrire dans vos salons.</span>
+    </div>
+    <NoteErreur :texte="erreur" />
+    <div v-if="reussite" class="note ok" role="status"><span aria-hidden="true">✔</span><span>{{ reussite }}</span></div>
+  </section>
+
+  <section v-else-if="route === 'compte-suppression'" class="sec zone">
+    <h2>Zone sensible</h2>
+    <p>Supprimer le compte <b>efface tout de suite et définitivement</b> :</p>
+    <ul class="liste-compte">
+      <li>vos webhooks enregistrés ;</li>
+      <li>vos messages enregistrés ;</li>
+      <li>votre identifiant et votre mot de passe.</li>
+    </ul>
+    <div class="note in">
+      <span aria-hidden="true">ℹ</span>
+      <span>Les messages déjà publiés sur Discord <b>restent en place</b>. Vous ne pourrez plus les modifier depuis ce site. Pensez à exporter vos données d’abord.</span>
+    </div>
+    <a class="lnkrow lnk-danger" href="#/compte/export">Exporter mes données avant de supprimer ›</a>
+    <form method="post" action="#/compte/suppression" novalidate @submit.prevent="supprimer">
+      <input class="vh" type="text" name="username" autocomplete="username" :value="nom" readonly tabindex="-1" aria-hidden="true" />
+      <ChampMotDePasse
+        id="sup-mdp"
+        v-model="mdpSuppression"
+        etiquette="Pour confirmer, saisissez votre mot de passe"
+        autocomplete="current-password"
+        :afficheur="false"
+      />
+      <label class="chk chk-haut">
+        <input v-model="caseSuppression" type="checkbox" />
+        <span>Je comprends que c’est définitif et que rien ne pourra être récupéré.</span>
+      </label>
+      <NoteErreur :texte="erreur" />
+      <div class="acts btn-haut">
+        <a class="btn" href="#/compte">Annuler</a>
+        <button
+          type="submit"
+          class="btn dng"
+          :aria-disabled="peutSupprimer && !enCours ? undefined : 'true'"
+          aria-describedby="sup-aide"
+        >
+          Supprimer définitivement mon compte
+        </button>
+      </div>
+      <p id="sup-aide" class="hint hint-champ">Le bouton rouge se réactive quand le mot de passe est saisi et la case cochée.</p>
+    </form>
+  </section>
+</template>

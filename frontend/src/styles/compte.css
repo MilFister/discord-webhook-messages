@@ -1,0 +1,81 @@
+/*
+ * Écrans du compte (maquette docs/maquettes/compte-mobile.html) : inscription, connexion, mon compte et panneaux.
+ * Aucune couleur en dur, aucune ombre : tout passe par les variables de variables.css.
+ * Les champs de saisie, .btn, .note, .sec, .seg et .chk viennent de composants.css.
+ */
+
+/* Entrée de compte dans la barre du haut. */
+.compte-lien { flex: none; font-size: 14px; font-weight: 700; }
+.compte-pastille { flex: none; text-decoration: none; }
+.top .compte-lien + .theme,
+.top .compte-pastille + .theme { margin-left: 0; }
+
+/* Avertissement bien visible de l'inscription. */
+.warn {
+  display: flex; gap: 12px; margin: 12px; padding: 14px;
+  border: 2px solid var(--wbd); border-radius: var(--r-carte);
+  background: var(--wars); color: var(--wari);
+}
+.warn b { display: block; margin-bottom: 4px; font-size: 17px; }
+.warn-ico { flex: none; font-size: 26px; line-height: 1; }
+
+/* Champ mot de passe + bouton Afficher. */
+.pw { display: flex; gap: 8px; }
+.pw input { flex: 1 1 auto; min-width: 0; }
+.pw .btn { flex: none; min-height: 48px; }
+
+/* Aide sous un champ et règle des 10 caractères (le texte porte l'information, pas la couleur seule). */
+.hint-champ { margin: 4px 0 0; }
+.okt {
+  margin: 8px 0 0; padding: 6px 10px; border-radius: var(--r-champ);
+  background: var(--oks); color: var(--oki); font-size: 14px; font-weight: 600;
+}
+.okt.non { background: var(--sf2); color: var(--ink); }
+
+.lock { display: flex; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--mut); }
+.btn-haut { margin-top: 14px; }
+.chk-haut { margin-top: 12px; }
+.lnkrow {
+  display: flex; align-items: center; min-height: 44px;
+  color: var(--acci); font-weight: 700; text-decoration: underline;
+}
+.big2 { min-height: 48px; font-size: 16px; }
+.actions-ecran { margin: 12px; text-align: center; }
+.actions-ecran .btn { width: 100%; }
+.avis { margin: 12px; }
+.chargement { margin: 16px 12px; text-align: center; }
+
+/* Champ piège : hors de l'écran, jamais pris au clavier (tabindex=-1) ni lu (aria-hidden). */
+.piege {
+  position: absolute; left: -10000px; top: auto;
+  width: 1px; height: 1px; overflow: hidden;
+}
+
+/* Mon compte. */
+.hello { display: flex; align-items: center; gap: 12px; }
+.hello small { display: block; color: var(--mut); font-size: 13px; }
+.av2 {
+  flex: none; width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accs); color: var(--acci); font-weight: 800;
+}
+.list .btn { width: 100%; margin-bottom: 8px; justify-content: space-between; font-weight: 600; text-decoration: none; }
+.liste-compte { margin: 0 0 10px; padding-left: 20px; font-size: 15px; }
+
+/* Suppression : zone sensible. */
+.zone { border-color: var(--bad); background: var(--bads); color: var(--badi); }
+.zone h2, .zone .l, .zone .chk { color: var(--badi); }
+.zone .btn { background: var(--sf); }
+.zone .btn.dng[aria-disabled='true'] { background: var(--sf2); color: var(--mut); border-color: var(--bd); }
+.zone .note.in { margin-top: 0; }
+.zone .lnk-danger { margin-bottom: 10px; color: var(--badi); }
+
+/* Un bouton « désactivé » par aria-disabled reste dans l'ordre de tabulation mais ne fait rien. */
+.btn[aria-disabled='true'] { cursor: not-allowed; }
+
+.fin-compte { margin: 12px; padding: 12px; border: 1.5px solid var(--bd); border-radius: var(--r-carte); background: var(--sf); }
+.fin-compte .note { margin-top: 0; }
+.fin-compte .btn { width: 100%; text-decoration: none; }
+
+/* Liens de bouton : pas de soulignement. */
+a.btn { text-decoration: none; }

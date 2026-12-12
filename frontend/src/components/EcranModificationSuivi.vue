@@ -321,7 +321,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
           <span aria-hidden="true">ℹ</span>
           <span>Une image d’embed vient d’une pièce jointe du message : elle est conservée tant que vous ne changez pas son adresse.</span>
         </div>
-        <EmbedsEditeur :etat="etatSuivi" prefixe="suivi" />
+        <EmbedsEditeur :etat="etatSuivi" prefixe="suivi" ouvrir-premier />
 
         <PiecesJointesSuivi :pieces="edition.piecesJointes" :inconnues="!!edition.repli" />
       </div>

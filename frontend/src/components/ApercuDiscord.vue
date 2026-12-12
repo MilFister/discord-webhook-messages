@@ -39,7 +39,7 @@ const comparaisonOuverte = ref(false)
       </div>
     </fieldset>
     <ApercuMessage
-      :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :fichiers="fichiers" :maintenant="maintenant" :theme="themeDc"
+      :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :fichiers="fichiers" :maintenant="maintenant" :horodatage="horodatage" :modifie="modifie" :theme="themeDc"
     />
     <p class="hint">Aperçu indicatif : le rendu réel sur Discord peut légèrement varier.</p>
     <details class="apercu-comparer" @toggle="comparaisonOuverte = $event.target.open">

@@ -1,0 +1,1 @@
+import{Zt as e,qt as t}from"./index-DTDTG6is.js";function n(n,r,i){let a=e(``);return t(n,e=>{a.value=e?r:i}),a}export{n as t};

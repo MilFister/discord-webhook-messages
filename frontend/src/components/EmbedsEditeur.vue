@@ -14,11 +14,14 @@ import EmbedCarte from './EmbedCarte.vue'
 const props = defineProps({
   etat: { type: Object, default: () => message },
   prefixe: { type: String, default: '' },
+  // Message suivi : le premier embed est ouvert au départ (maquette modification-mobile.html).
+  ouvrirPremier: { type: Boolean, default: false },
 })
 const idl = (n) => (props.prefixe ? `${props.prefixe}-${n}` : n)
 
 const ouverts = reactive({}) // identifiant local de l'embed → carte dépliée
 const annonce = ref('')
+const estOuvert = (e, i) => (e.id in ouverts ? !!ouverts[e.id] : props.ouvrirPremier && i === 0)
 const fmt = (n) => n.toLocaleString('fr-FR')
 const nb = computed(() => props.etat.embeds.length)
 const total = computed(() => totalCaracteres(props.etat.embeds))
@@ -79,8 +82,8 @@ function supprimer(i) {
       :embed="e"
       :index="i"
       :nombre="nb"
-      :ouvert="!!ouverts[e.id]"
-      @basculer="ouverts[e.id] = !ouverts[e.id]"
+      :ouvert="estOuvert(e, i)"
+      @basculer="ouverts[e.id] = !estOuvert(e, i)"
       @dupliquer="dupliquer(i)"
       @monter="deplacer(i, -1)"
       @descendre="deplacer(i, 1)"

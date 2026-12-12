@@ -5,63 +5,64 @@
 | Contrôle | Résultat |
 |---|---|
 | `php tests/run.php` (PHP 8.5.4) | ✔ 31 réussis, 0 échec, 2 ignorés |
-| `cd frontend && npm test` | ✔ 467 réussis, 21 fichiers |
-| Recompilation dans un dossier temporaire | ✔ mêmes fichiers que `public/` (`index-CE3O_9Vp.js`, `index-Bzh8QJUF.css`, `index.html`) |
-| `bash scripts/controle-livraison.sh docs/avancement/lot-4.md` | ✔ CONTRÔLE FINAL RÉUSSI, `git status` propre |
-| Empreintes `.sha256` | ✔ elles correspondent aux ZIP et aux valeurs de `lot-4.md` |
-| Contenu des archives | ✔ ni `docs/`, ni `tests/`, ni `frontend/`, ni `scripts/`. L'archive de mise à jour n'a ni `install.php` ni `storage/`. Seul `config.example.php` y figure, comme en v0.3. |
-| Archive = dépôt | ✔ `public/`, `.htaccess`, `INSTALLATION.md` et `VERSION` sont identiques |
+| `cd frontend && npm test` | ✔ 472 réussis (22 fichiers) |
+| Recompilation dans un dossier temporaire | ✔ mêmes fichiers que `public/` (`index-C0fR9BRQ.js`, `index-Bzh8QJUF.css`, `index.html` identique) |
+| `bash scripts/controle-livraison.sh docs/avancement/lot-4.md` | ✔ CONTRÔLE FINAL RÉUSSI ; `git status` propre |
+| `sha256sum -c` des deux archives v0.4.0 | ✔ OK, et les valeurs sont celles de `lot-4.md` |
+| Contenu des archives | ✔ ni `docs/`, ni `tests/`, ni `frontend/`, ni `scripts/`. L'archive de mise à jour n'a ni `install.php` ni `storage/` (seulement `config.example.php`, comme en v0.3). `public/`, `INSTALLATION.md` et `VERSION` sont identiques au dépôt. |
 | CSP | ✔ `img-src 'self' data: blob: https:`, et `SecuriteTest` est adapté |
-| Limites Discord écrites en dur | ✔ aucune hors de `limits.js` (le motif `\d{17,20}` de `webhook.js` existait déjà) |
-| `v-html` | ✔ aucun |
-| Erreurs Discord (scripts Node avec un `fetch` simulé) | ✔ 10003, 404 avec fil, 10015, 220001, 220003 et 50083 sont bien traduits. Avec des fichiers : `FormData` sans Content-Type, `thread_id` à côté de `wait=true`. |
+| Secrets, vrais liens de webhook, `v-html` | ✔ aucun |
+| Limites Discord écrites en dur hors de `limits.js` | ✔ aucune nouvelle |
+| Masquage des liens (script Node, 27 cas) | ✔ les adresses à parenthèses (Wikipédia), `*a*`, `**…**`, `||…||`, le code et les liens déjà entre chevrons sont bien traités |
 
-Les critères des quatre tâches sont dans l'ensemble remplis :
-- **Assistants** : section 4 et sommaire à jour, protection cochée par défaut, `allowed_mentions` testé dans les deux états, identifiants 17 à 20 chiffres avec erreur reliée au champ, `<t:…>` à l'heure locale, rendu `.mn` et `.dt` hors code et hors zones brutes, brouillon v3 et migration v1/v2.
-- **Fichiers** : section 6, ✕ nommé de 44 px, compteur juste, alertes `role=alert` au texte de la maquette, envoi multipart direct vers Discord, rien dans le brouillon, URL `blob:` libérées.
-- **Options d'envoi** : état partagé, exclusion fil/forum, `flags` 4096 sans le bit 4, `thread_id` et `thread_name`, blocages en français.
-- **Livraison** : version 0.4.0, archives, `INSTALLATION.md`, guide de test et point d'avancement.
+Les points de la revue précédente sont corrigés :
+- liens à parenthèses ;
+- nom accessible du sélecteur de fichiers ;
+- `architecture.md` §5.7 ;
+- `securite.md` §2.2 ;
+- textes du guide de test ;
+- `maintenant` transmis aux dates de l'aperçu.
 
-## Points bloquants
+Les critères des quatre tâches sont remplis, **sauf un point sur l'écran d'envoi** (ci-dessous) :
+- **Assistants** : section 4, sommaire, `allowed_mentions` dans les deux états, identifiants de 17 à 20 chiffres, rendu `.mn` et `.dt`, brouillon v3 et migration.
+- **Fichiers** : section 6, 10 fichiers et 10 Mo, `role=alert`, multipart direct vers Discord, URL `blob:` libérées.
+- **Options** : `flags` 4096, chevrons, `thread_id` et `thread_name`, erreurs traduites.
+- **Livraison** : version 0.4.0, archives, `INSTALLATION.md`, guide de test.
 
-### 1. « Masquer l'aperçu des liens » casse les liens qui contiennent des parenthèses
-Fichier : `frontend/src/discord/liens.js`. Je l'ai reproduit avec Node :
+## Point bloquant
 
+### 1. Sur l'écran d'envoi, cocher « Publier dans un fil » ou « Créer un post de forum » renvoie à l'éditeur
+Fichiers : `frontend/src/App.vue` (lignes 16 à 23) et `frontend/src/components/EnvoiMessage.vue`.
+
+`App.vue` surveille `raison`. Dès qu'elle n'est plus vide alors qu'on est sur `#/envoi`, il appelle `remplacer('editeur')`. Avant ce lot, rien ne pouvait changer `raison` sur l'écran d'envoi. Depuis que `OptionsEnvoi` y est présent, cocher « Publier dans un fil » (identifiant encore vide) ou « Créer un post de forum » (titre vide) rend `raison` non vide. **L'écran d'envoi disparaît aussitôt** et l'éditeur s'affiche.
+
+Je l'ai reproduit avec un test monté sur `App`, hors du dépôt :
 ```
-"voir https://fr.wikipedia.org/wiki/Paris_(France) ici"
-  => "voir <https://fr.wikipedia.org/wiki/Paris_(France>) ici"
-"[plan](https://fr.wikipedia.org/wiki/X_(Y))"
-  => "[plan](<https://fr.wikipedia.org/wiki/X_(Y>))"
+route envoi, écran d'envoi visible : true
+→ on coche « Publier dans un fil » dans .page-envoi
+route editeur, écran d'envoi visible : false, champ #envoi-fil-id : absent
 ```
 
-- **Lien brut** : `FIN_PONCTUATION` retire toujours le `)` final, même quand il ferme une parenthèse ouverte dans l'adresse.
-- **Lien masqué** : `[^\s)]+` s'arrête à la première `)`.
+Conséquences :
+- La maquette `envoi-mobile.html` (« Publier dans un fil » et « Créer un post de forum » ouvrent leur champ) est impossible à suivre.
+- Le critère « le bloc Options d'envoi de l'écran d'envoi partage le même état… fil + identifiant, post de forum + titre » n'est pas rempli.
+- Une personne qui efface un chiffre de l'identifiant, ou le titre, sur cet écran est elle aussi éjectée vers l'éditeur, sans explication.
+- Accessibilité : changement de contexte non demandé (WCAG 3.2.2) et focus déplacé.
 
-Résultat : l'adresse envoyée à Discord n'est plus la bonne (page introuvable). L'utilisateur ne le voit pas, puisque l'éditeur et l'aperçu montrent le texte d'origine. Les liens Wikipédia avec parenthèses sont courants. Le cas `https://x.fr/*a*` donne lui aussi `<https://x.fr/*a>*`.
-
-### 2. Le sélecteur de fichiers n'a pas le même nom à l'écran et pour l'accessibilité (WCAG 2.5.3, niveau A)
-Fichier : `frontend/src/components/FichiersEditeur.vue`.
-- **Texte visible** : « ＋ Ajouter une photo ou un fichier ».
-- **Nom accessible** (`aria-label`) : « Choisir des photos ou des fichiers sur cet appareil ».
-
-Une personne qui pilote son téléphone à la voix et dit « Ajouter une photo » ne trouve pas le bouton. La maquette contient la même erreur, mais c'est un défaut d'accessibilité. Le guide de test en hérite : son test 2 demande de toucher « Choisir des photos ou des fichiers sur cet appareil », un texte qui n'apparaît nulle part à l'écran.
+Le bouton « Envoyer le message › » pose un second problème : il n'est jamais `aria-disabled` quand `raison` n'est pas vide. `lancer()` sort alors sans rien dire.
 
 ## Points mineurs
 
-1. **`docs/architecture.md` §5.7 est incomplet.**
-   - La liste des modules oublie `discord/fichiers.js`, `discord/options.js`, `discord/liens.js`, `state/fichiers.js`, ainsi que les composants `FichiersEditeur` et `OptionsEnvoi`.
-   - Le paragraphe « Compteurs » ne cite pas la jauge Fichiers (nombre et Mo).
-   - Le titre de la section dit encore « (v0.3) ».
-2. **`docs/securite.md` §2.2 est ambigu.** La phrase « ces images révèlent l'adresse IP du visiteur » vient maintenant juste après le passage sur `blob:`. On peut croire qu'elle vise les photos de l'appareil, alors qu'elle concerne les images `https:` (réserve R1).
-3. **Le guide de test a trois écarts avec l'application.**
-   - Test 3 : il attend « Envoyé », alors que le bandeau dit « Message envoyé ».
-   - Test 4 : il annonce « le total dépasserait 10 Mo ». Ce texte n'apparaît que si un fichier est déjà joint ; seul, un gros fichier donne « il dépasse à lui seul 10 Mo ».
-   - Test 2 : voir le point bloquant n° 2.
-4. **L'heure de référence n'est pas transmise aux dates de l'aperçu.** `ApercuMessage.vue` reçoit `maintenant` mais ne le passe pas à `TexteDiscord` (texte du message). `ApercuEmbed.vue` ne le passe pas non plus à ses `TexteDiscord` (description, valeur de champ). Une date `R` dans l'aperçu ne peut donc pas être figée dans un test de rendu : elle dépend de l'heure réelle.
+1. **Le masquage des liens peut faire dépasser 2 000 caractères.** Chaque lien gagne 2 caractères (`<` et `>`) à l'envoi, mais `raisonIndisponible` compte le texte saisi. Reproduit : 1 999 caractères saisis donnent 2 001 caractères envoyés. Le compteur affiche « 1 999 / 2 000 », le bouton est actif, et Discord renvoie une erreur 400 (« Discord a refusé le message » avec un détail en anglais).
+2. **L'avertissement @everyone de l'écran d'envoi n'est pas annoncé.** Si l'on décoche « Protéger les notifications » sur l'écran d'envoi, la note ⚠ du récapitulatif change sans zone `aria-live`. Un lecteur d'écran ne l'entend pas, alors que l'éditeur a bien `#alerte-tous` en `aria-live`.
+3. **« Nouveau message » vide les fichiers sans confirmation.** Dans l'éditeur, `estVide()` ignore les fichiers joints et les options. Si l'on n'a joint que des photos (ou réglé fil et forum), « ＋ Nouveau message » les efface sans rien demander.
+4. **La documentation a deux restes.**
+   - Dans `docs/architecture.md` §5.7, le paragraphe « Brouillon v2 et migration » décrit encore `{ v: 2, … }` et un « Nouveau message » sans fichiers ni options, alors que le paragraphe « Envoi » parle du brouillon v3.
+   - Dans le guide de test, test 5, « **Trop de fichiers.** : Discord accepte… » a une ponctuation double (« . : »).
 
 ## Ce qui est bien fait
-- Le texte transformé par le masquage des liens n'existe qu'au moment de l'envoi : l'éditeur et le brouillon ne changent pas, et c'est testé.
-- La règle « 404 avec fil, sauf 10015 » est fine et testée.
-- Les fichiers restent bien en mémoire seulement, avec un test sur `localStorage`.
-- L'interrupteur commun éditeur/envoi, l'exclusion fil/forum annoncée et les erreurs reliées par `aria-describedby` sont propres.
-- La documentation de fidélité de l'aperçu est soignée, avec les marques ⚠ là où il faut vérifier sur Discord.
+- Le masquage des liens est désormais solide : parenthèses équilibrées et marqueurs de mise en forme bien distingués. Le texte transformé n'existe qu'au moment de l'envoi.
+- Les fichiers restent en mémoire seulement (`File` non proxifié par Vue, `FormData` sans Content-Type). L'aperçu a des images bornées, sans défilement horizontal.
+- Les erreurs du fil (404 sauf 10015) sont bien traduites, et le jeton est toujours retiré.
+- Le rendu des mentions et des dates est limité aux zones complètes, jamais dans le code, et `maintenant` est maintenant transmis partout.
+- La documentation de fidélité est soignée, avec les ⚠ là où il faut vérifier sur Discord.

@@ -17,7 +17,7 @@
 ### Tests automatiques (résultats réels)
 
 - **Site (PHP 8.5.4)** : 31 réussis, 0 échec, 2 ignorés. Les deux ignorés rejouent le schéma sur une vraie base : l'atelier n'a pas de base de données.
-- **Interface (tests automatiques)** : 476 réussis, 0 échec, 0 ignoré (22 fichiers de tests).
+- **Interface (tests automatiques)** : 477 réussis, 0 échec, 0 ignoré (22 fichiers de tests).
 
 ### Contrôles avant livraison
 
@@ -62,9 +62,9 @@ MilForge t'envoie ces fichiers :
 
 - Installation complète : `discord-webhook-messages-v0.4.0.zip`
   - empreinte : `discord-webhook-messages-v0.4.0.zip.sha256`
-  - `5c16aa37d73fa44dfb2b5fa35d51acad2fad920cabef2c79855bc6f0935e004c`
+  - `e5ffc0d94f32be11fbd92171a448cebeb4e23ff05118a6f8772c19887c2eb3f7`
 - Mise à jour depuis la v0.3 : `discord-webhook-messages-v0.4.0-mise-a-jour.zip`
   - empreinte : `discord-webhook-messages-v0.4.0-mise-a-jour.zip.sha256`
-  - `57b56f48610dc413da9c1e743ffac4c20ceb1b59f58eee8f918d5161b7f04e50`
+  - `5ee42c8126d345a627a76d7f301a65558fc9044c9829e017592ba5ad0cfb46ae`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.3 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

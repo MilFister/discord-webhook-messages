@@ -15,7 +15,10 @@
 #  --insecure           : accepte un certificat HTTPS non valide (site de test neuf).
 #
 #  Code de sortie : 0 si tout est conforme, 1 sinon, 2 en cas d'usage incorrect.
-#  Le script ne fait que des requêtes GET et n'envoie aucune donnée.
+#  Le script ne fait que des requêtes GET, plus des POST au corps vide « {} »
+#  que l'API refuse AVANT tout traitement (autre origine, pas de session, pas
+#  de JSON) : aucun compte n'est créé, aucun essai de connexion n'est compté,
+#  aucun cookie n'est gardé.
 # =============================================================================
 set -u
 
@@ -151,6 +154,67 @@ else
         *) echec "install.php → ${code:-aucune réponse} (attendu 403 une fois le site installé)" ;;
     esac
 fi
+echo
+
+echo "5. API des comptes (lot 5) : refus sans session, anti-falsification, no-store"
+# Requête vers l'API ; en-têtes dans $TMP/h, corps dans $TMP/c ; affiche le code HTTP. Aucun cookie envoyé ni gardé.
+api() {
+    local methode=$1 route=$2; shift 2
+    curl "${CURL_OPTS[@]}" -X "$methode" --output "$TMP/c" --dump-header "$TMP/h" --write-out '%{http_code}' "$@" \
+        "${BASE}api/index.php?route=$route" 2>/dev/null || true
+}
+# Contrôles communs à toute réponse de l'API des comptes : no-store, JSON, ni CORS ni cookie.
+api_entetes() {
+    local H; H=$(tr -d '\r' < "$TMP/h")
+    case "$(entete "$H" 'Cache-Control')" in *no-store*) ;; *) echec "$1 : Cache-Control: no-store absent" ;; esac
+    case "$(entete "$H" 'Content-Type')" in application/json*) ;; *) echec "$1 : réponse non JSON" ;; esac
+    [ -z "$(entete "$H" 'Access-Control-Allow-Origin')" ] || echec "$1 : en-tête CORS présent"
+    [ -z "$(entete "$H" 'Set-Cookie')" ] || echec "$1 : cookie posé pour un visiteur anonyme"
+}
+COMPTES=1
+code=$(api GET moi)
+api_entetes "GET moi"
+if [ "$code" = "200" ] && grep -q '"authenticated":false' "$TMP/c"; then
+    ok "GET moi → 200, anonyme, no-store, sans cookie"
+    if grep -q '"accounts_available":false' "$TMP/c"; then
+        COMPTES=0
+        info "comptes indisponibles (site non installé ou base injoignable) : les refus ci-dessous seront des 503"
+    fi
+else
+    echec "GET moi → $code (attendu 200 et « authenticated »: false)"
+fi
+# Refus sans session : 401 attendu (503 si les comptes sont indisponibles).
+refus_sans_session() {
+    local libelle=$1 code=$2
+    api_entetes "$libelle"
+    case "$code" in
+        401) ok "$libelle → 401 sans session, no-store" ;;
+        503) if [ "$COMPTES" = "0" ]; then info "$libelle → 503 (comptes indisponibles : refus, session non testée)"; else echec "$libelle → 503"; fi ;;
+        *) echec "$libelle → ${code:-aucune réponse} (attendu 401)" ;;
+    esac
+}
+for route in webhooks messages; do
+    refus_sans_session "GET $route" "$(api GET "$route")"
+done
+refus_sans_session "GET message&id=1" "$(api GET 'message&id=1')"
+ECRITURES_COMPTE=(compte-mot-de-passe compte-theme compte-export compte-suppression webhook-ajout webhook-renommage
+    webhook-suppression webhook-lien message-creation message-modification message-duplication message-renommage message-suppression)
+for route in "${ECRITURES_COMPTE[@]}"; do
+    refus_sans_session "POST $route (sans jeton)" "$(api POST "$route" -H 'Content-Type: application/json' --data '{}')"
+done
+# Anti-falsification : une requête venue d'un autre site est refusée (403) avant tout traitement, y compris
+# la connexion, l'inscription et la déconnexion : rien n'est créé ni compté.
+for route in compte-inscription compte-connexion compte-deconnexion "${ECRITURES_COMPTE[@]}"; do
+    code=$(api POST "$route" -H 'Content-Type: application/json' -H 'Origin: https://site-malveillant.example' \
+        -H 'Sec-Fetch-Site: cross-site' --data '{}')
+    api_entetes "POST $route (autre site)"
+    if [ "$code" = "403" ] && grep -q 'csrf_failed' "$TMP/c"; then ok "POST $route depuis un autre site → 403"; else echec "POST $route depuis un autre site → $code (attendu 403 csrf_failed)"; fi
+done
+code=$(api POST compte-connexion -H 'Content-Type: text/plain' --data '{}')
+[ "$code" = "415" ] && ok "POST en text/plain (formulaire d'un autre site) → 415" || echec "POST en text/plain → $code (attendu 415)"
+code=$(api OPTIONS compte-connexion -H 'Origin: https://site-malveillant.example' -H 'Access-Control-Request-Method: POST')
+H=$(tr -d '\r' < "$TMP/h")
+if [ "$code" = "405" ] && [ -z "$(entete "$H" 'Access-Control-Allow-Origin')" ]; then ok "OPTIONS (requête préalable CORS) → 405, sans autorisation"; else echec "OPTIONS → $code (attendu 405 sans en-tête CORS)"; fi
 echo
 
 if [ "$ECHECS" -eq 0 ]; then

@@ -268,6 +268,7 @@ Tests de vérification ajoutés sans correction (`c24218f`) : les 16 routes `POS
 
 ### 10.3 Vérifié dans l'atelier (12 décembre 2026)
 
+- Chiffres **du jour de la revue** ; ceux de la livraison v1.0.0 (157 tests PHP réussis, 1097 tests d'interface) sont dans `docs/avancement/chiffres-v1.0.0.md`.
 - **PHP 8.5.4** : `php tests/run.php` donne **131 réussis, 0 échec, 41 ignorés**. Les 41 ignorés sont les scénarios MariaDB : `DB_*` n'est pas défini dans l'atelier, et aucun serveur MariaDB n'y est installé (§10.4).
 - **Interface** : `npm test` donne **680 tests réussis, 0 échec, 0 ignoré** (31 fichiers).
 - **Aucun lien de webhook en clair (critère 13)**, démontré par les tests suivants de `tests/php/WebhookMessageTest.php` :

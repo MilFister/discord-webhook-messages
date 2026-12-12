@@ -55,7 +55,7 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur réel, ni accè
 - **Le rendu sur un vrai téléphone** (iPhone, Android, tablette) : les contrastes et les zones tactiles sont **calculés** d'après les feuilles de style, pas mesurés sur un écran.
 - **L'installation complète** (tables, configuration, informations légales, verrou, critère 24) : faute de MariaDB, elle n'a pas pu aller au-delà du refus de la base erronée dans l'atelier. À refaire sur l'**aperçu MilForge** (base fournie), puis sur o2switch.
 - **L'installation sur un hébergement o2switch vierge** (PHP 8.5, moins de 15 minutes, critère 22, domaine principal comme sous-domaine), et **la chaîne des mises à jour** (v0.6 vers v1.0) sur un vrai compte. Le mode d'emploi `INSTALLATION.md` est écrit mais pas chronométré.
-- **Les en-têtes et refus des `.htaccess`** : `verifier-exposition.sh` donne cinq points rouges contre `php -S` (règles du `.htaccess` ignorées), attendus ; à relancer sur l'aperçu et sur o2switch.
+- **Les en-têtes et refus des `.htaccess`** : `verifier-exposition.sh` donne six points rouges contre `php -S` (règles du `.htaccess` ignorées), attendus ; à relancer sur l'aperçu et sur o2switch.
 - **Le relevé des coordonnées d'o2switch** dans les mentions légales : repris des maquettes, à comparer avec ses mentions publiques.
 
 ## Écarts

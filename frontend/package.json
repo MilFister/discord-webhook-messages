@@ -1,13 +1,14 @@
 {
   "name": "discord-webhook-messages-frontend",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "prebuild": "node scripts/clean-public.mjs",
     "build": "vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "navigateur": "vite --config vite.navigateur.config.js"
   },
   "dependencies": {
     "vue": "^3.5.47"

@@ -1,0 +1,167 @@
+/*
+ * Éditeur d'embeds (v0.3) : cartes repliables, pastilles de couleur, champs, actions, note d'annulation.
+ * Reprend les classes de docs/maquettes/editeur-mobile.html (section « 5. Embeds ») et d'ordinateur.html,
+ * dans le même ordre que la charte §5 (« Carte repliable d'embed », « Champ d'embed », « Pastilles de couleur »).
+ * L'aperçu de l'embed (.em, .ea, .top3…) est dans apercu-discord.css.
+ *
+ * Règles tenues ici :
+ *   - cibles d'au moins 44 px (résumés de 48 px, champs de 56 px, pastilles de 44 px) ;
+ *   - aucune ombre (la seule ombre de l'interface est celle de .btn.pri) : l'anneau des pastilles est une
+ *     bordure et un contour, pas un box-shadow ;
+ *   - la SEULE couleur écrite en dur est celle des sept pastilles (charte §2.3) et la coche blanche posée dessus ;
+ *   - rien ne dépend de la largeur de l'écran : tout passe à la ligne, jamais de défilement horizontal
+ *     (de 320 à 1 440 px).
+ *
+ * ┌ Marquage attendu (identique aux maquettes) ───────────────────────────────────────────────────────────┐
+ * │ details.card[open] > summary > .dot[data-couleur] + .st (titre) ; .body > .acts, champs de saisie,      │
+ * │   .sws > label.c[data-couleur] > input[type=radio] + span (coche) + b.vh (nom de la couleur),          │
+ * │   label.oth > input[type=color] + span, details.sub (Auteur, Champs, Miniature et image, Pied de page),│
+ * │   details.fld > summary > .t > b (+ .chip « en ligne ») + .v ; .in > champs + .acts,                    │
+ * │   .note.in.undo (annulation), details.conf > summary.btn.dng + .cf (suppression de l'embed).           │
+ * │ Couleur d'un embed : poser data-couleur="orange|rouge|jaune|vert|bleu|violet|gris" sur .dot et .c, ou   │
+ * │   une couleur libre avec element.style.setProperty('--ec', '#rrggbb') (jamais d'attribut style en     │
+ * │   ligne : la CSP du site l'interdit). Sans couleur : .dot.none.                                       │
+ * └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ */
+
+/* ───────── Palette des sept pastilles (charte §2.3) : la couleur de l'embed envoyé, identique en clair et en sombre ───────── */
+
+[data-couleur='orange'] { --ec: #c2561a; }
+[data-couleur='rouge'] { --ec: #c0392b; }
+[data-couleur='jaune'] { --ec: #b7791f; }
+[data-couleur='vert'] { --ec: #1b7f4b; }
+[data-couleur='bleu'] { --ec: #2563b8; }
+[data-couleur='violet'] { --ec: #7a3fc4; }
+[data-couleur='gris'] { --ec: #5a6070; }
+
+/* ───────── Carte repliable : details.card, sous-zones details.sub, champs details.fld ───────── */
+
+details.card {
+  margin: 12px; background: var(--sf);
+  border: 1px solid var(--line); border-radius: var(--r-carte);
+}
+details.card > summary { padding: 0 14px; }
+details.card > .body { padding: 0 14px 14px; }
+
+details.card > summary,
+details.sub > summary,
+details.fld > summary {
+  display: flex; align-items: center; gap: 10px; min-height: 48px;
+  font-weight: 700; cursor: pointer; list-style: none;
+}
+details.card > summary::-webkit-details-marker,
+details.sub > summary::-webkit-details-marker,
+details.fld > summary::-webkit-details-marker { display: none; }
+/* Flèche : ▾ ouvert, ▸ fermé. Le texte du résumé reste lisible sans elle. */
+details.card > summary::after,
+details.sub > summary::after,
+details.fld > summary::after { content: '▾'; flex: none; margin-left: auto; color: var(--mut); }
+details.card:not([open]) > summary::after,
+details.sub:not([open]) > summary::after,
+details.fld:not([open]) > summary::after { content: '▸'; }
+
+/* Titre de l'embed dans le résumé : il passe à la ligne, il ne déborde jamais. */
+details.card > summary .st { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* Point de la couleur de l'embed. Sans couleur choisie : un cercle vide (l'état ne repose pas sur la couleur seule,
+   le titre de l'embed est écrit à côté). */
+.dot {
+  flex: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--ec, var(--mut));
+}
+.dot.none { background: transparent; border: 2px solid var(--bd); }
+
+/* Sous-zones : Auteur, Champs, Miniature et image, Pied de page et date. */
+details.sub { margin-top: 10px; border-top: 1px solid var(--line); }
+details.sub > summary { padding: 0; }
+
+/* Actions de la carte (⧉ Dupliquer, ↑ Monter, ↓ Descendre) : en tête du corps, puis un peu d'air avant le titre. */
+.body > .acts:first-child { margin-bottom: 14px; }
+.lb .cnt { float: right; }
+.body > .hint { margin: 0; }
+.body > .acts:first-child:has(+ .hint) { margin-bottom: 8px; }
+.body > .hint + .hint { margin-top: 4px; }
+
+/* ───────── Couleur : sept pastilles de 44 px (vrais boutons radio) + « Autre couleur » ───────── */
+
+fieldset.coul { min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+fieldset.coul legend { padding: 0; font-size: 14px; font-weight: 600; }
+.sws { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+/*
+ * Pastille : la couleur est le fond ; une bordure de la couleur de la carte la détache (anneau intérieur),
+ * un contour fin --bd la distingue de la carte. Choisie : l'anneau passe en --ink ET la coche blanche apparaît :
+ * jamais la couleur seule. Le focus clavier (contour de 3 px de base.css, posé sur le <label>) remplace le
+ * contour fin : il est plus spécifique, aucune règle d'ici ne le recouvre.
+ */
+.c {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--ec, var(--mut)); background-clip: padding-box;
+  border: 3px solid var(--sf); outline: 1px solid var(--bd);
+  color: #fff; /* coche blanche sur la pastille (charte §2.3 et §3.3) */
+  font-weight: 900; font-size: 18px; cursor: pointer;
+}
+.c input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.c span { visibility: hidden; }
+.c:has(input:checked) { border-color: var(--ink); }
+.c:has(input:checked) span { visibility: visible; }
+
+/* « Autre couleur » : le sélecteur natif du téléphone (input[type=color], voir composants.css). */
+.oth {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 4px;
+  font-size: 14px; font-weight: 600;
+}
+.oth span { min-width: 0; }
+
+/* ───────── Champ d'embed : details.fld ───────── */
+
+details.fld {
+  margin-bottom: 8px; background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--r-btn);
+}
+details.fld > summary { min-height: 56px; padding: 4px 12px; }
+details.fld .t { flex: 1 1 auto; min-width: 0; }
+details.fld .t b { display: block; font-size: 14px; overflow-wrap: anywhere; }
+/* Valeur : deux lignes au plus dans le résumé (une valeur peut faire 1 024 caractères). */
+details.fld .v {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; font-size: 13px; font-weight: 400; color: var(--mut); overflow-wrap: anywhere;
+}
+details.fld .in { padding: 0 12px 12px; }
+details.fld .acts { margin-top: 12px; }
+details.fld .in > .hint { margin: 8px 0 0; }
+/* Valeur du champ : zone de texte plus basse que celle de la description. */
+details.fld textarea { min-height: 72px; }
+
+/* Note d'annulation après la suppression d'un champ : texte + bouton « Annuler » (44 px au moins). */
+.note.undo { align-items: center; margin-top: 0; }
+.note.undo > span:nth-child(2) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.note.undo .btn { flex: none; }
+
+/* ───────── Suppression de l'embed : details.conf > summary.btn.dng + .cf (voir composants.css) ───────── */
+
+details.conf { margin-top: 14px; }
+details.conf > summary { list-style: none; }
+details.conf > summary::-webkit-details-marker { display: none; }
+details.conf > summary.btn { width: 100%; }
+details.conf[open] > summary.btn { background: var(--bads); }
+
+/* ───────── Ajout d'un embed (hors des cartes) ───────── */
+
+.ajout-embed { margin: 12px; }
+.ajout-embed .btn { min-height: 48px; }
+.ajout-embed .hint { margin: 6px 0 0; }
+@media (min-width: 768px) {
+  .layout .ajout-embed { margin-left: 0; margin-right: 0; }
+}
+
+/* ───────── Détails de l'éditeur (sans attribut style en ligne : la CSP l'interdit) ───────── */
+
+.body > label.premier { margin-top: 14px; }
+.note.undo .btn { min-height: 44px; }
+.effacer-date { margin-top: 8px; }
+.lb > label { font-weight: 600; }
+details.sub > .btn.full,
+details.sub > .hint { margin-top: 8px; }
+.chip.er { background: var(--bads); color: var(--badi); }

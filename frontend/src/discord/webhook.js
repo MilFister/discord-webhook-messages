@@ -4,6 +4,7 @@
  * SÉCURITÉ : le lien d'un webhook contient un jeton secret. Aucune fonction d'ici ne place le lien
  * ni le jeton dans un message d'erreur : les messages ci-dessous sont des textes fixes.
  */
+import { raisonEmbeds } from './embeds.js'
 import { LIMITES, compter } from './limits.js'
 
 const HOTES = ['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com']
@@ -113,7 +114,7 @@ export function secondes(n) {
  * problème, ou null si tout est prêt. `statut` : état de la vérification du lien.
  * Un échec réseau n'empêche pas de tenter l'envoi.
  */
-export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '' } = {}) {
+export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content = '', username = '', avatar_url = '', embeds = [] } = {}) {
   const lien = analyserLien(webhookUrl)
   if (!lien.ok) {
     return lien.raison === 'vide'
@@ -124,7 +125,7 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (statut === 'supprime') return messageVerification('supprime').texte
   if (statut === 'limite') return 'Le lien n’a pas pu être vérifié : Discord demande d’attendre. Utilisez « Vérifier le lien » dans un instant.'
   if (statut !== 'ok' && statut !== 'reseau') return 'Le lien du webhook n’a pas encore été vérifié.'
-  if (String(content).trim() === '') return 'Écrivez un texte : Discord refuse un message vide.'
+  if (String(content).trim() === '' && embeds.length === 0) return 'Écrivez un texte ou ajoutez un embed : Discord refuse un message vide.'
   if (compter(content) > LIMITES.contenu) {
     const ecart = compter(content) - LIMITES.contenu
     return (
@@ -137,5 +138,5 @@ export function raisonIndisponible({ webhookUrl = '', statut = 'aucun', content 
   if (!nom.ok) return nom.erreur
   const avatar = validerAvatar(avatar_url)
   if (!avatar.ok) return avatar.erreur
-  return null
+  return raisonEmbeds(embeds)
 }

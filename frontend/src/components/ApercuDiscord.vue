@@ -1,24 +1,21 @@
 <script setup>
-// Aperçu en direct du message (composant .dc). Le nom et l'avatar viennent de l'état (la tâche suivante
-// y branchera ceux du webhook) ; à défaut : « Webhook » et une pastille avec l'initiale.
-import { computed, ref, watch } from 'vue'
-import TexteDiscord from './TexteDiscord.js'
-import { adresseHttp } from '../discord/markdown.js'
+// Aperçu en direct du message : sélecteur de thème, rendu du message avec ses embeds, mention « indicative »,
+// et le bloc « Comparer » (le même message en clair et en sombre, sans toucher au sélecteur).
+import { computed, ref } from 'vue'
+import ApercuMessage from './ApercuMessage.vue'
 import { THEMES_APERCU, choisirThemeApercu, themeApercu } from '../state/apercu.js'
 
-const props = defineProps({
+defineProps({
   texte: { type: String, default: '' },
   nom: { type: String, default: '' },
   avatarUrl: { type: String, default: '' },
+  embeds: { type: Array, default: () => [] },
+  maintenant: { type: [Date, String, Number], default: null },
 })
 
-const nomAffiche = computed(() => props.nom.trim() || 'Webhook')
-const initiale = computed(() => [...nomAffiche.value][0].toUpperCase())
-const avatarOk = ref(true)
-watch(() => props.avatarUrl, () => (avatarOk.value = true))
-const avatar = computed(() => (avatarOk.value && adresseHttp(props.avatarUrl.trim()) ? props.avatarUrl.trim() : ''))
-const heure = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const themeDc = computed(() => (themeApercu.value === 'site' ? undefined : themeApercu.value))
+// Les deux rendus de comparaison ne sont montés que lorsque le bloc est ouvert.
+const comparaisonOuverte = ref(false)
 </script>
 
 <template>
@@ -38,22 +35,25 @@ const themeDc = computed(() => (themeApercu.value === 'site' ? undefined : theme
         </label>
       </div>
     </fieldset>
-    <div class="dc" :data-d-theme="themeDc" role="group" aria-label="Aperçu du message">
-      <div class="msg">
-        <div class="av" aria-hidden="true">
-          <img v-if="avatar" :src="avatar" alt="" referrerpolicy="no-referrer" @error="avatarOk = false" />
-          <template v-else>{{ initiale }}</template>
-        </div>
-        <div class="mb">
-          <div class="who">
-            <b>{{ nomAffiche }}</b>
-            <span class="bdg">APP</span>
-            <span class="ts">Aujourd’hui à {{ heure }}</span>
-          </div>
-          <TexteDiscord :source="texte" />
-        </div>
-      </div>
-    </div>
+    <ApercuMessage
+      :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :maintenant="maintenant" :theme="themeDc"
+    />
     <p class="hint">Aperçu indicatif : le rendu réel sur Discord peut légèrement varier.</p>
+    <details class="apercu-comparer" @toggle="comparaisonOuverte = $event.target.open">
+      <summary>Comparer : le même message en clair et en sombre</summary>
+      <template v-if="comparaisonOuverte">
+        <p class="hint">Les deux rendus, l’un sous l’autre, sans changer le thème choisi ci-dessus.</p>
+        <p class="l">Discord clair</p>
+        <ApercuMessage
+          :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :maintenant="maintenant"
+          theme="light" etiquette="Aperçu en Discord clair"
+        />
+        <p class="l">Discord sombre</p>
+        <ApercuMessage
+          :texte="texte" :nom="nom" :avatar-url="avatarUrl" :embeds="embeds" :maintenant="maintenant"
+          theme="dark" etiquette="Aperçu en Discord sombre"
+        />
+      </template>
+    </details>
   </div>
 </template>

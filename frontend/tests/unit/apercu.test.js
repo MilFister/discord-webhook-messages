@@ -24,7 +24,7 @@ describe('aperçu Discord', () => {
     const w = mount(ApercuDiscord, { props: { texte: '**gras** [lien](https://a.fr)' } })
     expect(w.find('.tx b').text()).toBe('gras')
     const a = w.find('.tx a')
-    expect(a.attributes()).toMatchObject({ href: 'https://a.fr', target: '_blank', rel: 'noopener noreferrer' })
+    expect(a.attributes()).toMatchObject({ href: 'https://a.fr', target: '_blank', rel: 'noopener noreferrer nofollow' })
   })
 
   it('se met à jour à chaque frappe et garde la mention indicative', async () => {
@@ -62,5 +62,26 @@ describe('aperçu Discord', () => {
     expect(localStorage.getItem(CLE_APERCU)).toBe('dark')
     expect(themeApercu.value).toBe('dark')
     expect(document.documentElement.getAttribute('data-theme')).not.toBe('dark')
+  })
+
+  it('un auteur réduit à son icône n’est pas affiché et ne rend pas l’embed affichable', () => {
+    const icone = 'https://exemple.fr/a.png'
+    const seul = mount(ApercuDiscord, { props: { texte: '', embeds: [{ author: { icon_url: icone } }] } })
+    expect(seul.findAll('.em')).toHaveLength(0)
+    const avecTitre = mount(ApercuDiscord, { props: { texte: '', embeds: [{ title: 'T', author: { icon_url: icone } }] } })
+    expect(avecTitre.findAll('.em')).toHaveLength(1)
+    expect(avecTitre.find('.ea').exists()).toBe(false)
+    const avecNom = mount(ApercuDiscord, { props: { texte: '', embeds: [{ author: { name: 'Moi', icon_url: icone } }] } })
+    expect(avecNom.find('.ea').exists()).toBe(true)
+    expect(avecNom.find('.ea img.ic').exists()).toBe(true)
+  })
+
+  it('un embed qui n’a qu’une date n’est pas affiché ; avec un autre contenu, la date apparaît dans le pied', () => {
+    const date = '2026-12-18T19:00:00.000Z'
+    const seul = mount(ApercuDiscord, { props: { texte: '', embeds: [{ timestamp: date }] } })
+    expect(seul.findAll('.em')).toHaveLength(0)
+    const avecTitre = mount(ApercuDiscord, { props: { texte: '', embeds: [{ title: 'T', timestamp: date }] } })
+    expect(avecTitre.findAll('.em')).toHaveLength(1)
+    expect(avecTitre.find('.ft').exists()).toBe(true)
   })
 })

@@ -27,6 +27,13 @@ export const LIMITES = Object.freeze({
   embedPied: 2048,
   /** Nom d'auteur d'un embed. */
   embedAuteur: 256,
+  /** Adresse (lien, image, icône) d'un embed : 2 048 caractères. */
+  adresse: 2048,
+  /**
+   * Brouillon : un texte relu peut dépasser les limites ci-dessus jusqu'à ce multiple (on ne perd
+   * rien de ce que la personne avait écrit) ; l'envoi reste bloqué tant que la limite exacte est dépassée.
+   */
+  margeBrouillon: 2,
   /** Nombre de fichiers joints par message. */
   fichiers: 10,
   /** Taille des fichiers joints : environ 10 Mo (en octets). */

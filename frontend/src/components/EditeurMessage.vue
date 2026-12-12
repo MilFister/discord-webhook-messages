@@ -15,6 +15,7 @@ import { demarrerSauvegarde, effacerBrouillon, restaurerBrouillon, stockageDispo
 import BarreOutils from './BarreOutils.vue'
 import ApercuDiscord from './ApercuDiscord.vue'
 import ConfirmeNouveau from './ConfirmeNouveau.vue'
+import EmbedsEditeur from './EmbedsEditeur.vue'
 import { suivreHauteurBarre } from '../reserveBarre.js'
 
 const zoneTexte = ref(null)
@@ -162,6 +163,7 @@ function verifierEtEnvoyer() {
       <a href="#s1" @click="aller($event, 's1')">1. Où envoyer ?</a>
       <a href="#s2" @click="aller($event, 's2')">2. Nom et avatar</a>
       <a href="#s3" @click="aller($event, 's3')">3. Texte</a>
+      <a href="#s4" @click="aller($event, 's4')">4. Embeds</a>
       <a href="#apercu" @click="aller($event, 'apercu')">Aperçu et envoi</a>
     </nav>
 
@@ -283,6 +285,8 @@ function verifierEtEnvoyer() {
           {{ texteCompteur(nbContenu, LIMITES.contenu, contenuTrop) }}
         </p>
       </section>
+
+      <EmbedsEditeur />
     </div>
 
     <aside class="pv" id="apercu"
@@ -291,7 +295,7 @@ function verifierEtEnvoyer() {
       :aria-labelledby="large ? undefined : 'onglet-apercu'">
       <div class="pv-body" tabindex="0" role="region" aria-label="Aperçu du message, zone défilante">
         <h2>Aperçu</h2>
-        <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" />
+        <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" :embeds="message.embeds" />
       </div>
       <div class="sendbox">
         <Compteurs :limites="compteurs" variante="box" />
@@ -304,7 +308,9 @@ function verifierEtEnvoyer() {
         >
           Vérifier et envoyer ›
         </button>
-        <p v-if="raison" id="why-envoi" class="why" role="alert">{{ raison }}</p>
+        <div id="why-envoi" role="status" aria-live="polite" aria-atomic="true">
+          <p v-if="raison" class="why">{{ raison }}</p>
+        </div>
       </div>
     </aside>
   </div>
@@ -320,7 +326,9 @@ function verifierEtEnvoyer() {
     >
       Vérifier et envoyer ›
     </button>
-    <p v-if="raison" id="why-envoi-bar" class="why" role="alert">{{ raison }}</p>
+    <div id="why-envoi-bar" role="status" aria-live="polite" aria-atomic="true">
+      <p v-if="raison" class="why">{{ raison }}</p>
+    </div>
   </div>
 
   <ConfirmeNouveau v-if="confirmation" @annuler="fermer" @confirmer="effacer" />

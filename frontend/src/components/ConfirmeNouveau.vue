@@ -46,7 +46,7 @@ function clavier(e) {
       aria-describedby="nouveau-texte"
     >
       <h2 id="nouveau-titre">Repartir d’un message vide ?</h2>
-      <p id="nouveau-texte">Le brouillon sera effacé de cet appareil et le lien du webhook devra être recollé.</p>
+      <p id="nouveau-texte">Le texte, les embeds et le brouillon seront effacés de cet appareil, et le lien du webhook devra être recollé.</p>
       <div class="row">
         <button ref="boutonAnnuler" type="button" class="btn" @click="emit('annuler')">Annuler</button>
         <button type="button" class="btn dng" @click="emit('confirmer')">Oui, effacer le brouillon</button>

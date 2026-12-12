@@ -93,8 +93,8 @@ describe('messages d’interface de l’envoi', () => {
     const m = messageEnvoi({ ok: false, erreur: 'refuse', detail: 'Must be 2000 or fewer in length.' })
     expect(m).toMatchObject({ role: 'alert', niveau: 'er' })
     expect(m.titre).toBe('Envoi impossible.')
-    expect(m.texte).toBe('Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez. Détail donné par Discord : Must be 2000 or fewer in length.')
-    expect(messageEnvoi({ ok: false, erreur: 'refuse', detail: '' }).texte).toBe('Discord a refusé le message. Vérifiez le texte, le nom et l’avatar, puis réessayez.')
+    expect(m.texte).toBe('Discord a refusé le message. Vérifiez le texte, le nom, l’avatar et les embeds, puis réessayez. Détail donné par Discord : Must be 2000 or fewer in length.')
+    expect(messageEnvoi({ ok: false, erreur: 'refuse', detail: '' }).texte).toBe('Discord a refusé le message. Vérifiez le texte, le nom, l’avatar et les embeds, puis réessayez.')
   })
   it('401 et 404 : webhook supprimé', () => {
     expect(messageEnvoi({ ok: false, erreur: 'supprime' }).texte).toMatch(/n’existe plus/)

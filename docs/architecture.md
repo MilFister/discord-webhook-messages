@@ -259,11 +259,23 @@ Versions : dernière version stable de Vue 3, Vite, `@vitejs/plugin-vue`, Vitest
 
 ### 5.5 Version affichée
 
-`__APP_VERSION__` est remplacé au build par le contenu de `VERSION`. Le pied de page l'affiche discrètement (« v0.1.0 »). L'API renvoie la même valeur, lue par PHP : si les deux diffèrent, c'est que le build n'a pas été refait.
+`__APP_VERSION__` est remplacé au build par le contenu de `VERSION`. Le pied de page l'affiche discrètement (« Version 0.3.0 » en v0.3). L'API renvoie la même valeur, lue par PHP : si les deux diffèrent, c'est que le build n'a pas été refait.
 
 ### 5.6 Contenu de la v0.1
 
 Une page d'accueil quasi vide, aux couleurs de la maquette : nom du site, sélecteur de thème Automatique / Clair / Sombre, pied de page avec la version, et un encadré d'état alimenté par `api/index.php?route=etat` (« Installé », « Base de données joignable »), avec un lien vers `install.php` si le site n'est pas installé.
+
+### 5.7 Modèle du message, des embeds et brouillon (v0.3)
+
+**Modèle.** L'état du message est un seul objet réactif, `frontend/src/state/message.js` : `{ content, username, avatar_url, embeds, webhookUrl }`. Chaque embed est `{ id, title, url, description, color, author: { name, url, icon_url }, fields: [{ id, name, value, inline }], thumbnail_url, image_url, footer_text, timestamp }` (voir l'en-tête de `discord/embeds.js`). Les `id` ne servent qu'aux clés Vue et à l'annulation : ils ne sont jamais envoyés. Les fonctions pures (limites, validation, compteurs, conversion vers le format Discord) vivent dans `frontend/src/discord/` (`embeds.js`, `limits.js`, `webhook.js`, `transport.js`) ; l'état dans `frontend/src/state/` (`message.js`, `brouillon.js`, `compteurs.js`, `envoi.js`, `webhook.js`, `route.js`) ; les composants dans `frontend/src/components/` (`EditeurMessage`, `EmbedsEditeur`, `EmbedCarte`, `ChampEmbed`, `ApercuDiscord`, `ApercuMessage`, `ApercuEmbed`, `ImageApercu`, `Compteurs`, `EnvoiMessage`, `ConfirmeNouveau`).
+
+**Envoi.** `transport.js` construit le corps (`construireCorps`) : `content`, `username` et `avatar_url` seulement s'ils sont personnalisés, `embeds` au format Discord (embeds vides ignorés, couleur en entier, date en ISO UTC, `inline` omis quand il est faux) et toujours `allowed_mentions: { parse: [] }`. Le navigateur envoie `POST <lien>?wait=true` directement à discord.com. Une erreur 400 est affichée en français, avec l'embed et le champ en cause (`lieuErreurDiscord`) et le détail donné par Discord ; le jeton du lien en est toujours retiré.
+
+**Compteurs.** `state/compteurs.js` fournit Texte, Nom, Embeds (n / 10) et Total des embeds (n / 6 000) à la barre collante, au bloc d'envoi et à l'écran d'envoi ; un dépassement passe en rouge, grise le bouton et affiche la raison (`raisonIndisponible`). `reserveBarre.js` mesure la barre collante et pose sa hauteur réelle dans `--h-bar`.
+
+**Brouillon v2 et migration.** Clé `localStorage` `dwm.brouillon`, JSON `{ v: 2, content, username, avatar_url, embeds }`. Un brouillon v1 (v0.2, sans `embeds`) est relu et converti en v2 avec une liste d'embeds vide ; il est réécrit en v2 à la prochaine sauvegarde. Une version inconnue ou un JSON illisible est ignoré. Les embeds lus sont nettoyés (types, longueurs, nombre) par `nettoyerEmbeds`. Seuls les champs de `CHAMPS_BROUILLON` sont enregistrés : **le lien du webhook ne l'est jamais**. « Nouveau message » efface le texte, le nom, l'avatar, les embeds, le lien et le brouillon, après confirmation.
+
+**CSP et base de données.** Aucun changement dans ce lot : `img-src 'self' data: https:` (réserve R1, déjà en place) couvre les images d'embed ; `database/schema.sql` est inchangé.
 
 ---
 
@@ -654,6 +666,7 @@ Dès le lot 1, même sans plan B, l'interface passe par `transport.js` : la basc
 | PHP (unitaires et intégration) | `tests/php/*Test.php` | Lanceur maison sans dépendance : `tests/run.php` découvre les fichiers, chacun renvoie un tableau `nom du test => fonction` ; code de sortie ≠ 0 en cas d'échec | `php tests/run.php` |
 | Interface | `frontend/tests/unit/*.test.js` | Vitest + happy-dom | `cd frontend && npm test` |
 | Navigateur → Discord (lot 0) | `tests/navigateur/discord.html` + `discord.js` | Page autonome : on colle un webhook de test, elle essaie l'**envoi** (`POST ?wait=true`), la **lecture** (`GET /messages/{id}`) et la **modification** (`PATCH /messages/{id}`), puis affiche le résultat de chacune, CORS compris. Elle n'utilise **jamais** `DELETE` et ne stocke pas le webhook. | `php -S 127.0.0.1:8001 -t tests/navigateur` puis ouvrir `http://127.0.0.1:8001/discord.html` |
+| Aperçu et Discord (lot 4) | `tests/navigateur/apercu-reference.html` + `.js` + `.css` ; garde-fous : `frontend/tests/unit/apercu-reference*.test.js` | Page de développement (jamais livrée, CSP stricte, sans script ni style en ligne) : affiche les 10 messages de `frontend/tests/fixtures/messages-reference.js` en Discord clair et sombre avec les **vrais composants** du site, à la largeur choisie (320 à 1 440 px), et peut envoyer chacun (`POST ?wait=true`) vers un webhook de test collé à la main, **jamais enregistré** et sans aucune suppression, pour comparer avec Discord sur un téléphone. Voir `docs/apercu-fidelite.md`, « Comparer avec Discord ». | `cd frontend && npm run navigateur` puis ouvrir `http://localhost:5174/tests/navigateur/apercu-reference.html` |
 
 Les tests de base de données utilisent une base dédiée donnée par `DB_*` ; sans `DB_*`, ils sont **ignorés** (et le disent), jamais en échec. Vérification syntaxique de tout le PHP : `composer lint`.
 

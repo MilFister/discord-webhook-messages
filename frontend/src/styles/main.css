@@ -1,6 +1,6 @@
 /*
  * Feuille de style de l'application : la charte de docs/maquettes/charte.md, en CSS natif (aucune dépendance).
- * Ordre : variables et thèmes → base → composants → mise en page → aperçu Discord.
+ * Ordre : variables et thèmes → base → composants → mise en page → aperçu Discord → éditeur → embeds.
  * Page de démonstration (développement seulement) : frontend/demo-styles.html.
  */
 @import './variables.css';
@@ -9,3 +9,4 @@
 @import './mise-en-page.css';
 @import './apercu-discord.css';
 @import './editeur.css';
+@import './embeds.css';

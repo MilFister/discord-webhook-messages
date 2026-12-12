@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+  Outil de comparaison de l'aperçu avec Discord : DÉVELOPPEMENT SEULEMENT, jamais livré (le dossier tests/ n'est pas déployé).
+  Il affiche les 10 messages de référence en Discord clair et sombre avec les vrais composants du site, et peut envoyer
+  chacun vers un webhook de TEST collé à la main. Mode d'emploi : docs/apercu-fidelite.md, « Comparer avec Discord ».
+  Lancer : cd frontend && npm run navigateur, puis ouvrir http://localhost:5174/tests/navigateur/apercu-reference.html
+  CSP stricte : aucun script ni style en ligne (la page n'a ni <script> ni style=""), les images ne viennent qu'en https,
+  les envois ne vont que vers Discord.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https: data:; connect-src https://discord.com https://discordapp.com https://canary.discord.com https://ptb.discord.com; base-uri 'none'; form-action 'none'">
+<title>Aperçu et Discord : les 10 messages de référence</title>
+<link rel="stylesheet" href="../../frontend/src/styles/main.css">
+<link rel="stylesheet" href="./apercu-reference.css">
+</head>
+<body>
+<main class="ref">
+  <h1>Les 10 messages de référence</h1>
+  <p class="hint"><b>Aperçu indicatif</b> : le rendu réel sur Discord peut légèrement varier. Chaque message est montré en Discord clair et en Discord sombre, avec les mêmes composants que le site.</p>
+
+  <section class="ref-outils" aria-labelledby="t-outils">
+    <h2 id="t-outils">Réglages</h2>
+    <div class="ref-grille">
+      <div>
+        <label class="l" for="largeur">Largeur de l’aperçu</label>
+        <select id="largeur">
+          <option value="320">320 px (petit téléphone)</option>
+          <option value="390">390 px (téléphone)</option>
+          <option value="768">768 px (tablette)</option>
+          <option value="1440">1 440 px (ordinateur)</option>
+          <option value="libre" selected>Largeur de la fenêtre</option>
+        </select>
+      </div>
+      <div>
+        <label class="l" for="maintenant">Moment présent (pour « Aujourd’hui » et « Hier »)</label>
+        <select id="maintenant">
+          <option value="reel" selected>Maintenant (horloge réelle)</option>
+          <option value="aujourdhui">Le jour de la date des messages (18 décembre 2026)</option>
+          <option value="hier">Le lendemain (19 décembre 2026)</option>
+          <option value="autreJour">Une semaine après (25 décembre 2026)</option>
+        </select>
+      </div>
+    </div>
+
+    <h3 id="t-envoi">Envoyer vers un webhook de test (facultatif)</h3>
+    <p class="hint">Pour comparer avec Discord sur un téléphone. Utilisez le webhook d’un <b>salon de test</b> uniquement. Le lien reste dans cette page : il n’est ni enregistré, ni affiché en entier, et rien n’est supprimé (cette page ne sait que poster).</p>
+    <label class="l" for="lien">Lien du webhook de test</label>
+    <input id="lien" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
+    <p id="masque" class="hint" aria-live="polite">Aucun lien saisi.</p>
+    <p id="resultat" class="ref-res" role="status" aria-live="polite" hidden></p>
+  </section>
+
+  <div id="messages"></div>
+</main>
+<script type="module" src="./apercu-reference.js"></script>
+</body>
+</html>

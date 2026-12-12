@@ -65,7 +65,8 @@ async function renommer() {
   occupe.value = false
   if (r.ok) {
     panneau.value = null
-    emit('annonce', `Message suivi renommé en « ${nom} ».`)
+    emit('annonce', `Message suivi renommé en « ${nom} ».`, false) // la carte reste : le focus ne bouge pas de carte
+    nextTick(() => document.querySelector(`[data-ouvre='suivi-renommer-${id.value}']`)?.focus())
   } else erreur.value = r.message
 }
 
@@ -74,7 +75,7 @@ async function retirer() {
   occupe.value = true
   const r = await retirerSuivi(id.value) // notre API seulement : Discord n'est jamais appelé
   occupe.value = false
-  if (r.ok) emit('annonce', `« ${s.value.name} » retiré de la liste. Le message reste en place sur Discord.`)
+  if (r.ok) emit('annonce', `« ${s.value.name} » retiré de la liste. Le message reste en place sur Discord.`, true)
   else erreur.value = r.message
 }
 </script>

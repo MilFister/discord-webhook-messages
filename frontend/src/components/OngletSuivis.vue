@@ -15,10 +15,12 @@ const plein = computed(() => !!q.value && q.value.used >= q.value.max)
 const pourcent = computed(() => (q.value && q.value.max ? Math.min(100, Math.round((q.value.used / q.value.max) * 100)) : 0))
 const barre = (el) => el?.style.setProperty('--p', String(pourcent.value))
 
-function surAnnonce(texte) {
+// `versTitre` : après un retrait la carte a disparu, le focus va sur le titre de la liste ; sinon il reste où il est.
+function surAnnonce(texte, versTitre = true) {
   annonce.value = ''
   nextTick(() => {
     annonce.value = texte
+    if (!versTitre) return
     titre.value?.setAttribute('tabindex', '-1')
     titre.value?.focus()
   })

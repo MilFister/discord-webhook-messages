@@ -187,6 +187,21 @@ describe('onglet « Suivis » : la liste', () => {
     w.unmount()
   })
 
+  it('après un renommage réussi, le focus revient sur « Renommer » de la même carte et l’annonce est lue', async () => {
+    const w = await monterListe([suivi(1, 'Règlement'), suivi(2, 'Horaires')])
+    routesApi['suivi-renommage'] = (a) => ok({ suivi: suivi(a.corps.id, a.corps.name) })
+    const carte = w.findAll('article').find((a) => a.text().includes('Horaires'))
+    await carte.findAll('button').find((b) => b.text().startsWith('Renommer')).trigger('click')
+    await carte.find('input[id^="suivi-nom-"]').setValue('Planning')
+    await carte.find('form.pnl').trigger('submit')
+    await flushPromises()
+    expect(document.activeElement).toBe(document.querySelector("[data-ouvre='suivi-renommer-2']"))
+    expect(document.activeElement.textContent).toContain('Renommer')
+    expect(carte.find('form.pnl').exists()).toBe(false)
+    expect(w.find('[role="status"]').text()).toBe('Message suivi renommé en « Planning ».')
+    w.unmount()
+  })
+
   it('quota atteint : compteur, explication et bouton de vérification grisé', async () => {
     const w = await monterListe([suivi(1, 'Règlement')], { quota: { used: 100, max: 100 } })
     expect(w.text()).toContain('100 / 100')

@@ -10,6 +10,26 @@ cd "$RACINE"
 touche="$(git diff --cached --name-only --diff-filter=ACDMRT | grep -E '^(frontend/src/|src/)' || true)"
 [ -z "$touche" ] && exit 0
 
+# Gel du code : seul « bash scripts/livrer.sh --corriger … » (qui compile, teste, reconstruit les archives et
+# fait UN commit) peut modifier frontend/src/ ou src/. Il pose LIVRER_CORRIGER=1 pour son unique commit.
+if [ "${LIVRER_CORRIGER:-}" != "1" ]; then
+    {
+        echo
+        echo "COMMIT REFUSÉ : ce commit modifie le code (frontend/src/ ou src/) en dehors de « livrer.sh --corriger »."
+        echo
+        echo "$touche" | sed 's/^/  - /'
+        echo
+        echo "Que faire :"
+        echo "  1. annule l'indexation : git restore --staged ."
+        echo "  2. garde tes modifications dans le dossier de travail (non enregistrées)"
+        echo "  3. lance : bash scripts/livrer.sh --corriger docs/avancement/lot-N.md \"fix: message\""
+        echo
+        echo "Pourquoi : un correctif enregistré à la main laisse des archives, des chiffres et des empreintes périmés"
+        echo "(voir docs/architecture.md §11, « Gel de version »). Contournement d'urgence, à éviter : git commit --no-verify."
+    } >&2
+    exit 1
+fi
+
 refus() {
     {
         echo

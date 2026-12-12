@@ -11,15 +11,36 @@
 # S'arrête à la première erreur. Ne touche jamais au code après les tests : si la revue demande un
 # correctif, on le corrige, on l'enregistre, et on relance CE script en entier.
 # Usage : bash scripts/livrer.sh docs/avancement/lot-N.md
+#
+# Mode correctif : bash scripts/livrer.sh --corriger docs/avancement/lot-N.md "fix: message du commit"
+#   Pour un correctif de revue (frontend/src/, src/, tests, public/) laissé NON enregistré dans le dossier
+#   de travail. Même enchaînement (compilation, tests, archives, chiffres), puis UN SEUL commit qui contient
+#   le correctif, public/ recompilé et les chiffres. C'est le seul chemin autorisé pour modifier
+#   frontend/src/ ou src/ : .githooks/pre-commit refuse tout autre commit qui les touche.
 set -euo pipefail
 
 RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RACINE"
+CORRIGER=0
+if [ "${1:-}" = "--corriger" ]; then CORRIGER=1; shift; fi
 DOC="${1:-}"
-erreur() { echo "ERREUR : $*" >&2; echo "Livraison interrompue : corrige, enregistre dans git, puis relance bash scripts/livrer.sh $DOC" >&2; exit 1; }
+MESSAGE="${2:-}"
+if [ "$CORRIGER" = 1 ]; then RELANCE="bash scripts/livrer.sh --corriger $DOC \"fix: …\""; else RELANCE="bash scripts/livrer.sh $DOC"; fi
+erreur() {
+    echo "ERREUR : $*" >&2
+    if [ "$CORRIGER" = 1 ]; then echo "Correctif interrompu : rien n'a été enregistré. Corrige dans le dossier de travail, puis relance $RELANCE" >&2
+    else echo "Livraison interrompue : corrige, enregistre dans git, puis relance $RELANCE" >&2; fi
+    exit 1
+}
 etape()  { echo; echo "==> [$1/6] $2"; }
 
-[ -f "$DOC" ] || { echo "Usage : bash scripts/livrer.sh docs/avancement/lot-N.md" >&2; exit 2; }
+[ -f "$DOC" ] || { echo "Usage : bash scripts/livrer.sh [--corriger] docs/avancement/lot-N.md [\"fix: message\"]" >&2; exit 2; }
+if [ "$CORRIGER" = 1 ]; then
+    [ -n "$MESSAGE" ] || { echo "Usage : bash scripts/livrer.sh --corriger docs/avancement/lot-N.md \"fix: message du commit\"" >&2; exit 2; }
+    [[ "$MESSAGE" =~ ^(fix|test|refactor|perf|style|build|chore):\  ]] || { echo "Le message doit commencer par « fix: », « test: », etc." >&2; exit 2; }
+elif [ "$#" -gt 1 ]; then
+    echo "Un message de commit n'a de sens qu'avec --corriger." >&2; exit 2
+fi
 for repere in CHIFFRES EMPREINTES; do
     grep -q "<!-- $repere:DEBUT -->" "$DOC" && grep -q "<!-- $repere:FIN -->" "$DOC" \
         || erreur "$DOC n'a pas les repères <!-- $repere:DEBUT --> et <!-- $repere:FIN --> (voir docs/architecture.md §11)"
@@ -33,13 +54,24 @@ NOM="discord-webhook-messages-v$VERSION"
 CHIFFRES="docs/avancement/chiffres-v$VERSION.md"
 
 # --- 1. Dépôt propre ---------------------------------------------------------
-etape 1 "Dépôt propre"
-[ -z "$(git status --porcelain)" ] || { git status --short >&2; erreur "changements non enregistrés : le code (et public/) doivent être dans git avant de livrer"; }
+if [ "$CORRIGER" = 1 ]; then
+    etape 1 "Correctif non enregistré présent, index vide"
+    [ -n "$(git status --porcelain)" ] || erreur "aucun changement à livrer : le mode --corriger sert à enregistrer un correctif, en un seul commit"
+    [ -z "$(git diff --cached --name-only)" ] || erreur "des fichiers sont déjà indexés (git add) : annule avec git restore --staged . ; le script fait l'ajout lui-même"
+else
+    etape 1 "Dépôt propre"
+    [ -z "$(git status --porcelain)" ] || { git status --short >&2; erreur "changements non enregistrés : le code (et public/) doivent être dans git avant de livrer (ou utilise --corriger)"; }
+fi
+# Empreinte de l'état du dossier de travail : ne doit plus bouger après la compilation (sauf public/, étape 2)
+etat() { { git status --porcelain; git diff HEAD; git ls-files --others --exclude-standard -z | xargs -0 -r sha256sum; } | sha256sum | cut -d' ' -f1; }
 
 # --- 2. Compilation ----------------------------------------------------------
 etape 2 "Compilation de l'interface"
 (cd frontend && npm ci --no-audit --no-fund && npm run build)
-[ -z "$(git status --porcelain -- public)" ] || { git status --short -- public >&2; erreur "public/ n'était pas à jour : la compilation a changé des fichiers (à valider dans git, puis relancer)"; }
+if [ "$CORRIGER" = 0 ]; then
+    [ -z "$(git status --porcelain -- public)" ] || { git status --short -- public >&2; erreur "public/ n'était pas à jour : la compilation a changé des fichiers (à valider dans git, puis relancer)"; }
+fi
+ETAT_COMPILE="$(etat)"
 
 # --- 3. Tests ----------------------------------------------------------------
 etape 3 "Tous les tests"
@@ -67,8 +99,12 @@ echo "$js_tests_ligne"
 # --- 4. Archives et empreintes -----------------------------------------------
 etape 4 "Archives ZIP et empreintes"
 bash scripts/construire-archive.sh
-# construire-archive.sh recompile : public/ doit toujours être identique à git
-[ -z "$(git status --porcelain)" ] || { git status --short >&2; erreur "le dépôt a changé pendant la construction des archives"; }
+# construire-archive.sh recompile : le dossier de travail doit être strictement le même qu'après l'étape 2
+if [ "$CORRIGER" = 1 ]; then
+    [ "$(etat)" = "$ETAT_COMPILE" ] || erreur "le dossier de travail a changé pendant les tests ou la construction des archives"
+else
+    [ -z "$(git status --porcelain)" ] || { git status --short >&2; erreur "le dépôt a changé pendant la construction des archives"; }
+fi
 
 # --- 5. Chiffres réels -> fichier -> point d'avancement ----------------------
 etape 5 "Chiffres réels dans $CHIFFRES et $DOC"
@@ -121,8 +157,15 @@ foreach (["CHIFFRES" => "CHIFFRES_BLOC", "EMPREINTES" => "EMPREINTES_BLOC"] as $
 file_put_contents($doc, $t);
 ' "$DOC" || erreur "remplacement des chiffres dans $DOC impossible"
 
+if [ "$CORRIGER" = 1 ]; then
+    # Un seul commit : le correctif, public/ recompilé et les chiffres. LIVRER_CORRIGER=1 est lu par .githooks/pre-commit.
+    git add -A
+    LIVRER_CORRIGER=1 git commit -q -m "$MESSAGE
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+    echo "Correctif, public/ et chiffres enregistrés en un seul commit."
 # Seuls les fichiers de documentation changent : les archives (sans docs/) ne bougent pas.
-if [ -n "$(git status --porcelain)" ]; then
+elif [ -n "$(git status --porcelain)" ]; then
     autres="$(git status --porcelain | grep -v -E " ($CHIFFRES|$DOC)\$" || true)"
     [ -z "$autres" ] || { echo "$autres" >&2; erreur "autres fichiers modifiés que les chiffres : le code ne doit pas bouger après les tests"; }
     git add -- "$CHIFFRES" "$DOC"

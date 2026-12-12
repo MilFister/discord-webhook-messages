@@ -18,6 +18,9 @@ ko()  { echo "  ✘ $*" >&2; echec=1; }
 VERSION="$(tr -d '[:space:]' < VERSION)"
 NOM="discord-webhook-messages-v$VERSION"
 
+echo "==> Fichiers compilés (public/assets/ dans les deux archives), toujours en premier"
+bash scripts/verifier-assets.sh && ok "public/assets/ complet dans les deux archives" || ko "public/assets/ incomplet dans une archive (détail ci-dessus)"
+
 echo "==> Dépôt"
 [ -z "$(git status --porcelain)" ] && ok "aucun changement non enregistré" || ko "changements non enregistrés (git status)"
 
@@ -28,10 +31,6 @@ for zip in "dist/$NOM.zip" "dist/$NOM-mise-a-jour.zip"; do
     fichier="$(cut -d' ' -f1 < "$zip.sha256")"
     [ "$reel" = "$fichier" ] && ok "$(basename "$zip.sha256") correspond au ZIP" || ko "$(basename "$zip.sha256") ne correspond pas au ZIP"
     grep -q "$reel" "$DOC" && ok "$(basename "$zip") : empreinte présente dans $DOC" || ko "$(basename "$zip") : l'empreinte réelle ($reel) est absente de $DOC"
-    liste="$(unzip -Z1 "$zip")"
-    for f in public/assets/*; do
-        grep -qx "$f" <<<"$liste" || ko "$(basename "$zip") ne contient pas $f"
-    done
     # aucune empreinte du document ne doit être périmée : on repère les suites de 64 hexadécimaux
 done
 for h in $(grep -oE '\b[0-9a-f]{64}\b' "$DOC" | sort -u); do
@@ -39,11 +38,6 @@ for h in $(grep -oE '\b[0-9a-f]{64}\b' "$DOC" | sort -u); do
         [ -f "$zip" ] && [ "$(sha256sum "$zip" | cut -d' ' -f1)" = "$h" ] && continue 2
     done
     ko "empreinte périmée dans $DOC : $h"
-done
-for zip in "dist/$NOM.zip" "dist/$NOM-mise-a-jour.zip"; do
-    n=0; for f in public/assets/*; do unzip -Z1 "$zip" | grep -qx "$f" && n=$((n+1)); done
-    anciens="$(unzip -Z1 "$zip" | grep -E '^public/assets/' | grep -vxF "$(ls public/assets/* )" || true)"
-    [ -z "$anciens" ] && ok "$(basename "$zip") : aucun fichier compilé périmé" || ko "$(basename "$zip") contient des fichiers compilés périmés : $anciens"
 done
 
 echo "==> Tests"

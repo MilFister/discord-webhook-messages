@@ -9,7 +9,7 @@ import { appelApi, surNonAuthentifie, surRechargementMoi, utiliserJeton } from '
 
 export const THEMES = ['auto', 'light', 'dark']
 export const MESSAGE_SESSION_FINIE = 'Votre session a pris fin. Reconnectez-vous.'
-export const MESSAGE_DECONNEXION_NON_CONFIRMEE = 'Déconnexion non confirmée par le site. Réessayez.'
+export const MESSAGE_DECONNEXION_NON_CONFIRMEE = 'Le site n\'a pas confirmé la déconnexion : votre session est peut-être encore ouverte. Rechargez la page, puis déconnectez-vous de nouveau.'
 export const MESSAGE_WEBHOOKS_INDISPONIBLES =
   'Les webhooks enregistrés sont indisponibles : la clé de chiffrement du site est absente ou a changé. Le propriétaire du site doit restaurer le fichier config/config.local.php (ou storage/app-key.php) depuis sa sauvegarde. Vous pouvez toujours coller un lien à la main.'
 export const MESSAGE_THEME_NON_ENREGISTRE = 'Thème non enregistré dans le compte'

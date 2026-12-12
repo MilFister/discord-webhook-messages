@@ -1030,7 +1030,7 @@ describe('courses et états restants (enregistrement, déconnexion, session expi
     expect(r.ok).toBe(false)
     expect(compte.statut).toBe('anonyme')
     expect(compte.utilisateur).toBeNull()
-    expect(compte.avis).toBe('Déconnexion non confirmée par le site. Réessayez.')
+    expect(compte.avis).toBe("Le site n'a pas confirmé la déconnexion : votre session est peut-être encore ouverte. Rechargez la page, puis déconnectez-vous de nouveau.")
     connecter()
     installerApi({ 'compte-deconnexion': ok({ authenticated: false }) })
     await deconnecter()

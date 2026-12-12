@@ -1,81 +1,107 @@
 # Revue du lot 7 : « Lot 6 — Messages suivis, modification seule (v0.6) »
 
-Branche `lot-7-lot-6-messages-suivis-modification-seule`, 21 commits en français (16 de production, la revue croisée, puis 4 correctifs).
+Branche `lot-7-lot-6-messages-suivis-modification-seule` : 23 commits en français, de `bfbd443` à `d022a5d`.
 
 ## Ce que j'ai vérifié moi-même
 
 | Contrôle | Résultat |
 |---|---|
 | `php tests/run.php` (PHP 8.5.4) | **143 réussis, 0 échec, 56 ignorés.** Les 56 ignorés sont les scénarios MariaDB : l'atelier n'a pas de base. |
-| `composer lint` | aucune erreur |
-| `npm test` | **829 réussis, 0 échec** (40 fichiers) |
-| `npm run build` | `git status` reste propre : `public/` correspond exactement au dernier commit. |
-| `sha256sum -c` des archives v0.6.0 | OK. Mais elles sont **périmées** : voir le point bloquant 1. |
-| Archive de mise à jour | Ni `install.php`, ni `config.local.php`, ni `storage/`, `docs/`, `tests/`, `frontend/`, `scripts/`. `schema.sql` en version 3, `VERSION` 0.6.0. |
+| `composer lint` | Aucune erreur. |
+| `npm test` | **830 réussis, 0 échec** (40 fichiers). |
+| `npm run build` | `git status` reste propre : `public/` correspond au dernier commit (`index-x_PmJsLb.js`, `EcranModificationSuivi-CE5Gkrcs.js`). |
+| `tests/e2e/apercu.sh` contre `php -S` | Les nouvelles routes donnent les codes attendus : `GET suivi-*` → 405, `DELETE`/`PATCH suivi-retrait` → 405, `POST` sans session → 503 (site non installé). Les 14 échecs restants viennent de `.htaccess` et des en-têtes, absents avec `php -S` : c'est normal. |
+| Contenu des archives v0.6.0 | **Périmé** : voir le point bloquant 1. |
 
 ## Conformité par tâche
 
 **Architecture §18** : conforme.
-- DDL complet, `SET NULL` à la suppression d'un webhook, webhook collé à la main enregistré d'office.
-- Six routes avec garde, corps et codes, quota de 100, clé d'export `tracked_messages`.
-- Corps du PATCH exact, formats de lien, textes d'erreur, fichiers et tests attendus.
-- Le correctif §18.3.4 (`LEFT JOIN`) est fait, et il est juste.
+- La table des matières renvoie bien à §18, avec une ancre valide.
+- DDL complet en schema_version 3 : `user_id ON DELETE CASCADE`, `webhook_id ON DELETE SET NULL`, aucune colonne de contenu.
+- Le sort d'un webhook collé à la main est fixé (§18.2).
+- Les six routes sont décrites avec leur garde, leur corps et leurs codes. Le quota de 100 et la clé d'export `tracked_messages` y sont.
+- Corps du PATCH limité à `content`, `embeds` et `allowed_mentions`.
+- Formats de lien, règle 17 à 20 chiffres, textes français des erreurs.
+- Fichiers et tests attendus nommés. Le correctif §18.3.4 (`LEFT JOIN`) est fait.
 
 **Serveur** : conforme.
-- `schema.sql` en v3, rejouable : `user_id ON DELETE CASCADE`, `webhook_id ON DELETE SET NULL`.
-- `DiscordId::clean` refuse en 422 tout ce qui n'a pas 17 à 20 chiffres, chaîne seulement.
-- Quota de 100 contrôlé sous verrou.
-- Chaque jointure filtre aussi par `w.user_id = t.user_id`.
-- Isolation : 404 testé sur lecture, renommage, retrait, vérification et lien.
-- Export complet. Le lien n'est jamais journalisé : un seul `error_log`, avec l'identifiant seulement.
+- `DiscordId::clean` n'accepte qu'une chaîne de 17 à 20 chiffres, sinon 422 en français.
+- Le choix entre webhook enregistré et lien collé est exclusif ; un type inattendu est refusé sans erreur 500 (`Ids::from`, `WebhookUrl::parse(mixed)`).
+- Quota de 100 et doublon contrôlés sous verrou (`lockOwner`).
+- Chiffré contrôlé avant l'écriture.
+- Toute jointure filtre aussi par `w.user_id = t.user_id`.
+- `suivi-lien` répond en `no-store`.
+- Export complet.
+- Isolation testée : lecture, renommage, retrait, vérification et lien donnent 404.
+- La migration de v2 vers v3 est testée en mémoire ; le scénario MariaDB est écrit.
 
 **Logique de l'interface** : conforme.
 - `lienMessage.js` accepte `discord.com`, `discordapp.com`, `ptb.`, `canary.` et un identifiant seul, et refuse `@me`.
 - `suivi.js` ne fait que `GET` et `PATCH`.
-- `corpsModification` met tout en liste blanche, y compris en profondeur dans les embeds.
-- La relecture juste avant le PATCH détecte un message « modifié ailleurs ».
+- `corpsModification` filtre en liste blanche, y compris en profondeur dans les embeds.
+- La conversion aller-retour est testée ; les embeds non `rich` sont écartés.
 - L'état d'édition est séparé du brouillon. Le lien reste dans une variable du module, ni réactive ni exportée.
 
 **Aide illustrée** : conforme.
-- 4 SVG originaux, avec `role="img"` et un `aria-label` en français.
-- Couleurs tirées de `currentColor` ou des classes branchées sur la charte.
-- Étapes pour téléphone et ordinateur, cas du fil, limite du webhook.
-- Charte en version 1.8.
+- 4 SVG originaux, avec `role="img"`, un `aria-label` en français et une légende.
+- Couleurs tirées de `currentColor` ou des variables de la charte ; contrastes consignés dans la charte 1.8.
+- `summary` de 48 px. Aucune ressource externe.
 
 **Écrans** : conformes aux maquettes.
-- Pas de bouton de renvoi, d'envoi ni de suppression.
+- Liste avec compteur n / 100 ; déclaration avec aperçu « C'est bien celui-ci ? ».
+- La confirmation reprend le nom du suivi et montre « Ce qui change ».
+- Aucun bouton d'envoi, de renvoi ou de suppression.
 - « Retirer de la liste » n'appelle pas Discord.
-- La confirmation rappelle le nom du suivi et montre « Ce qui change ».
-- La suppression d'un webhook annonce les suivis rattachés.
 
 **Sécurité** : conforme.
-- Routes présentes dans les deux scripts et dans `SecuriteComptesTest`.
-- Garde-fous automatiques en place.
+- Les routes sont dans les deux scripts et dans `SecuriteComptesTest`.
+- Garde-fous côté PHP et côté Vitest : pas de DELETE, pas de POST vers un webhook depuis les suivis, pas de clé interdite dans le PATCH.
 - CSP inchangée : `connect-src 'self' https://discord.com`.
-- §11.5 dit ce qui reste à vérifier sur l'aperçu.
+- §11.5 de `docs/securite.md` dit ce qui reste à vérifier sur l'aperçu.
 
-**Les 4 correctifs de la revue croisée**
-- **Bouton Retour du navigateur** : une garde dans `route.js` ouvre « Quitter sans enregistrer ? ». Un test couvre ce cas. Les redirections faites par le code (`aller` et `remplacer`) ne passent pas par cette garde, et c'est voulu.
-- **Textes du champ « Identifiant du fil »** : alignés.
-- **§18.3.4** : corrigé.
-- **Focus en mise en page large** : il va sur `#why-suivi`, qui a reçu `tabindex="-1"`. Un test couvre ce cas.
+**Livraison** :
+- `VERSION` vaut 0.6.0, `INSTALLATION.md` explique la mise à jour depuis la v0.5, et le guide de test est complet.
+- **Mais les archives sont périmées** : voir le point 1.
 
-## Point bloquant
+**Correctifs « sans critère écrit »** : faits.
+- Garde du bouton Retour, avec `pushState`.
+- Textes du champ « Identifiant du fil ».
+- §18.3.4.
+- Focus en mise en page large.
 
-### 1. Les archives v0.6.0 ne contiennent pas les correctifs du lot
-- **Le constat** : `dist/discord-webhook-messages-v0.6.0*.zip` datent de **14:27**. Les commits `3492f16` (14:34), `c622281` (14:36) et `28d5059` (14:39) ont ensuite reconstruit `public/`.
-- **La preuve** : les ZIP contiennent `public/assets/EcranModificationSuivi-Fm8teFq7.js` et `index-B1UPjMsj.js`. Le dépôt, lui, contient `EcranModificationSuivi-xubXb-yo.js` et `index-Hj1Xuc1S.js`.
-- **La conséquence** : MilFister recevrait une v0.6.0 où le bouton Retour du téléphone efface les changements sans rien demander, c'est-à-dire le défaut corrigé à la revue. Les textes du fil et le focus y sont aussi anciens.
-- **La documentation à refaire** : `docs/avancement/lot-6.md` donne les empreintes et les tailles de ces archives périmées (230 073 et 229 191 octets). Cette page et `docs/securite.md` §11.3 indiquent aussi 826 tests npm, alors qu'il y en a 829 aujourd'hui.
+## Points bloquants
 
-## Point mineur
+### 1. Les archives v0.6.0 ne contiennent pas le dernier correctif, et la documentation donne des chiffres faux
+- **Le constat** : les ZIP ont été reconstruits par `2d8b9d7` (14:42). Le commit `d022a5d` (14:43), qui change la garde du bouton Retour, a ensuite reconstruit `public/`.
+- **La preuve** : `unzip -l` montre `public/assets/index-Hj1Xuc1S.js` et `EcranModificationSuivi-xubXb-yo.js` dans les deux archives. Le dépôt contient `index-x_PmJsLb.js` et `EcranModificationSuivi-CE5Gkrcs.js`.
+- **La conséquence** : MilFister recevrait une v0.6.0 dont la garde du Retour efface encore l'entrée précédente de l'historique.
+- **La documentation à corriger** :
+  - `docs/avancement/lot-6.md` donne les empreintes et les tailles de ces archives (230 257 et 229 375 octets).
+  - Cette page et `docs/securite.md` §11.3 annoncent 829 tests npm. Il y en a **830**.
 
-### 2. La garde du bouton Retour efface une entrée de l'historique
-Dans `route.js`, la garde appelle `history.replaceState(…, '#/suivi/modification')` après le retour en arrière. Elle écrase donc l'entrée précédente, la liste des suivis, au lieu d'en ajouter une.
-- **Après « Oui, quitter »** : l'historique contient `…, #/suivi/modification (ancienne liste), #/bibliotheque/suivis`. Un nouveau Retour mène à `#/suivi/modification`, qu'`App.vue` renvoie aussitôt vers la liste. Pour la personne, le bouton Retour semble ne rien faire.
-- **Après « Annuler »** : l'entrée de la liste a disparu de l'historique.
-- **Correction proposée** : `history.pushState(null, '', HASHS['suivi-modification'])`. L'historique reste alors `…, liste, modification`, et la garde se redéclenche normalement.
+### 2. L'écran de modification perd le focus quand une boîte de dialogue se ferme (accessibilité)
+- **Le constat** : `EcranModificationSuivi.vue` ouvre trois boîtes avec `v-if` :
+  - « Modifier le message … ? » (`ConfirmeModificationSuivi`) ;
+  - « Recharger depuis Discord ? » ;
+  - « Quitter sans enregistrer ? ».
+- **Le défaut** : à la fermeture, rien ne rend le focus. Après Annuler ou Échap, ou après « Oui, modifier » quand Discord refuse ou que le message a changé ailleurs, le focus tombe sur `body`. La personne au clavier ou au lecteur d'écran perd sa place.
+- **L'écart** : les autres écrans le font, par exemple `EditeurMessage.vue` (`fermer()` rend le focus à `boutonNouveau`) et `EcranBibliotheque.vue`. Le commentaire de `DialogueConfirmation.vue` le prévoit aussi : « Le parent rend le focus à la fermeture ».
+- **Les tests** : aucun ne le vérifie.
+
+## Points mineurs
+
+### 3. « Oui, quitter » après le bouton Retour laisse un doublon dans l'historique
+- **Le déroulé** : après le Retour, la garde ré-empile l'écran, et l'historique devient `…, liste, modification`. « Oui, quitter » fait alors `location.hash = '#/bibliotheque/suivis'`, ce qui donne `…, liste, modification, liste`.
+- **L'effet** : au Retour suivant, on arrive sur `#/suivi/modification`, qu'`App.vue` remplace aussitôt par la liste. Pour la personne, le bouton Retour semble ne rien faire une fois.
+- **Correction proposée** : quand la sortie vient de la garde, revenir avec `history.back()` au lieu d'ajouter une entrée.
+
+### 4. Les titres de l'aide sautent un niveau
+`AideLienMessage.vue` utilise des `h4` directement sous le `h2` « Suivre un nouveau message ». Il manque le niveau `h3`, ce qui gêne la navigation par titres au lecteur d'écran.
+
+### 5. Une phrase inexacte dans `docs/avancement/lot-6.md`
+La partie « Écarts » dit que le site propose « Suivre sans vérification » quand Discord **refuse** la lecture, « par exemple fil mal indiqué ». En réalité, il ne le propose qu'en cas d'**échec réseau** sur la lecture du message (§18.6.4, §18.13, `declarationSuivi.js`). Un refus de Discord donne une erreur, sans ce bouton.
 
 ## Remarques, sans correction demandée
-- Le mode de repli permet un PATCH sans relecture préalable. C'est conforme à §18.6.4 et à la maquette : on en est averti, et la confirmation le rappelle.
+- Le mode de repli permet un PATCH sans relecture préalable. C'est conforme à §18.6.4, et c'est annoncé dans la confirmation.
 - `verified` vient du client et ne sert qu'à remplir `last_checked_at`. C'est sans enjeu.
+- La requête préalable `OPTIONS` de Discord pour le `PATCH` et la conservation des pièces jointes restent à confirmer sur un vrai salon. C'est bien noté dans §11.5, dans le rapport Discord et dans le guide de test.

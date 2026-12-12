@@ -68,8 +68,10 @@ details.card > summary .st { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhe
 .dot {
   flex: none; width: 14px; height: 14px; border-radius: 50%;
   background: var(--ec, var(--mut));
+  /* Fine bordure --bd (3:1 sur la carte) : en sombre, les pastilles violet, bleu et gris tombent sous 3:1 sur --sf. */
+  outline: 1px solid var(--bd); outline-offset: 0;
 }
-.dot.none { background: transparent; border: 2px solid var(--bd); }
+.dot.none { background: transparent; border: 2px solid var(--bd); outline: 0; }
 
 /* Sous-zones : Auteur, Champs, Miniature et image, Pied de page et date. */
 details.sub { margin-top: 10px; border-top: 1px solid var(--line); }

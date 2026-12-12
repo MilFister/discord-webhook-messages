@@ -1,0 +1,51 @@
+Webhook Messages - bibliotheques et polices embarquees
+=======================================================
+
+Ce fichier liste les composants tiers livres avec le site, et leur licence.
+Le site ne charge aucune ressource tierce : tout est heberge ici.
+
+BIBLIOTHEQUES (compilees dans assets/*.js)
+------------------------------------------
+Vue 3.5.47 (paquets vue, @vue/runtime-dom, @vue/runtime-core,
+            @vue/reactivity, @vue/shared) - licence MIT
+  Copyright (c) 2018-present, Yuxi (Evan) You
+  https://github.com/vuejs/core
+
+COTE SERVEUR (PHP)
+------------------
+Aucune bibliotheque Composer n'est livree (composer.lock sans paquet
+de production). Le code PHP est celui de l'editeur.
+
+POLICES
+-------
+Aucune police n'est embarquee. Le site utilise les polices du systeme
+du visiteur (system-ui, Palatino/Georgia, ui-monospace). Aucune police
+Discord ni aucune police tierce n'est copiee.
+
+LICENCES
+--------
+Aucune licence GPL ou AGPL n'est livree.
+
+--- Licence MIT (Vue et ses paquets @vue/*) ---
+
+The MIT License (MIT)
+
+Copyright (c) 2018-present, Yuxi (Evan) You
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

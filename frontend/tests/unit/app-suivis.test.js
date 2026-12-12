@@ -206,6 +206,31 @@ describe('messages suivis dans l’application', () => {
     w.unmount()
   })
 
+  it('Retour puis « Oui, quitter » : on revient dans l\'historique, un nouveau Retour mène à l\'écran d\'avant la liste', async () => {
+    const attendreHash = () => new Promise((r) => window.addEventListener('hashchange', r, { once: true }))
+    const reculer = async () => {
+      const p = attendreHash()
+      history.back()
+      await p
+      await flushPromises()
+    }
+    const p = attendreHash()
+    location.hash = '#/compte'
+    await p
+    const w = await ouvrirSuivi()
+    await w.find('#suivi-texte').setValue('Texte changé')
+    await reculer()
+    await w.find('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Oui, quitter').trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => expect(route.value).toBe('bibliotheque-suivis'))
+    expect(w.find('#suivi-texte').exists()).toBe(false)
+    expect(location.hash).toBe('#/bibliotheque/suivis')
+    await reculer()
+    await vi.waitFor(() => expect(location.hash).toBe('#/compte'))
+    expect(route.value).toBe('compte')
+    w.unmount()
+  })
+
   it('Retour du navigateur sans modification : on quitte sans rien demander', async () => {
     const w = await ouvrirSuivi()
     await retour('#/bibliotheque/suivis')

@@ -1,1 +1,0 @@
-import{Xt as e,en as t}from"./index-CvcAmb1P.js";function n(n,r,i){let a=t(``);return e(n,e=>{a.value=e?r:i}),a}export{n as t};

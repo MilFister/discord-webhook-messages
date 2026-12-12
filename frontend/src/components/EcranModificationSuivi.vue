@@ -98,6 +98,7 @@ const phraseReussite = computed(() => {
 
 // ── Actions ──
 const confirmationRecharge = ref(false)
+let sortieDeGarde = false // la sortie vient du bouton Retour (garde) : l'entrée visée est juste avant dans l'historique
 const sortie = ref(null) // hash visé, en attente de confirmation (quitter l'écran sans enregistrer)
 const choixMessages = ref(false)
 const erreurRepli = ref('')
@@ -192,8 +193,12 @@ function surClic(e) {
 function quitter() {
   const hash = sortie.value
   sortie.value = null
+  const deGarde = sortieDeGarde
+  sortieDeGarde = false
   fermerSuivi()
-  if (hash) location.hash = hash
+  // Sortie par la garde : la garde a ré-empilé l'écran, on revient à l'entrée visée au lieu d'en ajouter une.
+  if (deGarde) history.back()
+  else if (hash) location.hash = hash
 }
 const avantDecharger = (e) => {
   if (edition.actif && modifie.value) {
@@ -217,6 +222,7 @@ watch(sortieRetenue, (hash) => {
   if (!hash) return
   sortieRetenue.value = ''
   ouvreurSortie = null // bouton Retour du navigateur : pas de bouton d'écran à retrouver
+  sortieDeGarde = true
   sortie.value = hash
 })
 

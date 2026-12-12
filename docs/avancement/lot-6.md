@@ -47,7 +47,7 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur**. Donc :
 
 ## Écarts
 
-- Aucun écart au cahier des charges connu. Si Discord refuse la lecture d'un message (par exemple fil mal indiqué), le site propose « Suivre sans vérification » : la modification échouera alors avec un message clair si le message n'a pas été posté par ce webhook.
+- Aucun écart au cahier des charges connu. Si Discord refuse la lecture d'un message (message introuvable, fil introuvable, message d'un autre auteur), le site affiche une erreur en français et ne propose pas « Suivre sans vérification ». Ce bouton n'apparaît que si Discord est injoignable (problème de réseau) au moment de lire le message : la modification échouera alors avec un message clair si le message n'a pas été posté par ce webhook.
 - Les **pages légales** n'existent toujours pas (lot 7).
 
 ## Ce qui reste

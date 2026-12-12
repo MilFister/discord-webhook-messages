@@ -1,123 +1,90 @@
-# Revue du lot 6 : « Lot 5 — Comptes, webhooks et messages enregistrés (v0.5) »
+# Revue du lot 6 : « Lot 5 — Comptes, webhooks et messages enregistrés (v0.5) » (version 4)
 
 ## Ce que j'ai vérifié
 
-- **Historique** : 42 commits dans `git log main..HEAD` et 112 fichiers dans `git diff main...HEAD`. Six commits sont arrivés depuis la revue précédente (`docs/recette/lot-6-revue.md`) : `bd79864`, `e4dcf37`, `276adc2`, `99bf143`, `c68ec6e`, et la revue elle-même.
-- **Tests du site** : `php tests/run.php` donne **131 réussis, 0 échec, 41 ignorés**. Les 41 ignorés sont les scénarios MariaDB, sautés proprement sans `DB_*`. L'atelier n'a pas MariaDB.
-- **Tests de l'interface** : `npm test` donne **661 réussis, dans 31 fichiers**.
-- **Compilation** : `npm run build` laisse `git status` propre. `public/` correspond donc aux sources.
-- **Contrôle de livraison** : `bash scripts/controle-livraison.sh docs/avancement/lot-5.md` est **EN ÉCHEC** (voir B1).
-- **Serveur, relu** :
-  - routeur et gardes (`Api`, `Guard`, `Context`) ;
-  - `Csrf`, `SessionCookie`, `PhpSessionStore`, `Authenticator`, `RateLimiter` ;
-  - contrôleurs des webhooks, des messages et de l'export ;
-  - `MessageContent`, `WebhookCipher` ;
-  - dépôts PDO des comptes, des essais et des webhooks ;
-  - le diff de `AppKey` (`c68ec6e`).
-- **Interface, relue** :
-  - `api/client.js`, `state/compte.js`, `state/destination.js` ;
-  - `ChoixWebhook.vue`, les changements d'`EnvoiMessage.vue`, `envoi.js` et `webhook.js` ;
-  - les diffs `276adc2` et `99bf143` (`EcranBibliotheque.vue`, `EnregistrerMessage.vue`, `EcranCompte.vue`, `bibliotheque.js`).
-- **Documents, relus** :
-  - `docs/livraisons/v0.5-guide-de-test.md`, `docs/avancement/lot-5.md` ;
-  - `docs/securite.md` §10 ;
-  - les passages d'`INSTALLATION.md` sur la clé.
-- **Archives** : contenu des deux ZIP v0.5.0 listé. L'archive de mise à jour ne contient ni `install.php`, ni `config.local.php`, ni `storage/`, ni `docs/` ou `tests/`. `VERSION` vaut `0.5.0`.
+- **Historique** : 49 commits dans `main..HEAD` et 112 fichiers modifiés. Depuis la revue précédente sont arrivés `6501948`, `e09898d`, `5057426`, `02bb6fe`, `d0c0cda` et `22bd868`.
+- **Tests** :
+  - `php tests/run.php` (PHP 8.5.4) : **131 réussis, 0 échec, 41 ignorés**. Les 41 ignorés sont les scénarios MariaDB : l'atelier n'a pas de base.
+  - `npm test` : **671 réussis, dans 31 fichiers**.
+- **Compilation** : `npm run build` laisse `git status` propre.
+- **Contrôle de livraison** : `bash scripts/controle-livraison.sh docs/avancement/lot-5.md` **réussit**. Les empreintes, l'absence de fichiers compilés périmés et les chiffres des tests concordent.
+- **Archives v0.5.0** :
+  - les fichiers PHP, JS, CSS et SQL du ZIP complet sont identiques à ceux de `HEAD` ;
+  - seuls diffèrent les fichiers générés de `vendor/composer` ;
+  - l'archive de mise à jour ne contient ni `install.php`, ni `config.local.php`, ni `storage/`, ni `docs/` ou `tests/`.
+- **Serveur relu** :
+  - `Api` (gardes) et `Csrf` ;
+  - `SessionCookie`, `PhpSessionStore` et `Authenticator` ;
+  - `RateLimiter` et `IpHasher` ;
+  - `WebhookController`, `WebhookCipher` et `WebhookUrl` ;
+  - `PdoWebhookRepository` et `MessageController` ;
+  - `MessageContent` et `ExportController` ;
+  - `AccountController`, `AppKey`, `Services`, `Context` et `ApiError` ;
+  - `schema.sql` (v2, rejouable, `ON DELETE CASCADE`).
+- **Interface relue** :
+  - `api/client.js`, `state/compte.js`, `state/destination.js` et `state/bibliotheque.js` (message ouvert, oubli du compte) ;
+  - `ChoixWebhook.vue` ;
+  - les changements d'`EnvoiMessage.vue`, `envoi.js`, `webhook.js` et `message.js`.
+- **Scripts externes** : les ajouts de `tests/e2e/apercu.sh` et de `tests/securite/verifier-exposition.sh` ne font que des requêtes GET et des POST `{}` refusés : rien n'est créé.
+- **Vérification par l'exemple** : j'ai fait des essais avec un test jetable, sur une copie hors du dépôt, supprimée ensuite. Le dépôt n'a pas été modifié.
 
 ## Ce qui est corrigé depuis la revue précédente
 
-- **B2, changement de compte dans un autre onglet** : corrigé.
-  - `adopter()` détecte un autre utilisateur et appelle `oublierCompte({ sessionFinie: true })`.
-  - Le client ne rejoue pas la requête : il renvoie `409 account_changed`, avec « Un autre compte s'est connecté… ».
-  - Le lien du webhook gardé en mémoire (`destination.js`) est effacé par `surOubliCompte`.
-- **M2, copie de secours relue à chaque requête** : corrigé. La copie n'est plus relue que par la route `etat` (`ensure($pdo, true)`), et l'architecture §17.14 est à jour.
-- **M3, courses et états restants** : corrigé.
-  - Un compteur de génération protège `ouvrirMessage` et `enregistrerSous`.
-  - `EnregistrerMessage` est remis à zéro à la déconnexion et sur « Nouveau message ».
-  - Le marqueur `dwm.ouvert` est effacé quand la session a expiré au démarrage.
-  - Une déconnexion non confirmée est signalée.
-  - « ＋ Nouveau message » passe par le flux de l'éditeur, qui reste monté (`v-show`).
-- **M4, accessibilité** : corrigé.
-  - Le focus revient au bouton déclencheur après « Annuler ».
-  - Le panneau « Supprimer » (`alertdialog`, `tabindex=-1`) reçoit le focus.
-  - Les boutons utilisent `aria-disabled`, avec une garde dans leur gestionnaire.
-  - L'erreur de renommage est reliée au champ.
-- **M5, « Nouveau message » de la bibliothèque** : corrigé.
+- **B1, archives et chiffres périmés** : corrigé. Les archives ont été reconstruites après le dernier commit de code (`d0c0cda`), et le contrôle de livraison passe.
+- **B2, erreurs de « Ajouter un webhook »** : corrigé (`6501948`). Les erreurs s'affichent sous le champ du lien, avec `aria-invalid`, `aria-describedby` et le focus.
+- **M1, « Déconnexion non confirmée »** : corrigé. Le texte dit maintenant quoi faire.
+- **M2, changement de compte vu par les lectures** : corrigé. « moi » est relu au retour sur l'onglet, au plus une fois toutes les 30 s.
 
 ## Points forts confirmés
 
-- **Gardes centralisées**, dans cet ordre : 415, origine (`Sec-Fetch-Site`, `Origin`), base, 401, jeton CSRF. `OPTIONS` répond 405, sans en-tête CORS.
-- **Connexion** :
-  - l'essai est noté avant la vérification du mot de passe ;
-  - le 5ᵉ échec répond 429, avec `Retry-After` et une heure de déblocage ;
-  - le hash factice suit l'algorithme du serveur.
-- **Sessions** :
-  - cookie `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, posé sur le chemin de base ;
-  - `use_strict_mode` actif et régénération de la session ;
-  - `auth_version` invalide les autres appareils après un changement de mot de passe.
-- **Webhooks** :
-  - lien chiffré (`secretbox`, un nonce par écriture) ;
-  - `url_lookup` est une empreinte avec clé (`generichash`, clé dérivée), seul `url_hint` est en clair ;
-  - `webhook-lien` exige un `POST` avec CSRF, répond en `no-store, private`, et seulement au propriétaire ;
-  - un jeton démesuré est refusé en 422.
-- **Messages** :
-  - liste blanche stricte ;
-  - 64 Ko mesurés sur le JSON normalisé ;
-  - quotas contrôlés sous `SELECT … FOR UPDATE` ;
-  - même 404 pour une ressource d'un autre compte que pour une ressource absente.
-- **Export** : JSON lisible en pièce jointe, `no-store`, `url: null` avec `url_unavailable` quand la clé manque.
-- **Interface** :
-  - le lien complet reste dans un `shallowRef` de module, jamais dans le DOM, `localStorage`, le brouillon ou l'URL ;
-  - seul « …a1b2 » s'affiche ;
-  - toutes les adresses sont relatives (`api/index.php?route=…`).
-- **Guide de test** : il couvre les critères 12 à 16, dont l'isolation au test 19. Il prévient que la limite par IP est collective sur l'aperçu.
+- **Gardes** : vérifiées dans l'ordre 415, origine, session, puis jeton CSRF.
+- **Limite de connexion** : l'essai est noté avant la vérification, et le 5ᵉ échec répond 429 avec `Retry-After`.
+- **Session** : régénérée à la connexion et au changement de mot de passe ; `auth_version` ferme les sessions des autres appareils.
+- **Cookie** : `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, posé sur le chemin de base.
+- **Lien de webhook** :
+  - chiffré avec `secretbox`, avec un nonce par lien ;
+  - les listes ne donnent que le nom et `hint` ;
+  - le lien complet ne passe que par `webhook-lien` (POST, CSRF, `no-store`) ;
+  - dans le navigateur, il reste dans un `shallowRef` de module, jamais dans le DOM, le stockage ou l'URL.
+- **Messages** : liste blanche stricte et 64 Ko mesurés sur le JSON normalisé.
+- **Quotas** : contrôlés sous `FOR UPDATE`.
+- **Isolation** : une ressource d'un autre compte donne le même 404 qu'une ressource absente.
 
-## Points bloquants
+## Point bloquant
 
-### B1. Les archives v0.5.0 et les chiffres des documents sont de nouveau périmés
+### B1. Des modifications non enregistrées sont effacées sans prévenir quand le compte devient indisponible, ou au démarrage
 
-- **Cause** : les ZIP de `dist/` (`416859ff…` et `e287ec3f…`) datent de `e4dcf37`. Trois commits sont venus après :
-  - `276adc2` : interface ;
-  - `99bf143` : interface ;
-  - `c68ec6e` : `src/Security/AppKey.php` et `src/Http/StatusController.php`.
-- **Fichiers compilés** : les archives contiennent `index-i-kLjI9J.js`, `index-D44K55uR.css`, `EcranBibliotheque-vCbQxFbh.js`… ; `public/` contient `index-lM3cLnWi.js`, `index-BhRgHFsM.css`, `EcranBibliotheque-DOTLCh4y.js`.
-- **Fichiers PHP** : `AppKey.php` dans les archives est l'ancienne version.
-- **Chiffres** : `docs/avancement/lot-5.md` et `docs/securite.md` §10.3 annoncent 130 tests PHP et 628 tests d'interface dans 30 fichiers. Il y en a **131**, et **661 dans 31**.
-- **Contrôle** : `scripts/controle-livraison.sh` échoue sur ces trois points.
-- **Conséquence** : la v0.5.0 livrée n'aurait ni les corrections des courses, ni celles d'accessibilité, ni celle d'AppKey.
-
-### B2. « Ajouter un webhook » : les erreurs sont loin du formulaire et ne sont pas reliées au champ
-
-- **Où** : `frontend/src/components/EcranBibliotheque.vue`, vers les lignes 261 et 350 à 358.
-- **Erreurs concernées** : lien invalide, webhook supprimé chez Discord, `webhook_exists`, quota de 50, clé indisponible.
-- **Cause** : ces erreurs vont dans `erreur`, affiché par le `<NoteErreur>` du haut de page (ligne 261), au-dessus des quotas et de toute la liste.
-- **Conséquence sur téléphone** : avec quelques webhooks, ce message est hors de l'écran. La personne voit seulement le bouton repasser de « Vérification… » à « Vérifier et ajouter ».
-- **Champ du lien** : `#webhook-lien` n'a ni `aria-invalid`, ni `aria-describedby` vers l'erreur. Les formulaires de renommage ont pourtant été corrigés dans `99bf143`.
-- **Critères touchés** : WCAG 3.3.1 et 1.3.1, et l'objectif de la tâche « Accessibilité de la bibliothèque et de l'enregistrement d'un message ».
-
-## Points mineurs
-
-- **M1. « Déconnexion non confirmée par le site. Réessayez. »** (`state/compte.js`, `deconnecter`) :
-  - l'interface est déjà passée en anonyme, donc il n'y a plus de bouton « Se déconnecter » pour réessayer ;
-  - au rechargement, le serveur peut encore reconnaître la session ;
-  - le texte devrait dire quoi faire, par exemple : « Rechargez la page, puis déconnectez-vous de nouveau. »
-- **M2. Changement de compte détecté par les écritures seulement** :
-  - le 403, puis la relecture de `moi`, ne viennent que d'un `POST` ;
-  - une lecture `GET` (`messages`, `webhooks`, `message`) faite dans l'onglet 1 après une connexion de B dans l'onglet 2 renvoie déjà les données de B ;
-  - elles s'affichent alors sous le nom de A, jusqu'au prochain `POST`.
-  - C'est le même navigateur, donc la gravité est faible. Relire `moi` au retour sur l'onglet (`visibilitychange`) fermerait ce cas.
+- **Où** :
+  - `frontend/src/state/compte.js` : `adopter()` ligne 65, `chargerSession()` ligne 138 ;
+  - `frontend/src/state/bibliotheque.js` ligne 337 : écouteur `surOubliCompte`.
+- **Cause** :
+  - `oublierCompte()` est appelée **sans** `sessionFinie` (comme pour une déconnexion volontaire) dans trois cas :
+    - `moi` répond `accounts_available: false` (base injoignable, site non installé) ;
+    - `moi` échoue (réseau) ;
+    - au démarrage, `moi` répond anonyme (la session a expiré entre deux visites, ou le mot de passe a été changé sur un autre appareil).
+  - Dans ces trois cas, l'écouteur de la bibliothèque appelle `reinitialiser()` puis `effacerBrouillon()` dès qu'un message enregistré était ouvert (`bibliotheque.ouvert` ou `dwm.ouvert`), **sans regarder s'il y a des modifications** et sans afficher de note.
+- **Constaté par un test jetable, avec un message ouvert et `message.content` modifié** :
+  - **retour sur l'onglet** pendant que la base est momentanément injoignable (`moi` → `{accounts_available:false}`) : statut `indisponible`, `message.content` vide, `dwm.brouillon` effacé, `noteSession` faux ;
+  - **démarrage** avec `dwm.ouvert` présent et un brouillon modifié :
+    - `moi` indisponible : éditeur vidé, brouillon effacé ;
+    - erreur réseau : même résultat ;
+    - `moi` anonyme (session expirée) : même résultat.
+- **Pourquoi c'est bloquant** :
+  - c'est une perte de travail silencieuse, exactement ce que la tâche « Ne plus effacer en silence les modifications non enregistrées quand la session prend fin » devait empêcher ;
+  - le correctif `d0c0cda` (relecture de « moi » à chaque retour sur l'onglet) rend désormais ce cas courant : une seule erreur passagère de MariaDB chez o2switch suffit ;
+  - le code s'écarte aussi de l'architecture §17.10.2 : `oublierCompte()` y est prévue pour la déconnexion, la suppression et le 401 seulement, et une session finie « ne détruit jamais en silence des modifications ».
 
 ## Conformité aux critères des tâches
 
 | Tâche | Verdict |
 |---|---|
 | Architecture du lot 5 | Conforme |
-| Serveur : comptes, sessions, CSRF, limites | Conforme |
+| Serveur : comptes, sessions, CSRF, limites | Conforme (les scénarios MariaDB ne sont pas joués dans l'atelier, comme le documente `lot-5.md`) |
 | Serveur : webhooks et messages, quotas | Conforme |
-| Interface : comptes et thème | Conforme (M1 mineur) |
-| Interface : bibliothèque et choix du webhook | Conforme, sauf B2 (accessibilité) |
-| Durcissement et documentation de sécurité | Chiffres périmés dans §10.3 (lié à B1) |
-| Livraison v0.5.0 | **Non conforme** (B1 : archives et chiffres périmés, contrôle en échec) |
-| Points sans critère écrit (AppKey, 401, critère 14, clé indisponible, pastille, thème, accessibilité des formulaires, 403 puis `moi`, courses, accessibilité de la bibliothèque, copie de secours) | Faits et testés |
-
-**Ordre conseillé** : corriger d'abord B2 et les mineurs, puis reconstruire les archives et mettre à jour les documents (B1) en dernier, pour qu'elles ne soient pas périmées une troisième fois.
+| Interface : comptes et thème | Conforme |
+| Interface : bibliothèque et choix du webhook | Conforme, sauf **B1** (message ouvert effacé) |
+| Durcissement et documentation de la sécurité | Conforme |
+| Livraison v0.5.0 | Conforme aujourd'hui, mais à refaire après la correction de B1 (archives, empreintes, chiffres) |
+| Ne plus effacer en silence les modifications quand la session prend fin | **Incomplet** : le 401 est couvert ; le démarrage, l'état « indisponible » et le réseau ne le sont pas (B1) |
+| Relire « moi » au retour sur l'onglet | Fait, mais provoque B1 sur une erreur passagère |
+| Autres points sans critère écrit (AppKey, critère 14, clé indisponible, pastille, thème, accessibilité, 403 puis « moi », courses, copie de secours, ajout de webhook, déconnexion non confirmée, archives) | Faits et testés |

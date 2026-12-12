@@ -4,6 +4,7 @@ import App from '../../src/App.vue'
 import { message, reinitialiser } from '../../src/state/message.js'
 import { demarrerVerification, utiliserFetch, webhook } from '../../src/state/webhook.js'
 import { utiliserFetchEnvoi, reinitialiserEnvoi } from '../../src/state/envoi.js'
+import { ajouterFichiers, viderFichiers } from '../../src/state/fichiers.js'
 import { remplacer, route } from '../../src/state/route.js'
 
 globalThis.__APP_VERSION__ = 'test'
@@ -340,6 +341,17 @@ describe('bouton « Vérifier et envoyer » et écran d’envoi', () => {
     expect(message.content).toBe('')
     expect(message.webhookUrl).toBe('')
     expect(route.value).toBe('editeur')
+  })
+
+  it('« Nouveau message » après un envoi avec 2 fichiers joints annonce leur retrait', async () => {
+    viderFichiers()
+    ajouterFichiers([new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.png', { type: 'image/png' })])
+    await versEnvoi()
+    await boutonEnvoyer().trigger('click')
+    await flushPromises()
+    await w.findAll('.page-envoi .acts button')[0].trigger('click')
+    expect(w.find('[role=alertdialog]').text()).toContain('Les 2 fichiers joints seront retirés')
+    viderFichiers()
   })
 })
 

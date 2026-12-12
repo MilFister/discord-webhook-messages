@@ -135,5 +135,5 @@ function effacer() {
     </div>
   </div>
 
-  <ConfirmeNouveau v-if="confirmation" @annuler="fermer" @confirmer="effacer" />
+  <ConfirmeNouveau v-if="confirmation" :fichiers="fichiers.liste.length" @annuler="fermer" @confirmer="effacer" />
 </template>

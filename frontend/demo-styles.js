@@ -42,3 +42,6 @@ for (const s of $$('.spo[role=button]')) {
 const dlg = $('#dlg')
 $('#ouvrir-dlg').addEventListener('click', () => { dlg.hidden = false; $('#fermer-dlg').focus() })
 $('#fermer-dlg').addEventListener('click', () => { dlg.hidden = true; $('#ouvrir-dlg').focus() })
+
+// Couleur libre d'un embed : variable --ec posée par le DOM (CSSOM), jamais d'attribut style dans le HTML.
+for (const e of $$('[data-ec]')) e.style.setProperty('--ec', e.dataset.ec)

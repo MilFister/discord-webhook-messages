@@ -56,6 +56,7 @@
             <a href="#bandeaux">Bandeaux et puces</a>
             <a href="#champs">Champs</a>
             <a href="#texte">Barre d’outils</a>
+            <a href="#embeds">Embeds</a>
             <a href="#limites">Limites</a>
             <a href="#confirmation">Confirmation</a>
             <a href="#apercu">Aperçu et envoi</a>
@@ -147,6 +148,152 @@
               </div>
             </section>
 
+
+            <section class="sec" id="embeds">
+              <h2>5. Embeds <span class="cnt">2 / 10 · 316 / 6 000</span></h2>
+              <p class="hint">Un embed est une carte colorée sous le texte. Touchez une carte pour l’ouvrir ou la replier. Ici : une carte ouverte (couleur, champs, suppression), une carte repliée, et le bouton d’ajout.</p>
+            </section>
+
+            <details class="card" open>
+              <summary><span class="dot" data-couleur="orange"></span><span class="st">Embed 1 · Soirée jeux de décembre</span></summary>
+              <div class="body">
+                <div class="acts" role="group" aria-label="Actions sur l’embed 1">
+                  <button type="button" class="btn">⧉ Dupliquer</button>
+                  <button type="button" class="btn" aria-disabled="true">↑ Monter</button>
+                  <button type="button" class="btn">↓ Descendre</button>
+                </div>
+                <label class="l" for="e1t">Titre</label>
+                <input id="e1t" type="text" value="Soirée jeux de décembre" />
+                <label class="l" for="e1l">Lien du titre</label>
+                <input id="e1l" type="text" inputmode="url" placeholder="Collez l’adresse de la page" />
+                <div class="lb">Description <span class="cnt">101 / 4 096</span></div>
+                <textarea aria-label="Description de l’embed">Au programme : **tournoi de Mario Kart**, jeux de société et quiz.
+- Entrée libre
+- Boissons offertes</textarea>
+                <div class="lb" id="e1-coul">Couleur</div>
+                <div class="sws" role="radiogroup" aria-labelledby="e1-coul">
+                    <label class="c" data-couleur="orange"><input type="radio" name="e1-c" checked /><span aria-hidden="true">✓</span><b class="vh">Orange</b></label>
+                    <label class="c" data-couleur="rouge"><input type="radio" name="e1-c" /><span aria-hidden="true">✓</span><b class="vh">Rouge</b></label>
+                    <label class="c" data-couleur="jaune"><input type="radio" name="e1-c" /><span aria-hidden="true">✓</span><b class="vh">Jaune</b></label>
+                    <label class="c" data-couleur="vert"><input type="radio" name="e1-c" /><span aria-hidden="true">✓</span><b class="vh">Vert</b></label>
+                    <label class="c" data-couleur="bleu"><input type="radio" name="e1-c" /><span aria-hidden="true">✓</span><b class="vh">Bleu</b></label>
+                    <label class="c" data-couleur="violet"><input type="radio" name="e1-c" /><span aria-hidden="true">✓</span><b class="vh">Violet</b></label>
+                    <label class="c" data-couleur="gris"><input type="radio" name="e1-c" /><span aria-hidden="true">✓</span><b class="vh">Gris</b></label>
+                </div>
+                <label class="oth"><input type="color" value="#c2561a" /><span>Autre couleur : ouvre le sélecteur de votre téléphone</span></label>
+                <p class="hint">Couleur choisie : Orange (#C2561A). La même barre apparaît dans l’aperçu.</p>
+
+                <details class="sub">
+                  <summary>Auteur</summary>
+                  <label class="l" for="e1a1">Nom</label>
+                  <input id="e1a1" type="text" value="Club Jeux de la Forge" />
+                  <label class="l" for="e1a2">Lien de l’auteur</label>
+                  <input id="e1a2" type="text" inputmode="url" placeholder="Collez l’adresse de la page" />
+                  <label class="l" for="e1a3">Icône (adresse d’une image)</label>
+                  <input id="e1a3" type="text" inputmode="url" placeholder="Collez l’adresse d’une image" />
+                </details>
+
+                <details class="sub" open>
+                  <summary>Champs (3 / 25)</summary>
+                  <details class="fld" open>
+                    <summary><span class="t"><b>Date<span class="chip">en ligne</span></b><span class="v">Vendredi 18 déc.</span></span></summary>
+                    <div class="in">
+                      <label class="l" for="e1f1n">Nom du champ</label>
+                      <input id="e1f1n" type="text" value="Date" />
+                      <label class="l" for="e1f1v">Valeur</label>
+                      <textarea id="e1f1v">Vendredi 18 déc.</textarea>
+                      <label class="chk"><input type="checkbox" checked /><span>Afficher en ligne<small>À côté des autres champs en ligne</small></span></label>
+                      <div class="acts" role="group" aria-label="Actions sur le champ « Date »">
+                        <button type="button" class="btn" aria-disabled="true">↑ Monter</button>
+                        <button type="button" class="btn">↓ Descendre</button>
+                        <button type="button" class="btn">⧉ Dupliquer</button>
+                        <button type="button" class="btn dng">✕ Supprimer le champ</button>
+                      </div>
+                    </div>
+                  </details>
+                  <details class="fld">
+                    <summary><span class="t"><b>Lieu<span class="chip">en ligne</span></b><span class="v">Salon vocal Jeux</span></span></summary>
+                    <div class="in">
+                      <label class="l" for="e1f2n">Nom du champ</label>
+                      <input id="e1f2n" type="text" value="Lieu" />
+                      <label class="l" for="e1f2v">Valeur</label>
+                      <textarea id="e1f2v">Salon vocal Jeux</textarea>
+                      <label class="chk"><input type="checkbox" checked /><span>Afficher en ligne<small>À côté des autres champs en ligne</small></span></label>
+                      <div class="acts" role="group" aria-label="Actions sur le champ « Lieu »">
+                        <button type="button" class="btn">↑ Monter</button>
+                        <button type="button" class="btn">↓ Descendre</button>
+                        <button type="button" class="btn">⧉ Dupliquer</button>
+                        <button type="button" class="btn dng">✕ Supprimer le champ</button>
+                      </div>
+                    </div>
+                  </details>
+                  <details class="fld">
+                    <summary><span class="t"><b>Inscription</b><span class="v">Répondez avec ✅ sous ce message</span></span></summary>
+                    <div class="in">
+                      <label class="l" for="e1f3n">Nom du champ</label>
+                      <input id="e1f3n" type="text" value="Inscription" />
+                      <label class="l" for="e1f3v">Valeur</label>
+                      <textarea id="e1f3v">Répondez avec ✅ sous ce message</textarea>
+                      <label class="chk"><input type="checkbox" /><span>Afficher en ligne<small>À côté des autres champs en ligne</small></span></label>
+                      <div class="acts" role="group" aria-label="Actions sur le champ « Inscription »">
+                        <button type="button" class="btn">↑ Monter</button>
+                        <button type="button" class="btn" aria-disabled="true">↓ Descendre</button>
+                        <button type="button" class="btn">⧉ Dupliquer</button>
+                        <button type="button" class="btn dng">✕ Supprimer le champ</button>
+                      </div>
+                    </div>
+                  </details>
+                  <div class="note in undo" role="status">
+                    <span aria-hidden="true">↩</span>
+                    <span>Exemple après une suppression : <b>champ « Lieu » supprimé.</b></span>
+                    <button type="button" class="btn">Annuler</button>
+                  </div>
+                  <button type="button" class="btn full">＋ Ajouter un champ</button>
+                </details>
+
+                <details class="sub">
+                  <summary>Miniature et image</summary>
+                  <label class="l" for="e1m1">Miniature (petite image à droite)</label>
+                  <input id="e1m1" type="text" inputmode="url" placeholder="Collez l’adresse d’une image" />
+                  <label class="l" for="e1m2">Grande image</label>
+                  <input id="e1m2" type="text" inputmode="url" placeholder="Collez l’adresse d’une image" />
+                </details>
+
+                <details class="sub">
+                  <summary>Pied de page et date</summary>
+                  <label class="l" for="e1p1">Texte du pied de page</label>
+                  <input id="e1p1" type="text" value="Club Jeux" />
+                  <label class="l" for="e1p2">Date du pied de page</label>
+                  <input id="e1p2" type="datetime-local" value="2026-12-18T20:00" />
+                </details>
+
+                <details class="conf" open>
+                  <summary class="btn dng">🗑 Supprimer l’embed 1</summary>
+                  <div class="cf" role="alertdialog" aria-label="Supprimer l’embed 1">
+                    <p><b>Supprimer l’embed 1 « Soirée jeux de décembre » ?</b> Ses 3 champs sont supprimés avec lui. Le texte du message n’est pas touché.</p>
+                    <div class="row">
+                      <button type="button" class="btn">Annuler</button>
+                      <button type="button" class="btn dng">Oui, supprimer</button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </details>
+
+            <details class="card">
+              <summary><span class="dot" data-couleur="bleu"></span><span class="st">Embed 2 · Rappel du règlement, avec un titre vraiment très long pour vérifier qu’il passe à la ligne</span></summary>
+              <div class="body"><p class="hint">Carte repliée. Touchez-la pour la modifier, la dupliquer, la déplacer ou la supprimer.</p></div>
+            </details>
+
+            <details class="card">
+              <summary><span class="dot none"></span><span class="st">Embed 3 · Sans couleur</span></summary>
+              <div class="body"><p class="hint">Carte repliée, sans couleur choisie : le point est un cercle vide.</p></div>
+            </details>
+
+            <div class="ajout-embed">
+              <button type="button" class="btn full">＋ Ajouter un embed (3 / 10)</button>
+            </div>
+
             <section class="sec" id="limites">
               <h2>Limites de Discord</h2>
               <div class="cnts">
@@ -198,6 +345,32 @@
                       <p>Rendez-vous <span class="dt">vendredi 18 décembre 2026 20:00</span> — <a href="#apercu" class="lk">voir le plan</a> · code <code>!inscription</code></p>
                       <pre><code>{ <span class="k">"salon"</span>: "Jeux" }</code></pre>
                     </div>
+
+                    <div class="em" data-couleur="orange">
+                      <div class="top3">
+                        <div class="ea"><i aria-hidden="true"></i><a href="#apercu">Club Jeux de la Forge</a></div>
+                        <svg class="th" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Miniature d’exemple"><rect width="64" height="64" fill="#C2561A"/><rect x="12" y="20" width="40" height="24" rx="8" fill="#211D2B"/><circle cx="24" cy="32" r="5" fill="#fff"/><circle cx="42" cy="28" r="3" fill="#4FB4F5"/><circle cx="46" cy="36" r="3" fill="#C2561A"/></svg>
+                        <div class="et"><a href="#apercu">Soirée jeux de décembre</a></div>
+                        <div class="ed"><div class="tx"><p>Au programme : <b>tournoi de Mario Kart</b>, jeux de société et quiz.</p><ul><li>Entrée libre</li><li>Boissons offertes</li></ul></div></div>
+                        <div class="fl"><div class="sp6"><b>Date</b>Vendredi 18 déc.</div><div class="sp6"><b>Lieu</b>Salon vocal Jeux</div><div class="f"><b>Inscription</b>Répondez avec ✅ sous ce message</div></div>
+                      </div>
+                      <svg class="im" width="400" height="150" viewBox="0 0 400 150" role="img" aria-label="Image de l’embed : un paysage de montagnes au coucher du soleil"><rect width="400" height="150" fill="#1E3A4A"/><circle cx="320" cy="40" r="60" fill="#C2561A" opacity=".85"/><path d="M0 150V105l70-35 60 30 80-55 90 50 100-30v85z" fill="#0B6E78"/><path d="M0 150v-30l90-20 120 25 190-30v55z" fill="#12303B"/></svg>
+                      <div class="ft"><span class="ftx">Club Jeux<span class="sep" aria-hidden="true">•</span>Aujourd’hui à 20:00</span></div>
+                    </div>
+                    <div class="em">
+                      <div class="top3">
+                        <div class="et nl">Sans couleur ni lien : barre grise</div>
+                        <div class="ed"><div class="tx"><p>Rangée de 3 champs en ligne, un champ non en ligne, puis une rangée de 2.</p></div></div>
+                        <div class="fl"><div class="sp4"><b>Lundi</b>Fermé</div><div class="sp4"><b>Mardi</b>9 h – 18 h</div><div class="sp4"><b>Mercredi</b>9 h – 18 h</div><div class="f"><b>Note au milieu</b>Un champ non en ligne coupe la rangée.</div><div class="sp6"><b>Jeudi</b>9 h – 20 h</div><div class="sp6"><b>Vendredi</b>9 h – 22 h</div></div>
+                      </div>
+                    </div>
+                    <div class="em" data-ec="#7a3fc4">
+                      <div class="top3">
+                        <div class="et nl">Mot très long : anticonstitutionnellementanticonstitutionnellementanticonstitutionnellement</div>
+                        <div class="ed"><div class="tx"><p>https://example.com/un-chemin-tres-long/un-chemin-tres-long/un-chemin-tres-long/fin</p></div></div>
+                        <div class="fl"><div class="sp4"><b>📅 Date</b>Vendredi</div><div class="sp4"><b>📍 Lieu</b>anticonstitutionnellementanticonstitutionnellement</div><div class="sp4"><b>👥 Places</b>24</div></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -233,6 +406,24 @@
             <div class="msg"><div class="av" aria-hidden="true">FB</div><div class="mb">
               <div class="who"><b>Forge Bot</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 18:42</span></div>
               <div class="tx"><p>Texte <b>gras</b>, <i>italique</i>, <code>code</code> et <span class="spo rev">spoiler révélé</span>.</p></div>
+              <div class="em" data-couleur="orange">
+                <div class="top3">
+                  <div class="ea"><i aria-hidden="true"></i><a href="#apercu">Club Jeux de la Forge</a></div>
+                  <svg class="th" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Miniature d’exemple"><rect width="64" height="64" fill="#C2561A"/><rect x="12" y="20" width="40" height="24" rx="8" fill="#211D2B"/><circle cx="24" cy="32" r="5" fill="#fff"/><circle cx="42" cy="28" r="3" fill="#4FB4F5"/><circle cx="46" cy="36" r="3" fill="#C2561A"/></svg>
+                  <div class="et"><a href="#apercu">Soirée jeux de décembre</a></div>
+                  <div class="ed"><div class="tx"><p>Au programme : <b>tournoi de Mario Kart</b>, jeux de société et quiz.</p><ul><li>Entrée libre</li><li>Boissons offertes</li></ul></div></div>
+                  <div class="fl"><div class="sp6"><b>Date</b>Vendredi 18 déc.</div><div class="sp6"><b>Lieu</b>Salon vocal Jeux</div><div class="f"><b>Inscription</b>Répondez avec ✅ sous ce message</div></div>
+                </div>
+                <svg class="im" width="400" height="150" viewBox="0 0 400 150" role="img" aria-label="Image de l’embed : un paysage de montagnes au coucher du soleil"><rect width="400" height="150" fill="#1E3A4A"/><circle cx="320" cy="40" r="60" fill="#C2561A" opacity=".85"/><path d="M0 150V105l70-35 60 30 80-55 90 50 100-30v85z" fill="#0B6E78"/><path d="M0 150v-30l90-20 120 25 190-30v55z" fill="#12303B"/></svg>
+                <div class="ft"><span class="ftx">Club Jeux<span class="sep" aria-hidden="true">•</span>Aujourd’hui à 20:00</span></div>
+              </div>
+              <div class="em">
+                <div class="top3">
+                  <div class="et nl">Sans couleur ni lien : barre grise</div>
+                  <div class="ed"><div class="tx"><p>Rangée de 3 champs en ligne, un champ non en ligne, puis une rangée de 2.</p></div></div>
+                  <div class="fl"><div class="sp4"><b>Lundi</b>Fermé</div><div class="sp4"><b>Mardi</b>9 h – 18 h</div><div class="sp4"><b>Mercredi</b>9 h – 18 h</div><div class="f"><b>Note au milieu</b>Un champ non en ligne coupe la rangée.</div><div class="sp6"><b>Jeudi</b>9 h – 20 h</div><div class="sp6"><b>Vendredi</b>9 h – 22 h</div></div>
+                </div>
+              </div>
             </div></div>
           </div>
           <div class="lb">Discord sombre</div>
@@ -240,6 +431,24 @@
             <div class="msg"><div class="av" aria-hidden="true">FB</div><div class="mb">
               <div class="who"><b>Forge Bot</b><span class="bdg">APP</span><span class="ts">Aujourd’hui à 18:42</span></div>
               <div class="tx"><p>Texte <b>gras</b>, <i>italique</i>, <code>code</code> et <span class="spo rev">spoiler révélé</span>.</p></div>
+              <div class="em" data-couleur="orange">
+                <div class="top3">
+                  <div class="ea"><i aria-hidden="true"></i><a href="#apercu">Club Jeux de la Forge</a></div>
+                  <svg class="th" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Miniature d’exemple"><rect width="64" height="64" fill="#C2561A"/><rect x="12" y="20" width="40" height="24" rx="8" fill="#211D2B"/><circle cx="24" cy="32" r="5" fill="#fff"/><circle cx="42" cy="28" r="3" fill="#4FB4F5"/><circle cx="46" cy="36" r="3" fill="#C2561A"/></svg>
+                  <div class="et"><a href="#apercu">Soirée jeux de décembre</a></div>
+                  <div class="ed"><div class="tx"><p>Au programme : <b>tournoi de Mario Kart</b>, jeux de société et quiz.</p><ul><li>Entrée libre</li><li>Boissons offertes</li></ul></div></div>
+                  <div class="fl"><div class="sp6"><b>Date</b>Vendredi 18 déc.</div><div class="sp6"><b>Lieu</b>Salon vocal Jeux</div><div class="f"><b>Inscription</b>Répondez avec ✅ sous ce message</div></div>
+                </div>
+                <svg class="im" width="400" height="150" viewBox="0 0 400 150" role="img" aria-label="Image de l’embed : un paysage de montagnes au coucher du soleil"><rect width="400" height="150" fill="#1E3A4A"/><circle cx="320" cy="40" r="60" fill="#C2561A" opacity=".85"/><path d="M0 150V105l70-35 60 30 80-55 90 50 100-30v85z" fill="#0B6E78"/><path d="M0 150v-30l90-20 120 25 190-30v55z" fill="#12303B"/></svg>
+                <div class="ft"><span class="ftx">Club Jeux<span class="sep" aria-hidden="true">•</span>Aujourd’hui à 20:00</span></div>
+              </div>
+              <div class="em">
+                <div class="top3">
+                  <div class="et nl">Sans couleur ni lien : barre grise</div>
+                  <div class="ed"><div class="tx"><p>Rangée de 3 champs en ligne, un champ non en ligne, puis une rangée de 2.</p></div></div>
+                  <div class="fl"><div class="sp4"><b>Lundi</b>Fermé</div><div class="sp4"><b>Mardi</b>9 h – 18 h</div><div class="sp4"><b>Mercredi</b>9 h – 18 h</div><div class="f"><b>Note au milieu</b>Un champ non en ligne coupe la rangée.</div><div class="sp6"><b>Jeudi</b>9 h – 20 h</div><div class="sp6"><b>Vendredi</b>9 h – 22 h</div></div>
+                </div>
+              </div>
             </div></div>
           </div>
         </section>

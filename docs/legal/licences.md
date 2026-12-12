@@ -5,18 +5,19 @@
 ## Résultat
 
 - **Aucune licence GPL ou AGPL n'est livrée**, ni dans les dépendances de production ni dans les outils de construction.
-- Seule bibliothèque tierce **livrée** : **Vue 3** (MIT), compilée dans `public/assets/`.
+- Composants tiers **livrés** (tous MIT) : **Vue 3**, compilée dans `public/assets/` ; la petite **aide de préchargement de Vite** (`modulepreload`), incluse dans le bundle ; l'**autoloader de Composer** (`vendor/composer/`).
 - **Aucune police embarquée** : les piles de polices du site (`--font-texte`, `--font-titre`, `--font-mono` dans `public/assets/index-*.css`) ne nomment que des polices du système (system-ui, Palatino, Georgia, ui-monospace…). Aucun `@font-face`, aucun fichier de police dans `frontend/static/` ni `public/assets/`.
-- **Aucun paquet Composer** livré.
+- **Aucun paquet Composer** livré (seul l'autoloader généré par Composer l'est, voir §1).
 - `public/licences.txt` reprend ce résultat en texte brut, avec le texte de la licence MIT, et part chez l'hébergeur.
 
 ## 1. PHP (Composer)
 
-`composer.lock` : liste `packages` vide (et `packages-dev` vide). `vendor/` ne contient que l'autoloader généré. Extensions PHP requises (`json`, `pdo`, `pdo_mysql`, `sodium`) : fournies par PHP lui-même (licence PHP), non livrées avec le site.
+`composer.lock` : liste `packages` vide (et `packages-dev` vide). `vendor/` ne contient que l'autoloader généré, **qui est lui-même un composant tiers livré** : `vendor/composer/` (`ClassLoader.php`, `InstalledVersions.php`, `autoload_*.php`, `platform_check.php`) est du code de Composer, sous licence MIT (le fichier `vendor/composer/LICENSE` est inclus dans l'archive). Extensions PHP requises (`json`, `pdo`, `pdo_mysql`, `sodium`) : fournies par PHP lui-même (licence PHP), non livrées avec le site.
 
-| Nom | Version | Licence | Livré |
-|---|---|---|---|
-| (aucun) | — | — | — |
+| Nom | Version | Licence | Copyright | Livré |
+|---|---|---|---|---|
+| (aucun paquet de production) | — | — | — | — |
+| Autoloader de Composer (`vendor/composer/`) | généré à l'installation | MIT | © Nils Adermann, Jordi Boggiano | oui (`vendor/composer/LICENSE` inclus ; texte aussi dans `public/licences.txt`) |
 
 ## 2. Front-end livré (dépendances de production)
 
@@ -31,6 +32,12 @@
 | @vue/shared | 3.5.47 | MIT | idem | idem |
 
 Licences lues dans `frontend/node_modules/<paquet>/LICENSE` (texte MIT identique pour les cinq).
+
+Le bundle contient aussi, hors paquets Vue, l'**aide de préchargement de Vite** (polyfill `modulepreload`), reconnaissable à `modulepreload` dans `public/assets/index-*.js` :
+
+| Nom | Version | Licence | Copyright | Texte à joindre |
+|---|---|---|---|---|
+| vite (aide `modulepreload`) | voir `frontend/package-lock.json` | MIT | © 2019-présent VoidZero Inc. et contributeurs de Vite | oui (`public/licences.txt`) |
 
 ## 3. Outils de construction et de test (non livrés)
 

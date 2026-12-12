@@ -10,11 +10,21 @@ Vue 3.5.47 (paquets vue, @vue/runtime-dom, @vue/runtime-core,
             @vue/reactivity, @vue/shared) - licence MIT
   Copyright (c) 2018-present, Yuxi (Evan) You
   https://github.com/vuejs/core
+Aide de prechargement de Vite (modulepreload, incluse dans
+            assets/index-*.js) - licence MIT
+  Copyright (c) 2019-present, VoidZero Inc. and Vite contributors
+  https://github.com/vitejs/vite
 
 COTE SERVEUR (PHP)
 ------------------
-Aucune bibliotheque Composer n'est livree (composer.lock sans paquet
-de production). Le code PHP est celui de l'editeur.
+Autoloader de Composer (vendor/composer/ : ClassLoader.php,
+            InstalledVersions.php, autoload_*.php, platform_check.php)
+            - licence MIT
+  Copyright (c) Nils Adermann, Jordi Boggiano
+  https://github.com/composer/composer
+  (texte de la licence aussi dans vendor/composer/LICENSE)
+Aucun paquet Composer de production n'est livre (composer.lock sans
+paquet). Le code PHP est celui de l'editeur.
 
 POLICES
 -------
@@ -26,7 +36,7 @@ LICENCES
 --------
 Aucune licence GPL ou AGPL n'est livree.
 
---- Licence MIT (Vue et ses paquets @vue/*) ---
+--- Licence MIT (Vue et ses paquets @vue/*, aide de Vite, autoloader de Composer) ---
 
 The MIT License (MIT)
 
@@ -49,3 +59,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+Les memes termes s'appliquent a l'aide de prechargement de Vite
+(Copyright (c) 2019-present, VoidZero Inc. and Vite contributors) et a
+l'autoloader de Composer (Copyright (c) Nils Adermann, Jordi Boggiano).

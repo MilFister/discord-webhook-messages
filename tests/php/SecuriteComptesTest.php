@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use App\Auth\PasswordHasher;
 use App\Repository\UserRepository;
 use App\Security\IpHasher;
 use App\Security\RateLimiter;
@@ -196,5 +197,23 @@ return [
         }
         assertSame($avant, $espion->create, 'aucune création tentée, donc aucun hachage calculé');
         assertSame(201, $c->post('compte-inscription', ['username' => $e->username(), 'password' => $PW, 'accept_terms' => true, 'honeypot' => ''])->status, 'les refus n\'ont pas été comptés');
+    },
+    'hachage : le hash factice (identifiant inconnu) suit l\'algorithme du serveur, Argon2id ou bcrypt' => function (): void {
+        $argon = new PasswordHasher();
+        $bcrypt = new PasswordHasher(65536, 4, true);
+        assertSame('argon2id', password_get_info($argon->dummyHash())['algoName']);
+        assertSame(['memory_cost' => 65536, 'time_cost' => 4, 'threads' => 1], password_get_info($argon->dummyHash())['options'], 'mêmes paramètres que les vrais comptes');
+        assertSame(false, $argon->needsRehash($argon->dummyHash()));
+        assertSame('bcrypt', password_get_info($bcrypt->dummyHash())['algoName']);
+        assertSame(false, $bcrypt->needsRehash($bcrypt->dummyHash()), 'même coût que les vrais comptes bcrypt');
+        // Le hash factice demande vraiment le calcul : un vrai compte bcrypt et un identifiant inconnu coûtent pareil.
+        $vrai = $bcrypt->hash('un mot de passe solide');
+        $t = hrtime(true);
+        $bcrypt->verify('mauvais mot de passe', $vrai);
+        $dureeVrai = hrtime(true) - $t;
+        $t = hrtime(true);
+        $bcrypt->verifyDummy('mauvais mot de passe');
+        $dureeFactice = hrtime(true) - $t;
+        assertTrue($dureeFactice > $dureeVrai / 4, 'durées comparables (factice ' . intdiv($dureeFactice, 1000000) . ' ms, vrai ' . intdiv($dureeVrai, 1000000) . ' ms)');
     },
 ];

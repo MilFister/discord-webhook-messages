@@ -26,6 +26,11 @@ final class AccountController
             ]);
         }
         try {
+            $this->context->services()->limiter()->purgeExpired(); // durée de conservation des IP hachées (§ 17.1.5)
+        } catch (\PDOException $e) {
+            error_log('Purge des limites : ' . get_class($e)); // « moi » répond toujours
+        }
+        try {
             $user = $this->context->authenticator()->currentUser();
         } catch (ApiError) {
             $user = null; // session finie : le visiteur est simplement anonyme

@@ -216,4 +216,19 @@ return [
         $dureeFactice = hrtime(true) - $t;
         assertTrue($dureeFactice > $dureeVrai / 4, 'durées comparables (factice ' . intdiv($dureeFactice, 1000000) . ' ms, vrai ' . intdiv($dureeVrai, 1000000) . ' ms)');
     },
+    'conservation : les IP hachées sont effacées après 24 h (connexion) et 48 h (inscription), même sans nouvel essai' => function () use ($PW): void {
+        $e = TestEnv::memory();
+        $c = $e->client();
+        $c->post('compte-connexion', ['username' => $e->username(), 'password' => 'faux']);
+        $c->post('compte-inscription', ['username' => $e->username(), 'password' => $PW, 'accept_terms' => true, 'honeypot' => '']);
+        assertSame(1, count($e->store->login));
+        assertSame(1, count($e->store->signup));
+        $e->clock->advance(86400 + 60);
+        $e->client()->get('moi'); // simple visite d'un autre visiteur, anonyme : aucune écriture de limite
+        assertSame(0, count($e->store->login), 'échec de connexion effacé après 24 h');
+        assertSame(1, count($e->store->signup), 'inscription gardée jusqu\'à 48 h');
+        $e->clock->advance(86400);
+        $e->client()->get('moi');
+        assertSame(0, count($e->store->signup), 'inscription effacée après 48 h');
+    },
 ];

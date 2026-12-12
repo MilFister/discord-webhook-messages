@@ -82,6 +82,18 @@ final class RateLimiter
         return $until;
     }
 
+    /**
+     * Efface les traces expirées (échecs de connexion après 24 h, inscriptions après 48 h). Appelée à chaque
+     * chargement de session (route « moi », donc à chaque ouverture du site) en plus de chaque écriture :
+     * sans cela, une IP hachée restait en base tant qu'aucun nouvel essai n'était noté.
+     */
+    public function purgeExpired(): void
+    {
+        $now = $this->clock->now();
+        $this->attempts->purgeLogin($now->modify('-1 day'));
+        $this->attempts->purgeSignup($now->modify('-2 days'));
+    }
+
     public function clearLogin(string $usernameKey): void
     {
         $this->attempts->deleteLoginFor($usernameKey);

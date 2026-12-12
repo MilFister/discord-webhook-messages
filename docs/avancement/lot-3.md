@@ -16,19 +16,23 @@
 - **Les deux archives v0.3.0**, construites et contrôlées (voir plus bas).
 - **Les documents** : `INSTALLATION.md` (avec « Mettre à jour depuis la v0.2 » et le chemin depuis la v0.1), `docs/livraisons/v0.3-guide-de-test.md`, et `docs/apercu-fidelite.md` pour les règles de rendu.
 - **Une correction à la livraison** : un dossier de cache de l'outil de développement (`.vite/`) avait été enregistré par erreur dans le dépôt et se retrouvait dans les archives. Il est retiré et ignoré.
-- **Six corrections issues de la revue croisée** :
+- **Dix corrections issues des revues croisées** :
   - Monter et Descendre, grisés aux bornes (premier ou dernier embed ou champ), expliquent maintenant pourquoi.
   - Les pastilles de couleur suivent l'ordre de la maquette et de la charte : Orange, Rouge, Jaune, Vert, Bleu, Violet, Gris.
   - La raison d'un envoi grisé est annoncée poliment aux lecteurs d'écran (`role=status` au lieu de `role=alert`).
   - Le préfixe « ✖ » est retiré des raisons globales des embeds.
   - Un auteur réduit à son icône (sans nom) n'est plus affiché dans l'aperçu.
   - Le commentaire du CSS d'aperçu et `docs/apercu-fidelite.md` (§10) indiquent le bon marquage de l'embed (`.ea` dans `.top3`).
+  - Le guide de test est en accord avec l'interface.
+  - La raison d'un envoi grisé est annoncée par une zone live permanente.
+  - Un embed qui n'a qu'une date n'est plus dessiné dans l'aperçu.
+  - Une phrase visible explique Monter et Descendre aux bornes.
 - **La base de données ne change pas dans ce lot** : `database/schema.sql` est identique à celui de la v0.2.
 
 ### Tests automatiques (résultats réels)
 
 - **Site (PHP 8.5.4)** : 31 réussis, 0 échec, 2 ignorés. Les deux ignorés rejouent le schéma sur une vraie base : l'atelier n'a pas de base de données.
-- **Interface (tests automatiques)** : 371 réussis, 0 échec, 0 ignoré (18 fichiers de tests).
+- **Interface (tests automatiques)** : 375 réussis, 0 échec, 0 ignoré (18 fichiers de tests).
 
 ### Contrôles avant livraison
 
@@ -70,9 +74,9 @@ MilForge t'envoie ces fichiers :
 
 - Installation complète : `discord-webhook-messages-v0.3.0.zip`
   - empreinte : `discord-webhook-messages-v0.3.0.zip.sha256`
-  - `95581d9ca1485d8bd8845d4a85e93089611d8fbf594b879afb5829c12b5bd8d9`
+  - `89b5f22ae3eef12979b3f90db140807f19a4b4e94de0e3ecf85f935d402a2e6b`
 - Mise à jour depuis la v0.2 : `discord-webhook-messages-v0.3.0-mise-a-jour.zip`
   - empreinte : `discord-webhook-messages-v0.3.0-mise-a-jour.zip.sha256`
-  - `e55937210b630824fc514ad99794bccbe14ce6d813b71fd49ed1700c844d4e90`
+  - `a638a19d199c4de82af3cac2425ab3fff62b01a6ba87e2709a086d943b8b6dc6`
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.2 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

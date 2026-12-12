@@ -1,166 +1,143 @@
-# Installer Discord Webhook Messages (v0.6)
+# Installer Discord Webhook Messages (v1.0)
 
-Durée : **moins de 15 minutes**, si ton sous-domaine existe déjà et que son HTTPS est actif.
-Tu n'as rien à installer sur ton ordinateur ni sur ton téléphone : tout se fait dans cPanel et dans le navigateur.
+Durée : **moins de 15 minutes**. Tu n'as rien à installer sur ton ordinateur ni sur ton téléphone : tout se fait dans cPanel (o2switch) et dans le navigateur.
 
-**Ce qu'il te faut** : l'accès à cPanel (o2switch), le fichier `discord-webhook-messages-v0.6.0.zip`.
+**Ce qu'il te faut** : l'accès à cPanel, et le fichier `discord-webhook-messages-v1.0.0.zip` (installation complète).
+Tu as déjà une version installée (v0.6 ou avant) ? Va directement à **« B. Mettre à jour »**.
 
 ---
 
-## 1. Créer la base de données
+# A. Première installation sur un hébergement vierge
+
+## 0. Choisis où le site sera installé
+
+- **Un sous-domaine** (ex. `webhook.ton-domaine.fr`) : le plus simple et le plus sûr. Suis la colonne « sous-domaine » des étapes 2 et 3.
+- **Le domaine principal** (ex. `ton-domaine.fr`) : possible, mais son dossier `public_html` doit être **vide** (ou ne contenir que ce site). Suis la colonne « domaine principal ».
+
+Le site marche à la racine d'un domaine comme dans un sous-dossier (`ton-domaine.fr/webhook/`) : tu n'as rien à régler pour cela, tous les liens sont relatifs.
+
+## 1. Créer la base de données (3 minutes)
 
 Dans cPanel, rubrique **« Bases de données MySQL »** :
 
-1. **Créer une base** : donne-lui un nom (ex. `test`). cPanel ajoute ton préfixe : note le nom **complet** (ex. `moncompte_test`).
-2. **Créer un utilisateur** : choisis un nom (ex. `test`) et un mot de passe **long** (utilise « Générer un mot de passe »). Note le nom **complet** de l'utilisateur et le mot de passe.
+1. **Créer une base** : donne-lui un nom (ex. `webhook`). cPanel ajoute ton préfixe : note le nom **complet** (ex. `moncompte_webhook`).
+2. **Créer un utilisateur** : choisis un nom (ex. `webhook`) et un mot de passe **long** (utilise « Générer un mot de passe »). Note le nom **complet** de l'utilisateur et le mot de passe.
 3. **Ajouter l'utilisateur à la base** : choisis l'utilisateur et la base, clique sur **Ajouter**, puis coche **« TOUS LES PRIVILÈGES »** et **Enregistrer**.
 
 Garde ces trois informations sous la main : nom de la base, utilisateur, mot de passe. L'adresse du serveur de base est `localhost`.
 
-## 2. Préparer le sous-domaine de test
+## 2. Préparer le domaine et activer le HTTPS (4 minutes)
 
-Dans cPanel, rubrique **« Domaines »** (ou « Sous-domaines ») :
+Dans cPanel, rubrique **« Domaines »** :
 
-1. **Créer** le sous-domaine, par exemple `test.ton-domaine.fr`.
-2. Dans **« Racine du document »**, deux cas :
-   - **Montage recommandé** : saisis `webhook/public` (le dossier `public` du projet, qui n'existe pas encore : cPanel le crée ou l'accepte). Le code et la configuration restent alors **hors du site public**.
-   - **Montage de repli**, si cPanel impose la racine (ex. `public_html/test`) : laisse-la telle quelle. À l'étape 3, tu décompresseras le ZIP **directement dans ce dossier**. Le fichier `.htaccess` du projet renvoie alors tout vers `public/` et bloque le reste.
+- **Sous-domaine** : clique sur **Créer un domaine**, saisis `webhook.ton-domaine.fr`. Dans **« Racine du document »**, deux cas :
+  - **Montage recommandé** : saisis `webhook/public`. Le code et la configuration restent **hors du site public**.
+  - **Montage de repli**, si cPanel impose la racine (ex. `public_html/webhook`) : laisse-la telle quelle.
+- **Domaine principal** : sa racine est `public_html`. Si cPanel te laisse la modifier, mets `webhook/public` (montage recommandé). Sinon, garde `public_html` (montage de repli).
 
-## 3. Envoyer et décompresser le ZIP
+Dans le **montage de repli**, le ZIP est extrait **directement dans la racine** du domaine ; le fichier `.htaccess` du projet renvoie alors tout vers `public/` et bloque le reste. Le site marche pareil, et l'installeur te le montrera par un point orange.
 
-Dans cPanel, **« Gestionnaire de fichiers »** :
+**HTTPS** (obligatoire : sans lui, un mot de passe passerait en clair) :
 
-1. Va dans le dossier voulu :
-   - montage recommandé : à côté de `public_html`, crée le dossier **`webhook`** et ouvre-le ;
-   - montage de repli : ouvre le dossier racine du sous-domaine (ex. `public_html/test`).
-2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v0.6.0.zip`.
+1. Dans cPanel, **« Statut du certificat SSL/TLS »** : coche ton domaine, clique sur **« Exécuter AutoSSL »**, attends 1 à 2 minutes.
+2. Vérifie que `https://ton-domaine/` s'ouvre avec le cadenas (une page d'erreur « introuvable » est normale tant que le ZIP n'est pas envoyé : seul le cadenas compte).
+3. Dans **« Domaines »**, active **« Forcer la redirection HTTPS »** pour ce domaine. Vérifie ensuite que `http://…` (sans « s ») renvoie bien vers `https://`.
+4. Si l'option n'existe pas dans ton cPanel : après l'étape 3, ouvre `public/.htaccess` et retire le `#` des trois lignes « Redirection HTTP → HTTPS » (sous « Redirection HTTP → HTTPS (DÉSACTIVÉE) »).
+
+## 3. Envoyer et extraire le ZIP (3 minutes)
+
+Dans cPanel, **« Gestionnaire de fichiers »** (active **« Afficher les fichiers cachés »** dans ses Paramètres : le `.htaccess` doit être visible) :
+
+1. Va dans le bon dossier :
+   - montage recommandé (sous-domaine ou domaine principal) : à côté de `public_html`, crée le dossier **`webhook`** et ouvre-le ;
+   - montage de repli : ouvre la racine du domaine (ex. `public_html/webhook`, ou `public_html` pour le domaine principal).
+2. Clique sur **Téléverser** et choisis `discord-webhook-messages-v1.0.0.zip`.
 3. Reviens au gestionnaire, clique-droit sur le ZIP > **Extraire** (« Extract »), puis valide.
-4. Vérifie que tu vois bien `public`, `src`, `config`, `database`, `storage`, `vendor`.
-5. Supprime le fichier ZIP (il n'est plus utile).
+4. Vérifie que tu vois `public`, `src`, `config`, `database`, `storage`, `vendor`.
+5. Supprime le fichier ZIP.
 
-> Si tu ne vois pas le fichier `.htaccess`, active **« Afficher les fichiers cachés »** dans les **Paramètres** du gestionnaire. Il doit être présent à la racine du projet **et** dans `public/`.
+Si tu as choisi le montage recommandé et que le dossier `webhook/public` n'existait pas à l'étape 2, retourne dans **« Domaines »** pour vérifier que la racine du document est bien `webhook/public`.
 
-## 4. Activer le HTTPS
+## 4. Lancer l'installation (4 minutes)
 
-Dans cPanel, **« Statut du certificat SSL/TLS »** : choisis ton sous-domaine, clique sur **« Exécuter AutoSSL »** (Let's Encrypt), attends 1 à 2 minutes, puis vérifie que `https://test.ton-domaine.fr/` s'ouvre avec le cadenas.
-
-Ensuite, dans cPanel, **« Domaines »** : active **« Forcer la redirection HTTPS »** pour ton sous-domaine. Vérifie que `http://test.ton-domaine.fr/` (sans « s ») te renvoie bien vers `https://`. Sans cela, quelqu'un qui tape l'adresse en `http://` enverrait son mot de passe en clair. Si l'option n'existe pas dans ton cPanel, retire le `#` des trois lignes « Redirection HTTP → HTTPS » au début de `public/.htaccess` (à refaire après chaque archive « mise à jour », qui remplace ce fichier).
-
-> **Site de test** : tu peux le protéger par un mot de passe (cPanel → **« Confidentialité des répertoires »**) pour que personne d'autre ne le voie. L'auto-test de l'étape 4 affiche alors des points orange, non bloquants : c'est normal.
-
-## 5. Lancer l'installation
-
-1. Ouvre **`https://test.ton-domaine.fr/install.php`**.
-2. Suis les **6 étapes**. L'écran t'explique chaque point :
-   1. **Vérifications** de l'hébergement (PHP, extensions, droits, HTTPS). Rouge = à corriger ; orange = utilisable.
-   2. **Base de données** : serveur `localhost`, puis nom de la base, utilisateur et mot de passe notés à l'étape 1. La connexion est testée.
+1. Ouvre **`https://ton-domaine/install.php`** (dans un sous-dossier : `https://ton-domaine/webhook/install.php`).
+2. Suis les **6 étapes**. L'écran explique chaque point :
+   1. **Vérifications** de l'hébergement (PHP, extensions, droits, HTTPS). Rouge = à corriger (voir « D. En cas d'écran rouge ») ; orange = utilisable.
+   2. **Base de données** : serveur `localhost`, puis nom de la base, utilisateur et mot de passe notés à l'étape 1.
    3. **Création des tables.**
    4. **Clé de chiffrement et configuration** : générées et écrites pour toi (`config/config.local.php`). Un auto-test vérifie que ce fichier n'est pas lisible depuis Internet.
-   5. **Pages légales** : ton nom ou pseudonyme d'éditeur et une adresse de contact.
+   5. **Informations légales** : ton nom (ou pseudonyme) d'éditeur et une adresse de contact. Ils s'afficheront dans les mentions légales, la politique de confidentialité et les CGU. Vérifie-les bien : ce sont tes coordonnées publiques.
    6. **Verrouillage** : l'installeur se bloque tout seul.
-3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 0.6.0 »** en bas de page. La page d'accueil n'affiche plus l'état de la base ; pour la vérifier, ouvre `api/index.php?route=etat` à la suite de l'adresse du site.
+3. À la fin, ouvre la page d'accueil : tu dois voir l'**éditeur de message** et **« Version 1.0.0 »** en bas de page, avec les liens Mentions légales, Confidentialité, CGU et Contact.
 
-## 6. Supprimer install.php
+## 5. Supprimer install.php et sauvegarder (1 minute)
 
-Dans le gestionnaire de fichiers, ouvre `public/` (montage de repli : `public/` dans le dossier du sous-domaine) et **supprime `install.php`**. Il refuse déjà de se relancer, mais il ne sert plus à rien.
+1. Dans le gestionnaire de fichiers, ouvre `public/` (montage de repli : `public/` dans le dossier du domaine) et **supprime `install.php`**. Il refuse déjà de se relancer, mais il ne sert plus à rien.
+2. **Télécharge une copie de `config/config.local.php`** et garde-la en lieu sûr, hors du site. Elle contient la clé qui chiffre les liens de webhook : sans elle, les webhooks enregistrés seraient perdus. Ne la partage jamais.
 
 ---
 
-## Mettre à jour depuis la v0.5
+# B. Mettre à jour depuis la v0.6
 
-Tu as déjà installé la v0.5 ? Pas besoin de tout refaire, et **rien n'est perdu**. Cette version ajoute les **messages suivis** : tu déclares un message déjà publié sur Discord, et tu peux ensuite le **modifier sur place** (jamais le renvoyer, jamais le supprimer depuis le site). Tout se fait dans cPanel, sans ligne de commande.
+Tu as déjà installé la v0.6 ? Pas besoin de tout refaire, et **rien n'est perdu**. Tout se fait dans cPanel.
 
-**Avant de commencer (5 minutes, conseillé)**
+**Avant de commencer (5 minutes, obligatoire à faire une fois)**
 1. Dans **phpMyAdmin**, choisis ta base, onglet **« Exporter »**, puis **Exécuter** : un fichier `.sql` est téléchargé. Garde-le.
-2. Dans le gestionnaire de fichiers, **télécharge une copie** du fichier `config/config.local.php` (il contient la clé de chiffrement). Garde-la avec l'export.
+2. Dans le gestionnaire de fichiers, **télécharge une copie** de `config/config.local.php`. Garde-la avec l'export.
 
 **La mise à jour**
-1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation (celui qui contient `public`, `src`, `config`…), puis **Extraire** en acceptant de **remplacer** les fichiers.
-2. **Ne relance pas `install.php`**, et n'en renvoie pas un : cette archive ne le contient pas.
+1. Téléverse **seulement** `discord-webhook-messages-v1.0.0-mise-a-jour.zip` dans le dossier de ton installation (celui qui contient `public`, `src`, `config`…), puis **Extraire** en acceptant de **remplacer** les fichiers.
+2. **Ne relance pas `install.php`** : cette archive ne le contient pas.
 3. Supprime le ZIP.
-4. Ouvre la page d'accueil du site (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 0.6.0** en bas de page.
+4. Ouvre la page d'accueil (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 1.0.0** en bas de page et les liens légaux.
+5. **Renseigne tes informations légales** : une installation faite en v0.6 n'a pas saisi ton nom d'éditeur ni ton adresse de contact ; les pages légales affichent alors « l'éditeur du site » et pas d'adresse. Dans **phpMyAdmin**, ouvre la table `settings` (colonnes `name`, `value`) et ajoute deux lignes (onglet **Insérer**) : `publisher_name` avec ton nom ou pseudonyme d'éditeur, et `contact_email` avec ton adresse de contact. Recharge ensuite les pages légales pour vérifier.
 
 **Ce qui est conservé, et pourquoi**
 - **Ta configuration et ta clé de chiffrement** : l'archive ne contient **ni `config/config.local.php`, ni `install.php`, ni le dossier `storage/`**. Ces fichiers ne sont donc ni remplacés ni effacés (les fichiers de `storage/` et de `public/uploads/` ne sont jamais touchés).
-- **Ta base de données** : tes comptes, webhooks et messages enregistrés sont conservés. Au premier chargement de la page, le site passe **tout seul** la base de la **version 2 à la version 3** : il ajoute une table pour les messages suivis. Rien n'est demandé, rien n'est supprimé. Si le premier chargement affiche une erreur, recharge la page une fois.
-- **Ton brouillon** : retrouvé tel quel dans ton navigateur.
+- **Ta base de données** : comptes, webhooks et messages enregistrés sont conservés. Si la base doit évoluer, le site le fait **tout seul** au premier chargement, sans rien supprimer. Si ce premier chargement affiche une erreur, recharge la page une fois.
+- **Ton brouillon** : retrouvé tel quel dans ton navigateur (sauf le lien du webhook et les fichiers joints, jamais gardés).
 
-**Si quelque chose ne va pas** : le site affiche un message clair en français. Remets la copie de `config.local.php` gardée plus haut, ou demande de l'aide. Revenir à la v0.5 est possible mais déconseillé : la nouvelle table est simplement ignorée.
+**Attention aux `.htaccess`** : l'archive remplace les fichiers `.htaccess` (à la racine et dans `public/`). Si tu avais décommenté la redirection HTTPS dans `public/.htaccess`, refais-le. Avec l'option cPanel « Forcer la redirection HTTPS », il n'y a rien à refaire.
 
-## Mettre à jour depuis la v0.4
+**Si quelque chose ne va pas** : le site affiche un message clair en français. Remets la copie de `config.local.php` gardée plus haut, ou demande de l'aide. Revenir à la v0.6 est possible mais déconseillé.
 
-Tu as déjà installé la v0.4 ? Pas besoin de tout refaire, et **rien n'est perdu**. Cette version ajoute les comptes, les webhooks et messages enregistrés, puis les messages suivis. Tout se fait dans cPanel, sans ligne de commande.
+**Depuis une version plus ancienne (v0.1 à v0.5)** : même marche à suivre avec la même archive « mise à jour » ; la base passe toute seule aux versions successives. Fais l'export phpMyAdmin d'abord.
 
-**Avant de commencer (5 minutes, conseillé)**
-1. Dans **phpMyAdmin**, choisis ta base, onglet **« Exporter »**, puis **Exécuter** : un fichier `.sql` est téléchargé. Garde-le.
-2. Dans le gestionnaire de fichiers, **télécharge une copie** du fichier `config/config.local.php` (il contient la clé de chiffrement). Garde-la avec l'export.
+**Mises à jour suivantes** : même marche à suivre, avec l'archive `…-mise-a-jour.zip` de la nouvelle version.
 
-**La mise à jour**
-1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation (celui qui contient `public`, `src`, `config`…), puis **Extraire** en acceptant de **remplacer** les fichiers.
-2. **Ne relance pas `install.php`**, et n'en renvoie pas un : cette archive ne le contient pas.
-3. Supprime le ZIP.
-4. Ouvre la page d'accueil du site (si l'ancienne page s'affiche, recharge sans le cache). Tu dois voir **Version 0.6.0** en bas de page, et un bouton **« Se connecter »** en haut.
+---
 
-**Ce qui est conservé, et pourquoi**
-- **Ta configuration et ta clé de chiffrement** : l'archive ne contient **ni `config/config.local.php`, ni `install.php`, ni le dossier `storage/`**. Ces fichiers ne sont donc ni remplacés ni effacés. La clé de `config.local.php` est celle qui chiffrera les liens de webhook : ne la perds pas, et ne la change jamais à la main. Le site en garde aussi une copie de secours dans `storage/app-key.php`, écrite automatiquement au premier passage sur le site après l'installation ou la mise à jour. Si `config.local.php` disparaissait, le site reprendrait la clé de cette copie.
-- **Ta base de données** : tes réglages sont conservés. Au premier chargement de la page, le site passe **tout seul** la base de la **version 1 à la version 2** : il ajoute cinq tables (comptes, webhooks, messages enregistrés et deux tables de protection contre les abus). Rien n'est demandé, rien n'est supprimé. Si le premier chargement affiche une erreur, recharge la page une fois.
-- **Ton brouillon** : le texte, le nom, l'avatar et les embeds en cours dans ton navigateur sont retrouvés tels quels. Le lien du webhook n'est jamais gardé (il faut le recoller), ni les fichiers joints.
+# C. Conseil : protéger un site de test par mot de passe
 
-**Le compte est facultatif** : sans compte, le site marche comme en v0.4.
+Pour un site de test que personne d'autre ne doit voir : cPanel → **« Confidentialité des répertoires »**, choisis le dossier racine du domaine (`webhook/public`), coche la protection et crée un identifiant. Le navigateur demandera alors ce mot de passe avant d'afficher le site.
 
-**Si quelque chose ne va pas** : le site affiche un message clair en français (par exemple si la clé de chiffrement a disparu). Ne cherche pas à la recréer : remets la copie de `config.local.php` gardée plus haut, ou demande de l'aide. Revenir à la v0.4 est possible mais déconseillé : les nouvelles tables sont simplement ignorées.
+- L'auto-test de l'étape 4 de l'installeur affiche alors des points orange, non bloquants : c'est normal, il ne peut pas se connecter lui-même.
+- Retire la protection avant de rendre le site public. Depuis la v1.0, le site **peut être indexé par les moteurs de recherche** : protège-le tant qu'il est en test.
+- Ne protège pas un dossier au-dessus de `public/` en montage recommandé : cela n'aurait aucun effet sur le site.
 
-## Mettre à jour depuis la v0.3
-
-Tu as déjà installé la v0.3 ? Pas besoin de tout refaire.
-
-1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
-2. **Ne relance pas `install.php`** : cette archive ne le contient pas. **La base de données se met à jour toute seule** au premier chargement de la page (elle gagne les tables des comptes, des webhooks et des messages enregistrés ; tes réglages ne sont pas touchés).
-3. Ta configuration et tes données sont conservées.
-4. Recharge la page d'accueil (si l'ancienne page s'affiche, recharge sans le cache) : tu dois voir **Version 0.6.0** en bas de page.
-5. **Ton brouillon est repris** : texte, nom, avatar et embeds écrits en v0.3 sont retrouvés sur l'appareil. Le lien du webhook n'est jamais gardé : il faut le recoller. Les fichiers joints ne sont jamais gardés non plus.
-
-## Mettre à jour depuis la v0.2
-
-Tu es resté en v0.2 ? Même chose, avec la dernière archive.
-
-1. Téléverse **seulement** `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
-2. **Ne relance pas `install.php`** : cette archive ne le contient pas. La base de données se met à jour toute seule.
-3. Ta configuration et tes données sont conservées.
-4. Recharge la page d'accueil : tu dois voir **Version 0.6.0** en bas de page.
-5. **Ton brouillon est repris** : le texte, le nom et l'avatar écrits en v0.2 sont retrouvés, avec une liste d'embeds vide.
-
-## Mettre à jour depuis la v0.1
-
-Tu es resté en v0.1 ? Même chose, avec la dernière archive.
-
-1. Téléverse `discord-webhook-messages-v0.6.0-mise-a-jour.zip` dans le dossier de ton installation, puis **Extraire** en acceptant de **remplacer** les fichiers.
-2. **Ne relance pas `install.php`** : cette archive ne le contient pas.
-3. Ta configuration et tes données sont conservées.
-4. Recharge la page d'accueil : tu dois voir **Version 0.6.0** en bas de page.
-
-## Mettre à jour plus tard
-
-1. **Conseillé** : exporte la base dans **phpMyAdmin** (onglet « Exporter »).
-2. Téléverse l'archive **`…-mise-a-jour.zip`** dans le même dossier que ton installation, puis **Extraire** et accepte de **remplacer** les fichiers existants.
-3. Cette archive ne contient **ni `install.php`, ni configuration, ni dossier `storage/`** : ta configuration et tes données ne sont pas touchées. Si la base doit évoluer, elle est mise à jour automatiquement.
-4. Supprime le ZIP. Recharge la page d'accueil : la nouvelle version s'affiche en bas.
-
-> **Attention aux `.htaccess`** : l'archive de mise à jour remplace les fichiers `.htaccess` (à la racine et dans `public/`). Si tu avais modifié à la main `public/.htaccess` pour forcer la redirection HTTPS, cette modification disparaît à la mise à jour. Le plus simple : utilise l'option « Forcer la redirection HTTPS » de cPanel (rubrique « Domaines »), qui n'est pas touchée par les mises à jour.
-
-## Réinstaller un site de test
+# Réinstaller un site de test
 
 À utiliser seulement sur un **site de test** : tu perds les réglages enregistrés. Une fois installé, `install.php` se verrouille ; pour le rouvrir volontairement :
 
 1. Dans **phpMyAdmin**, choisis ta base, ouvre la table `settings`, puis **vide-la** (onglet « Vider ») ou supprime seulement la ligne `installed_at`. Tant que cette ligne existe, le site reste verrouillé.
 2. Dans le gestionnaire de fichiers, supprime **`storage/install.lock`**, **`storage/app-key.php`** (la copie de secours de la clé) et **`config/config.local.php`**. Les webhooks enregistrés avant deviendraient illisibles avec la nouvelle clé : vide aussi les tables `webhooks` et `messages` si tu veux repartir de zéro.
 3. Renvoie **`public/install.php`** depuis l'archive complète (celle de l'installation, pas l'archive « mise à jour », qui ne le contient pas). Pense à cocher l'affichage des fichiers cachés si besoin.
-4. Ouvre `install.php` dans ton navigateur et refais l'installation depuis le début (étape 5). N'oublie pas de le supprimer ensuite (étape 6).
+4. Ouvre `install.php` dans ton navigateur et refais l'installation depuis le début (étape 4). N'oublie pas de le supprimer ensuite (étape 5).
 
-## En cas de problème
+# D. En cas de problème, et écran rouge dans install.php
 
-- **Page blanche ou erreur 500** : dans cPanel > « Sélectionner la version de PHP », choisis **PHP 8.5** (8.2 minimum) et vérifie que `pdo_mysql` et `sodium` sont cochées.
+**Un écran rouge dans l'étape 1 de `install.php`** veut dire qu'il manque un prérequis. L'installeur te dit lequel :
+
+- **Version de PHP trop ancienne** : dans cPanel > **« Sélectionner la version de PHP »**, choisis **PHP 8.5** (8.2 minimum), enregistre, puis recharge `install.php`.
+- **Extension `pdo_mysql` ou `sodium` manquante** : dans le même écran, onglet **Extensions**, coche-les, puis recharge.
+- **`config/` ou `storage/` non inscriptible** : dans le gestionnaire de fichiers, clique-droit sur le dossier > **Permissions** > mets **755** (ou 775), puis recharge.
+- Rien ne se corrige ? Ne force rien : note le texte exact de l'écran (sans mot de passe) et demande de l'aide.
+
+**Autres cas**
+
+- **Page blanche ou erreur 500** : même vérification de la version de PHP et des extensions.
+- **« Connexion à la base refusée »** (étape 2) : l'utilisateur n'a pas été ajouté à la base avec tous les privilèges (étape 1.3), ou le nom saisi n'a pas son préfixe cPanel, ou le mot de passe est faux. Rien n'est écrit tant que la connexion échoue : corrige et recommence.
 - **« Fichiers lisibles depuis le web » (étape 4)** : la racine du domaine ne pointe pas sur `public/` et le `.htaccess` du projet est absent. Renvoie-le (fichiers cachés !) ou règle la racine du domaine sur `webhook/public`.
-- **Connexion à la base refusée** : l'utilisateur n'a pas été ajouté à la base avec tous les privilèges (étape 1.3), ou le nom saisi n'a pas son préfixe cPanel.
 - **Recommencer une installation interrompue** : supprime `config/config.local.php` (et `storage/install.lock` s'il existe) dans le gestionnaire de fichiers, puis rouvre `install.php`. Si l'étape 6 (verrouillage) avait déjà commencé, la base peut contenir une ligne `installed_at` qui garde le site verrouillé : dans **phpMyAdmin**, ouvre la table `settings` et supprime cette ligne (ou vide la table) avant de rouvrir `install.php`.
+- **« Ce site est déjà installé »** en rouvrant `install.php` : normal, c'est le verrou. Supprime le fichier.
 - **Empreinte du ZIP** : le fichier `.sha256` fourni permet de vérifier que le ZIP n'a pas été altéré (facultatif).

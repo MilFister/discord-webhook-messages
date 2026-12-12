@@ -1,0 +1,23 @@
+/* Mise en page de l'outil de comparaison (apercu-reference.html). Les couleurs viennent de variables.css. */
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-texte); }
+.ref { max-width: 1500px; margin: 0 auto; padding: 12px; }
+.ref h1 { font-family: var(--font-titre); font-size: 24px; margin: 8px 0; }
+.ref h2 { font-family: var(--font-titre); font-size: 19px; margin: 0 0 4px; }
+.ref h3 { font-size: 16px; margin: 16px 0 4px; }
+.ref-outils, .ref-msg { margin: 12px 0; padding: 14px; background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-carte); }
+.ref-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.ref input, .ref select { width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--bd); border-radius: var(--r-champ); box-sizing: border-box; }
+.ref .btn { margin-top: 8px; }
+.ref-but { font-size: 14px; color: var(--mut); margin: 0 0 8px; }
+.ref-res { margin: 8px 0 0; padding: 8px 10px; border-left: 4px solid var(--bd); border-radius: var(--r-xs); background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ref-res[data-niveau='ok'] { border-color: var(--ok); }
+.ref-res[data-niveau='er'] { border-color: var(--bad); }
+.ref-res[data-niveau='wa'] { border-color: var(--wbd); }
+.ref-paires { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.ref-vue { min-width: 0; }
+.ref-vue > .l { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--mut); }
+/* Largeur de l'aperçu : classes posées sur <main> par le script (jamais de style en ligne). */
+.ref[data-largeur='320'] .ref-paires { grid-template-columns: 320px; }
+.ref[data-largeur='390'] .ref-paires { grid-template-columns: 390px; }
+.ref[data-largeur='768'] .ref-paires { grid-template-columns: 768px; }
+.ref[data-largeur='1440'] .ref-paires { grid-template-columns: 1440px; }

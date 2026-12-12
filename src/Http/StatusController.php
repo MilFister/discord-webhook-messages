@@ -49,7 +49,7 @@ final class StatusController
                 error_log('Mise à jour du schéma : ' . $e->getMessage()); // l'état reste servi
             }
             try {
-                $appKey->ensure($pdo);
+                $appKey->ensure($pdo, true);
             } catch (\Throwable $e) {
                 error_log('Empreinte de la clé de chiffrement : ' . get_class($e)); // jamais la clé
             }

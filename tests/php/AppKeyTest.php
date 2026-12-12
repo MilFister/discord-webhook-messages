@@ -8,7 +8,7 @@ use App\Services;
 use Tests\Doubles\TestEnv;
 
 /** Doubles de la base : une « table settings » et une « table webhooks » en tableaux. */
-function appKeyHarness(AppKey $key, ?string &$stored, ?array $webhook = null): void
+function appKeyHarness(AppKey $key, ?string &$stored, ?array $webhook = null, bool $compareBackup = false): void
 {
     $key->ensureWith(
         static function () use (&$stored): ?string {
@@ -18,6 +18,7 @@ function appKeyHarness(AppKey $key, ?string &$stored, ?array $webhook = null): v
             $stored ??= $id; // INSERT IGNORE
         },
         static fn (): ?array => $webhook,
+        $compareBackup,
     );
 }
 
@@ -98,11 +99,23 @@ return [
         $before = (string) file_get_contents($root . '/storage/app-key.php');
         $stored = null;
         $logged = appKeyCaptureLog(function () use ($root, $key, &$stored): void {
-            appKeyHarness(new AppKey($root, $key), $stored);
+            appKeyHarness(new AppKey($root, $key), $stored, null, true);
         });
         assertSame($before, (string) file_get_contents($root . '/storage/app-key.php'), 'copie intacte');
         assertTrue($logged !== '' && str_contains($logged, 'app-key.php'), 'avertissement journalisé');
         assertTrue(!str_contains($logged, $key) && !str_contains($logged, $old), 'la clé n\'est pas dans le journal');
+    },
+    'AppKey : hors route etat, une copie existante n\'est ni relue ni comparée' => function (): void {
+        $key = base64_encode(random_bytes(32));
+        $root = appKeyRoot($key, base64_encode(random_bytes(32)));
+        $before = (string) file_get_contents($root . '/storage/app-key.php');
+        $stored = null;
+        $logged = appKeyCaptureLog(function () use ($root, $key, &$stored): void {
+            appKeyHarness(new AppKey($root, $key), $stored);
+        });
+        assertSame('', $logged, 'aucun avertissement');
+        assertSame($before, (string) file_get_contents($root . '/storage/app-key.php'), 'copie intacte');
+        assertSame(32, strlen((string) $stored), 'l\'empreinte est tout de même écrite');
     },
     'AppKey : empreinte différente, statut mismatch et copie de secours laissée intacte' => function (): void {
         $key = base64_encode(random_bytes(32));

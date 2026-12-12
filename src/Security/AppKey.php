@@ -76,8 +76,12 @@ final class AppKey
         return $this->raw;
     }
 
-    /** Écrit l'empreinte (INSERT IGNORE) et la copie de secours si elles manquent. Sans clé valide, ne fait rien. */
-    public function ensure(PDO $pdo): void
+    /**
+     * Écrit l'empreinte (INSERT IGNORE) et la copie de secours si elles manquent. Sans clé valide, ne fait rien.
+     *
+     * @param bool $compareBackup relit une copie existante pour la comparer à la clé chargée (route « etat » seulement)
+     */
+    public function ensure(PDO $pdo, bool $compareBackup = false): void
     {
         $this->ensureWith(
             static function () use ($pdo): ?string {
@@ -95,6 +99,7 @@ final class AppKey
 
                 return is_array($row) ? [(string) $row[0], (string) $row[1]] : null;
             },
+            $compareBackup,
         );
     }
 
@@ -104,8 +109,9 @@ final class AppKey
      * @param \Closure(): ?string $readId empreinte enregistrée ou null
      * @param \Closure(string): void $writeId enregistre l'empreinte sans écraser une existante
      * @param \Closure(): (array{0: string, 1: string}|null) $sampleWebhook [chiffré, nonce] d'un webhook, ou null s'il n'y en a pas
+     * @param bool $compareBackup compare une copie existante à la clé chargée (lecture du fichier) ; sinon elle n'est pas relue
      */
-    public function ensureWith(\Closure $readId, \Closure $writeId, \Closure $sampleWebhook): void
+    public function ensureWith(\Closure $readId, \Closure $writeId, \Closure $sampleWebhook, bool $compareBackup = false): void
     {
         if ($this->raw === null) {
             return; // jamais de clé générée ici
@@ -125,7 +131,7 @@ final class AppKey
         }
         $this->storedId = $stored;
         if ($stored === null || hash_equals($stored, $mine)) {
-            $this->writeBackup();
+            $this->writeBackup($compareBackup);
         }
     }
 
@@ -136,12 +142,14 @@ final class AppKey
             && sodium_crypto_secretbox_open($ciphertext, $nonce, $this->raw) !== false;
     }
 
-    /** Écrit storage/app-key.php s'il est absent. N'écrase jamais une copie existante. */
-    private function writeBackup(): void
+    /** Écrit storage/app-key.php s'il est absent. N'écrase jamais une copie existante ; ne la relit que sur demande. */
+    private function writeBackup(bool $compareBackup): void
     {
         $file = $this->backupFile();
         if (file_exists($file)) {
-            $this->warnIfDifferent($file);
+            if ($compareBackup) {
+                $this->warnIfDifferent($file);
+            }
 
             return;
         }

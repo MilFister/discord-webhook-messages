@@ -25,6 +25,8 @@
 - **Pages légales** : le texte affiché est comparé par un test au document source ; valeurs de la base rendues en texte brut, jamais en HTML ; liens relatifs (racine d'un domaine comme sous-dossier).
 - **Purges** : règle des 24 mois (la veille gardée, le lendemain supprimé), une seule fois par 24 h, journaux à 90 jours, panne sans fuite de donnée personnelle.
 - **Installeur** face à une base injoignable : message clair, aucun identifiant affiché (critère 23).
+- **Installation vierge, à partir de l'archive complète** (extraite dans un dossier neuf, `composer install --no-dev`, `php -S` en PHP 8.5) : vérifications de l'hébergement toutes vertes (HTTPS orange en local), refus propre d'une base erronée sans fuite de mot de passe, API en 503 avant installation. Déroulé : `docs/recette/installation-vierge-v1.0.md`.
+- **Fin du mode test** : `VERSION` à 1.0.0, plus d'`X-Robots-Tag` ni dans `public/.htaccess` ni dans les réponses PHP, `robots.txt` qui autorise l'indexation hors `api/` et `install.php`, le tout gardé par un test.
 - **Contenu des archives** : relu par le script de livraison (`scripts/controle-livraison.sh`).
 
 <!-- CHIFFRES:DEBUT -->
@@ -38,7 +40,9 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur réel, ni accè
 - **Tout ce qui demande un vrai Discord** : envoi avec fichier, lecture et modification d'un message suivi, conservation des pièces jointes, fil, post de forum, image d'embed issue d'une pièce jointe. Ces points restent **« À confirmer »** dans `docs/rapports/lot-0-tests-discord.md` ; ta recette (critères 17 à 21, et 1) les confirme ou non.
 - **Les contrôles contre un vrai serveur** : les scripts de sécurité n'ont tourné que contre `php -S`, sans les `.htaccess` (redirection HTTP vers HTTPS, en-têtes, fichiers refusés, `install.php` verrouillé).
 - **Le rendu sur un vrai téléphone** (iPhone, Android, tablette) : les contrastes et les zones tactiles sont **calculés** d'après les feuilles de style, pas mesurés sur un écran.
-- **L'installation sur un hébergement o2switch vierge** (PHP 8.5, moins de 15 minutes, critère 22), et **la chaîne des mises à jour** sur un vrai compte.
+- **L'installation complète** (tables, configuration, informations légales, verrou, critère 24) : faute de MariaDB, elle n'a pas pu aller au-delà du refus de la base erronée dans l'atelier. À refaire sur l'**aperçu MilForge** (base fournie), puis sur o2switch.
+- **L'installation sur un hébergement o2switch vierge** (PHP 8.5, moins de 15 minutes, critère 22, domaine principal comme sous-domaine), et **la chaîne des mises à jour** (v0.6 vers v1.0) sur un vrai compte. Le mode d'emploi `INSTALLATION.md` est écrit mais pas chronométré.
+- **Les en-têtes et refus des `.htaccess`** : `verifier-exposition.sh` donne cinq points rouges contre `php -S` (règles du `.htaccess` ignorées), attendus ; à relancer sur l'aperçu et sur o2switch.
 - **Le relevé des coordonnées d'o2switch** dans les mentions légales : repris des maquettes, à comparer avec ses mentions publiques.
 
 ## Écarts
@@ -46,7 +50,8 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur réel, ni accè
 - **Les textes légaux ne sont pas un avis juridique.** Ils sont rédigés par l'équipe, d'après le cahier des charges et ce que fait réellement le site. Ils doivent être **relus par un professionnel avant le lancement public**, comme le demande le cahier des charges.
 - **Pas de message préalable avant la suppression d'un compte inactif** : le site n'a pas d'e-mail pour prévenir. Le texte légal l'annonce.
 - **Les purges ne tournent que si quelqu'un ouvre le site** (pas de tâche planifiée chez o2switch). Sans risque : la première visite rattrape le retard.
-- **Consigne anti-référencement à retirer en ligne** : au passage de `VERSION` à 1.0.0, il faut retirer `X-Robots-Tag` de `public/.htaccess` et remplacer `public/robots.txt` (`docs/securite.md` §9 et §12.5). Cela se fait à la mise en ligne publique, pas pour la recette.
+- **Le site est désormais indexable** : le passage à 1.0.0 a retiré `X-Robots-Tag` et remplacé `robots.txt` (`docs/securite.md` §9 et §12.5). Un site de test doit être protégé par mot de passe (`INSTALLATION.md`, partie C). Les textes légaux restent à faire relire avant le lancement public.
+- **Mise à jour depuis la v0.6** : les informations légales ne se saisissent qu'à l'installation ; après une mise à jour, il faut les ajouter à la main dans la table `settings` (`INSTALLATION.md`, B.5).
 - Risques acceptés inchangés (`docs/securite.md` §10.4, §11.4, §12.6) : par exemple, le lien complet d'un webhook passe par le navigateur le temps d'un envoi.
 - Aucun autre écart au cahier des charges connu.
 
@@ -54,7 +59,7 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur réel, ni accè
 
 - **La recette**, par toi (critères 1 à 30, dont 6 vérifiés par l'équipe).
 - Les **corrections** éventuelles qui en sortent (v1.0.x).
-- À la fin : **mise en ligne publique** (retrait de la consigne anti-référencement) après la **relecture juridique**.
+- À la fin : **mise en ligne publique** après la **relecture juridique**.
 
 ## Blocages éventuels
 

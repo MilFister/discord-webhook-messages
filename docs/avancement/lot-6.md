@@ -25,6 +25,19 @@
 - **Retouches de l'écran de modification et de la déclaration** : le drapeau de sortie par le bouton Retour est remis à zéro après « Annuler » (et à chaque nouvelle demande de sortie), si bien qu'une sortie ultérieure ne fait plus `history.back()` à tort ; le champ du lien de message ne renvoie vers « lien reconnu » (`aria-describedby`) que lorsque cet élément existe.
 
 <!-- CHIFFRES:DEBUT -->
+### Tests automatiques (résultats réels, après la dernière construction)
+
+- **Site (PHP 8.5.4)** : 143 réussis, 0 échec, 56 ignorés. Les ignorés sont les scénarios qui demandent une vraie base MariaDB : l'atelier n'en a pas.
+- **Interface (tests automatiques)** : 840 réussis, 0 échec, 0 ignoré (40 fichiers de tests).
+
+### Empreintes des archives (SHA-256)
+
+- Installation complète : `discord-webhook-messages-v0.6.0.zip` (232043 octets)
+  - `a728ca726d408d8f59e36d4c91d5d847cd713c4a2160d0447844c63c111b74f9`
+- Mise à jour : `discord-webhook-messages-v0.6.0-mise-a-jour.zip` (231161 octets)
+  - `0eef899354f0fbea8f36c3f84a44f0181f000a326b46ab354f5c436ca4227507`
+
+Les fichiers `.sha256` correspondants sont dans `dist/` (non suivi par git).
 <!-- CHIFFRES:FIN -->
 
 ## Pas pu être vérifié
@@ -58,6 +71,10 @@ L'atelier n'a **ni MariaDB, ni Apache, ni Discord, ni navigateur**. Donc :
 ## Comment tester la v0.6
 
 <!-- EMPREINTES:DEBUT -->
+- Installation complète : `discord-webhook-messages-v0.6.0.zip` (empreinte : `…zip.sha256`)
+  - `a728ca726d408d8f59e36d4c91d5d847cd713c4a2160d0447844c63c111b74f9`
+- Mise à jour : `discord-webhook-messages-v0.6.0-mise-a-jour.zip`
+  - `0eef899354f0fbea8f36c3f84a44f0181f000a326b46ab354f5c436ca4227507`
 <!-- EMPREINTES:FIN -->
 
 Mode d'emploi : `INSTALLATION.md`. Si la v0.5 est déjà installée, envoie seulement l'archive de mise à jour, sans relancer `install.php`.

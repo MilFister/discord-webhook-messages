@@ -44,8 +44,8 @@ const icone = (f) => (f.url ? '📷' : '📎')
       </li>
     </ul>
     <label class="btn full fpick">
-      <input ref="champ" type="file" multiple aria-label="Choisir des photos ou des fichiers sur cet appareil" @change="choisir" />
-      ＋ Ajouter une photo ou un fichier
+      <input ref="champ" type="file" multiple @change="choisir" />
+      <span aria-hidden="true">＋</span> Ajouter une photo ou un fichier
     </label>
     <p v-for="(a, i) in fichiers.alertes" :key="i + a.texte" class="note wa" role="alert">
       <span aria-hidden="true">⚠</span>

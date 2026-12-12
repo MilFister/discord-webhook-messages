@@ -7,6 +7,7 @@
  */
 import { computed, reactive, watch } from 'vue'
 import { message } from './message.js'
+import { lienEnAttente, lienEnvoi } from './destination.js'
 import { fichiers } from './fichiers.js'
 import { analyserLien, raisonIndisponible, validerAvatar, validerNom } from '../discord/webhook.js'
 import { verifierWebhook } from '../discord/transport.js'
@@ -42,7 +43,7 @@ function vider(statut) {
 /** Lance la vérification (GET) tout de suite, en annulant celle qui serait en cours. */
 export async function verifierMaintenant() {
   annuler()
-  const lien = analyserLien(message.webhookUrl)
+  const lien = analyserLien(lienEnvoi.value)
   if (!lien.ok) return vider(lien.raison === 'vide' ? 'aucun' : 'format')
   const c = new AbortController()
   controleur = c
@@ -73,8 +74,8 @@ function surLienChange(valeur) {
 
 /** À appeler une fois (App). Renvoie la fonction d'arrêt. */
 export function demarrerVerification() {
-  surLienChange(message.webhookUrl)
-  const arret = watch(() => message.webhookUrl, surLienChange)
+  surLienChange(lienEnvoi.value)
+  const arret = watch(lienEnvoi, surLienChange) // lien collé, ou lien d'un webhook enregistré (jamais copié dans le champ)
   return () => {
     arret()
     annuler()
@@ -94,4 +95,7 @@ export const identite = computed(() => {
 })
 
 /** Explication du blocage du bouton principal, ou null si le message est prêt. */
-export const raison = computed(() => raisonIndisponible({ ...message, fichiers: fichiers.liste, statut: webhook.statut }))
+export const raison = computed(() => {
+  if (lienEnAttente.value) return 'Récupération du lien du webhook enregistré : patientez un instant.'
+  return raisonIndisponible({ ...message, webhookUrl: lienEnvoi.value, fichiers: fichiers.liste, statut: webhook.statut })
+})

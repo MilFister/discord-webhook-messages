@@ -5,7 +5,7 @@
  * il n'est jamais écrit dans localStorage, ni dans le brouillon, ni ailleurs. Seuls les champs
  * listés dans CHAMPS_BROUILLON peuvent être enregistrés.
  */
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { viderFichiers } from './fichiers.js'
 import { embedSansSaisie, embedsEnregistrables, nettoyerEmbeds } from '../discord/embeds.js'
 
@@ -14,9 +14,11 @@ export const CHAMPS_BROUILLON = Object.freeze(['content', 'username', 'avatar_ur
 
 const BOOLEENS = Object.freeze(['proteger', 'silencieux', 'masquerLiens', 'fil', 'forum'])
 
-function vide() {
+/** Un état de message vide (valeurs par défaut), pour calculer une empreinte sans toucher au message courant. */
+export function etatVide() {
   return { content: '', username: '', avatar_url: '', embeds: [], proteger: true, silencieux: false, masquerLiens: false, fil: false, filId: '', forum: false, forumTitre: '', webhookUrl: '' }
 }
+const vide = etatVide
 
 export const message = reactive(vide())
 
@@ -50,8 +52,26 @@ export function appliquer(donnees, etat = message) {
   if (etat.fil && etat.forum) etat.forum = false // « fil » et « post de forum » s'excluent
 }
 
-/** Repart d'un message vide, lien du webhook et fichiers joints compris. */
-export function reinitialiser(etat = message) {
+/** « ＋ Nouveau message » demandé depuis un autre écran : l'éditeur (toujours monté) lance son flux, confirmation comprise. */
+export const demandeNouveau = ref(0)
+export function demanderNouveau() {
+  demandeNouveau.value++
+}
+
+const ecouteursReinitialisation = []
+
+/** Enregistre une fonction appelée à chaque « repartir de zéro » du message courant (destination, message enregistré ouvert). */
+export function surReinitialisation(fn) {
+  ecouteursReinitialisation.push(fn)
+}
+
+/**
+ * Repart d'un message vide, lien du webhook et fichiers joints compris. Les états liés (webhook enregistré choisi,
+ * message enregistré ouvert) sont remis à zéro, sauf avec `conserver` (ouverture d'un message enregistré).
+ */
+export function reinitialiser(etat = message, { conserver = false } = {}) {
   Object.assign(etat, vide())
-  if (etat === message) viderFichiers() // les fichiers joints ne vivent qu'en mémoire : « Nouveau message » les libère
+  if (etat !== message) return
+  viderFichiers() // les fichiers joints ne vivent qu'en mémoire : « Nouveau message » les libère
+  if (!conserver) for (const fn of ecouteursReinitialisation) fn()
 }

@@ -11,6 +11,10 @@ import { compteurs } from '../state/compteurs.js'
 import { envoi, envoyer, reinitialiserEnvoi } from '../state/envoi.js'
 import { aller } from '../state/route.js'
 import { lienTronque } from '../discord/webhook.js'
+import { compte } from '../state/compte.js'
+import { destination, lienEnvoi } from '../state/destination.js'
+import { bibliotheque, enregistrerWebhookCollé } from '../state/bibliotheque.js'
+import ChoixWebhook from './ChoixWebhook.vue'
 import Compteurs from './Compteurs.vue'
 import Pastille from './Pastille.vue'
 import OptionsEnvoi from './OptionsEnvoi.vue'
@@ -24,16 +28,22 @@ suivreHauteurBarre(barre)
 const boutonNouveau = ref(null)
 const zoneResultat = ref(null)
 const bandeauResultat = ref(null)
-const tronque = computed(() => lienTronque(message.webhookUrl))
+const tronque = computed(() => lienTronque(lienEnvoi.value) || (destination.mode === 'enregistre' && destination.indice ? '…' + destination.indice : ''))
+const connecte = computed(() => compte.statut === 'connecte')
 const avertirTous = computed(() => contientMentionGenerale(message.content))
 const enCours = computed(() => envoi.etat === 'envoi')
 const envoye = computed(() => envoi.etat === 'ok')
 
-onMounted(reinitialiserEnvoi)
+onMounted(() => {
+  bibliotheque.noteWebhook = null
+  reinitialiserEnvoi()
+})
 
 async function lancer() {
   if (enCours.value || envoye.value || raison.value) return
-  await envoyer()
+  const res = await envoyer()
+  // Case « Enregistrer ce webhook » : seulement après un envoi réussi, et sans jamais toucher à son résultat.
+  if (res && res.ok) await enregistrerWebhookCollé()
   await nextTick()
   // Envoi réussi : le bouton « Envoyer » disparaît, le focus passe au bandeau (role=status), lu dès l'arrivée du focus.
   // En cas d'erreur, le focus reste sur le bouton (toujours présent).
@@ -86,6 +96,8 @@ function effacer() {
       <a class="btn full" href="#/editeur">‹ Modifier le message</a>
     </section>
 
+    <ChoixWebhook v-if="connecte" prefixe="envoi" titre="Où envoyer ?" />
+
     <OptionsEnvoi variante="envoi" />
 
     <section v-if="fichiers.liste.length" class="sec" aria-labelledby="t-fic">
@@ -111,6 +123,10 @@ function effacer() {
       >
         <span aria-hidden="true">{{ envoi.resultat.icone }}</span>
         <span><b>{{ envoi.resultat.titre }}</b>{{ envoi.resultat.texte ? ' ' + envoi.resultat.texte : '' }}</span>
+      </p>
+      <p v-if="envoi.resultat && bibliotheque.noteWebhook" class="note" :class="bibliotheque.noteWebhook.niveau" role="status">
+        <span aria-hidden="true">{{ bibliotheque.noteWebhook.niveau === 'ok' ? '✔' : bibliotheque.noteWebhook.niveau === 'wa' ? '⚠' : 'ℹ' }}</span>
+        <span>{{ bibliotheque.noteWebhook.texte }}</span>
       </p>
       <button v-if="envoi.resultat && envoi.resultat.reessayer" type="button" class="btn full" @click="lancer">↻ Réessayer</button>
       <div v-if="envoye" class="acts">

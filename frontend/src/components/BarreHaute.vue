@@ -2,7 +2,9 @@
 // Barre du haut : logotype + sélecteur de thème, qui s'appuie sur window.dwmTheme (public/theme-init.js).
 // theme-init.js applique le thème avant le CSS et suit le système en direct en mode Automatique.
 // Écran secondaire (.top.sub) : « ‹ Retour » + titre h1 (propriété « sousTitre »).
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { choisirTheme, compte } from '../state/compte.js'
+import { BIBLIOTHEQUE_PRETE } from '../state/route.js'
 
 defineProps({
   sousTitre: { type: String, default: '' },
@@ -16,10 +18,23 @@ const themes = [
 ]
 const choix = ref(window.dwmTheme ? window.dwmTheme.get() : 'auto')
 
+// Connecté : le choix part aussi dans le compte (choisirTheme). Sans compte : comportement d'origine.
 function choisir(id) {
   choix.value = id
-  if (window.dwmTheme) window.dwmTheme.set(id)
+  choisirTheme(id)
 }
+
+// Le thème du compte, appliqué à la connexion ou au chargement de « moi », met le sélecteur à jour.
+const relire = () => (choix.value = window.dwmTheme ? window.dwmTheme.get() : 'auto')
+onMounted(() => window.addEventListener('dwm-theme', relire))
+onBeforeUnmount(() => window.removeEventListener('dwm-theme', relire))
+
+// Entrée de compte : masquée tant que l'état est inconnu et quand les comptes sont indisponibles.
+const entree = computed(() => compte.statut === 'anonyme' || compte.statut === 'connecte')
+const initiale = computed(() => (compte.utilisateur ? compte.utilisateur.username.slice(0, 1).toUpperCase() : ''))
+const lienCompte = BIBLIOTHEQUE_PRETE ? '#/bibliotheque' : '#/compte'
+// Le nom accessible annonce la vraie destination de la pastille.
+const nomCompte = BIBLIOTHEQUE_PRETE ? 'Ma bibliothèque' : 'Mon compte'
 </script>
 
 <template>
@@ -34,6 +49,13 @@ function choisir(id) {
       </svg>
       <span>Discord Webhook <i>Messages</i></span>
     </div>
+    <template v-if="!sousTitre && entree">
+      <a v-if="compte.statut === 'anonyme'" class="btn compte-lien" href="#/connexion">Se connecter</a>
+      <a v-else class="av2 compte-pastille" :href="lienCompte">
+        <span aria-hidden="true">{{ initiale }}</span>
+        <span class="vh">{{ nomCompte }} ({{ compte.utilisateur.username }})</span>
+      </a>
+    </template>
     <fieldset class="theme">
       <legend class="vh">Thème du site</legend>
       <label v-for="t in themes" :key="t.id">

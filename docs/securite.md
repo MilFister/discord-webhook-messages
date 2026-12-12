@@ -1,6 +1,7 @@
 # Sécurité du socle — Discord Webhook Messages
 
 *Version 1.0 — 11 décembre 2026 — lot 0 (v0.1). Rédigé par l'équipe sécurité.*
+*Version 1.1 — 12 décembre 2026 — lot 5 (v0.5) : comptes, webhooks et messages enregistrés (§10), tableau §9 mis à jour.*
 *Sources : cahier des charges §4 « Sécurité » et « Hébergement », critères 24, 26 et 30 ; `docs/faisabilite.md` (R1, N1, S4) ; `docs/architecture.md` §8 à §10.*
 
 Ce document décrit les protections mises en place dans le socle, la façon de les vérifier, et ce qui reste à faire aux lots suivants. Quand il s'écarte de `docs/architecture.md` §10, **c'est ce document qui fait foi** (voir §8).
@@ -19,6 +20,7 @@ Ce document décrit les protections mises en place dans le socle, la façon de l
 | Messages d'erreur PHP montrant des chemins ou des secrets | `display_errors` à 0 deux fois (`public/.user.ini` et `src/bootstrap.php`) | |
 | Installeur rejoué ou détourné | Verrou double vérifié avant tout ; session durcie ; jeton CSRF ; configuration jamais écrasée par une autre session | `src/Install/Installer.php` |
 | Secrets dans le dépôt | `config.local.php`, `.env`, `storage/*` ignorés ; contrôle `git grep` | `.gitignore` |
+| Comptes, webhooks et messages enregistrés (lot 5) | Sessions durcies, anti-falsification sur toutes les écritures, limites anti-abus, webhooks chiffrés, isolation par compte | §10 |
 
 ---
 
@@ -201,14 +203,105 @@ Décidés pour cette tâche ; `architecture.md` §9 et §10 renvoient désormais
 | 1 | **Normaliser tout lien de webhook vers `https://discord.com/api/…`** (`discordapp.com`, `canary.`, `ptb.` → `discord.com`) dans `frontend/src/discord/` : sinon la CSP bloque l'envoi. Valider le format (`/api/[v10/]webhooks/{id}/{jeton}`, identifiants numériques). |
 | 1 | Garder la règle « pas de `v-html` » (sauf rendu Markdown de l'aperçu, qui échappe tout avant de construire son HTML, revue obligatoire) : la CSP ne protège pas d'un HTML injecté sans script. |
 | 4 | ✔ Fait (v0.4) : `blob:` ajouté à `img-src` pour l'aperçu des images de l'appareil, dans `public/.htaccess` (et ce document). `media-src` n'est pas élargi : aucune vidéo n'est lue dans l'aperçu (elle s'affiche en pastille de fichier). |
-| 5 | Comptes : cookie de session `HttpOnly`, `SameSite=Lax` ou `Strict`, `Secure`, chemin = `Config::basePath()` ; `session_regenerate_id(true)` à la connexion ; jeton CSRF (ou en-tête personnalisé + vérification d'`Origin`) sur toute route d'API qui modifie ; limite de 5 tentatives de connexion par quart d'heure ; hachage Argon2id. |
-| 5 | Chiffrement des webhooks avec la clé de `config.local.php` ; confirmer avec MilForge que les livraisons ne touchent jamais à `config/config.local.php` (architecture §16, point 1). |
-| 5 | L'API répond 405 à `HEAD` sur les routes `GET` : sans gravité, à harmoniser si un outil de surveillance en a besoin. |
+| 5 | ✔ Fait (v0.5) : cookie `dwm_session` `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, chemin = `Config::basePath()` ; nouvel identifiant (`session_regenerate_id(true)`) et nouveau jeton à l'inscription, à la connexion et au changement de mot de passe ; origine contrôlée sur **toutes** les écritures et jeton `X-CSRF-Token` sur toutes celles d'un compte connecté ; 5 essais par quart d'heure, par identifiant **et** par IP, non contournables en rafale (correction de l'audit) ; Argon2id. Détails : §10. |
+| 5 | ✔ Fait (v0.5) : webhooks chiffrés (`sodium_crypto_secretbox`, nonce aléatoire à chaque écriture) avec `app.key` de `config.local.php`. La question des livraisons est réglée par l'architecture §17.11.3 : les archives excluent `config.local.php` (vérifié par `scripts/construire-archive.sh`). |
+| 5 | ✔ Fait (v0.5) : `App\Security\AppKey`. Copie de secours de la clé dans `storage/app-key.php` (0600, jamais écrasée), empreinte `settings.app_key_id`, et réponse `503 encryption_key_mismatch` (architecture §17.6, §17.14). Une clé perdue est reprise dans la copie ; une clé différente est détectée sans rien casser ni générer de clé. Le mode d'emploi demande tout de même de garder une copie de `config/config.local.php`. |
+| 5 | ✔ Fait (v0.5) : `HEAD` est traité comme `GET` par l'API (sans corps). |
+| 5 | **Reporté** (accepté, §10.4) : un identifiant déjà pris se reconnaît à l'inscription (`409 username_taken`). C'est inévitable avec un identifiant unique sans e-mail. La connexion, elle, ne révèle rien. |
+| 5 | **À faire sur l'aperçu ou le site de test** : rejouer `php tests/run.php` avec `DB_*` (les 41 scénarios MariaDB n'ont pas pu tourner dans l'atelier), puis `tests/securite/verifier-exposition.sh` et `tests/e2e/apercu.sh` sur un site **installé**, pour voir les `401` (dans l'atelier, le site n'était pas installé : les routes ont répondu `503`). |
 | 6 | Messages suivis : contenu rechargé depuis Discord toujours rendu comme du texte (critère 30) ; aucune fonction d'envoi ni de suppression appliquée à un message suivi. |
+| 6 | Table `tracked_messages` : `user_id` avec `ON DELETE CASCADE` (la suppression du compte l'effacera sans changement), toute requête filtrée par `user_id` (404 pour autrui), ajout au test d'isolation et à l'export ; ajouter les nouvelles routes `POST` aux listes de `tests/securite/verifier-exposition.sh` et `tests/e2e/apercu.sh` (le test PHP `SecuriteComptesTest` les prend seul dans la table du routeur). |
 | 7 | **v1.0** : retirer `X-Robots-Tag` de `public/.htaccess` et remplacer `public/robots.txt` (PHP le retire seul). |
 | 7 | Mode d'emploi : activer AutoSSL puis « Forcer la redirection HTTPS » dans cPanel (sinon décommenter la redirection de `public/.htaccess`) ; protéger le **site de test** par mot de passe (cPanel → « Confidentialité des répertoires », S4) — l'auto-test affiche alors un orange non bloquant ; supprimer `install.php` après l'installation. |
+| 7 | Politique de confidentialité : IP hachées (jamais en clair) gardées 24 h (échecs de connexion) et 48 h (inscriptions) ; export avec les liens de webhook en entier ; cookie `dwm_session` (30 jours) ; purge des comptes inactifs depuis 24 mois (`users.last_seen_at`, index prêt) à mettre en place. |
 | 7 | Envisager HSTS `preload`/`includeSubDomains` avec MilFister seulement si tout son domaine est en HTTPS. |
 | 7 | Revue de sécurité finale (critère 30) et `tests/securite/verifier-exposition.sh` contre le site final. |
 | v0.2 | Lancer `tests/securite/verifier-exposition.sh` sur le site de test o2switch (confirmation LiteSpeed/Apache, §7). |
 | — | Auto-suppression d'`install.php` (N2) toujours non faite : le verrou double la rend non indispensable ; à décider avec l'archive « mise à jour » sans `install.php` (N3). |
 | — | Plan B (relais PHP) : s'il est activé, retirer `https://discord.com` de `connect-src`, n'accepter que les hôtes Discord officiels côté serveur, limiter par IP et par compte. |
+
+---
+
+## 10. Comptes, webhooks et messages enregistrés (lot 5)
+
+*Audit du 12 décembre 2026 sur le code du lot 5 (`c4968b0..HEAD`). Sources : cahier des charges §4 « Sécurité » et « RGPD », critères 12 à 16 et 30 ; `docs/architecture.md` §17. En cas d'écart avec l'architecture, c'est ce chapitre qui fait foi (§10.5).*
+
+### 10.1 Ce qui est protégé, et comment
+
+| Sujet | Protection | Où |
+|---|---|---|
+| **Mots de passe** | Argon2id (64 Mio, 4 passes, 1 fil) ; repli bcrypt (coût 12) avec pré-hachage HMAC-SHA384, pour que bcrypt ne coupe pas au-delà de 72 octets ; rehachage à la connexion si les paramètres changent. De 10 à 128 caractères (points de code), sans `trim`, différent de l'identifiant. À la connexion, un mot de passe de plus de 1 024 octets est refusé sans calcul. Jamais dans une réponse, un journal ou une URL (formulaires en `method="post"`). | `src/Auth/PasswordHasher.php`, `PasswordPolicy.php` |
+| **Cookie de session** | `dwm_session` : `HttpOnly`, `SameSite=Strict`, `Secure` dès que la requête arrive en HTTPS (directement ou par `X-Forwarded-Proto`), sans `Domain`, chemin = `Config::basePath()` (repli sur `/` si le site a été déplacé). 30 jours d'inactivité ou 90 jours en tout, au plus. | `src/Auth/SessionCookie.php`, `PhpSessionStore.php` |
+| **Session** | `use_strict_mode`, cookies seulement, jamais d'identifiant dans l'URL ; fichiers dans `storage/sessions/` (refus web). **Aucune session pour un visiteur anonyme** : pas de cookie avant l'inscription ou la connexion. La session ne contient que `uid`, `av`, `csrf` et trois dates : **aucun lien de webhook**. | idem |
+| **Fixation de session** | Un identifiant inventé n'est jamais adopté (`use_strict_mode`). L'inscription, la connexion et le changement de mot de passe donnent un **nouvel identifiant** (l'ancien fichier est effacé) et un **nouveau jeton**. | `Authenticator::openSession()` |
+| **Autres appareils** | Le changement de mot de passe incrémente `users.auth_version`. Chaque requête authentifiée relit la ligne : une version différente, ou un compte supprimé, détruit la session (`401`). | `Authenticator::currentUser()` |
+| **Déconnexion** | `POST`, origine contrôlée, jeton exigé si une session existe ; session vidée et détruite, cookie expiré avec les mêmes attributs. | `Guard::OPTIONAL_USER_WRITE` |
+| **Anti-falsification** | Trois barrières, posées par le routeur et non par chaque contrôleur : (1) toute écriture est un `POST` en `application/json` (`415` sinon : un formulaire HTML d'un autre site ne passe pas) ; (2) `Sec-Fetch-Site` doit valoir `same-origin` et `Origin` doit désigner l'hôte de la requête, sur **les 16 routes `POST`**, connexion, inscription et déconnexion comprises (`403`) ; (3) pour un compte connecté, le jeton `X-CSRF-Token` (32 octets aléatoires, comparé par `hash_equals`) est exigé. Ces trois barrières couvrent aussi l'export et la route du lien complet. Aucun en-tête CORS ; `OPTIONS` répond `405`. Côté navigateur, le jeton reste en mémoire, jamais dans `localStorage`. | `src/Http/Api.php`, `src/Security/Csrf.php`, `frontend/src/api/client.js` |
+| **Essais de connexion** | 5 échecs en 15 minutes glissantes, comptés **par identifiant et par IP**. Le compte se fait sur l'identifiant en minuscules : l'identifiant n'accepte que l'ASCII, donc changer la casse ou utiliser des sosies Unicode ne contourne rien. Alterner les identifiants bute sur la limite par IP ; alterner les IP bute sur la limite par identifiant. **L'essai est noté avant la vérification du mot de passe** (correction §10.2) : des requêtes simultanées ne dépassent pas 5 vérifications. Un mauvais « mot de passe actuel » (changement de mot de passe, suppression du compte) compte comme un échec. | `src/Security/RateLimiter.php` |
+| **Inscriptions** | 5 par IP en 24 h. L'inscription est notée avant la création du compte, donc la limite tient aussi en rafale. Un champ piège rempli refuse l'inscription et compte. Un identifiant déjà pris est refusé avant tout calcul de hachage. | `Authenticator::register()` |
+| **Énumération des identifiants** | À la connexion, un identifiant inconnu et un mauvais mot de passe donnent le même code (`401 invalid_credentials`), le même texte et le même compte d'essais restants. La durée est la même aussi : pour un identifiant inconnu, on vérifie un **hash factice** du même algorithme et des mêmes paramètres (correction §10.2). Les limites s'appliquent aussi aux identifiants qui n'existent pas. Exception assumée : l'inscription (§10.4). | `PasswordHasher::dummyHash()` |
+| **IP** | Jamais en clair : 16 octets de `sodium_crypto_generichash` sur l'IPv4 entière ou sur le `/64` IPv6, avec une sous-clé dérivée d'`app.key`. `X-Forwarded-For` est ignoré. Durée de conservation : 24 h pour les échecs de connexion, 48 h pour les inscriptions. La purge se fait à chaque écriture **et à chaque ouverture du site** (route `moi`, correction §10.2). | `src/Security/IpHasher.php` |
+| **Webhooks** | `sodium_crypto_secretbox` avec `app.key`, **nouveau nonce aléatoire de 24 octets à chaque chiffrement** (deux liens identiques donnent deux chiffrés différents). En base, on trouve le chiffré, le nonce, une empreinte à clé (pour refuser un doublon) et les 4 derniers caractères du jeton, jamais le lien. Un chiffré trop grand pour sa colonne est refusé (correction §10.2). | `src/Security/WebhookCipher.php`, `WebhookController.php` |
+| **Lien complet** | Il ne sort que par deux routes. `POST webhook-lien` : propriétaire seulement, origine et jeton contrôlés, `Cache-Control: no-store, private`, `Pragma: no-cache`. `POST compte-export` : mêmes gardes, avec l'avertissement de la maquette, dans l'écran et dans le fichier (architecture §17.8.4). La liste, l'ajout et le renommage ne renvoient que `name` et `hint`. Le journal ne reçoit que la classe de l'exception et l'identifiant numérique du webhook. Côté navigateur, le lien reste en mémoire (`state/destination.js`) : jamais dans `message.webhookUrl` (donc ni dans le champ visible ni dans le brouillon), ni dans `localStorage`, l'adresse ou le DOM, où ne s'affiche que « …a1b2 ». Il est oublié à la déconnexion, à « Nouveau message » et au changement de destination. | `WebhookController::reveal()`, `ExportController.php` |
+| **Isolation (critère 14)** | Chaque méthode des dépôts reçoit `int $userId` en premier paramètre, et chaque requête porte `AND user_id = ?`. Aucune méthode « par id seul ». Une ressource d'autrui répond le même `404` qu'une ressource absente. | `src/Repository/Pdo/*` |
+| **SQL** | Uniquement des requêtes préparées (`ATTR_EMULATE_PREPARES = false`). Les octets bruts (chiffré, nonce, empreintes) sont liés en `PARAM_LOB`. Les seuls `exec`/`query` sans paramètre sont fixes (fuseau, `SELECT 1`, schéma). | |
+| **Quotas et tailles** | 50 webhooks et 200 messages par compte, comptés dans une transaction qui verrouille la ligne de l'utilisateur (`FOR UPDATE`) : une rafale ne dépasse pas le quota. 64 Kio par message, mesurés sur le JSON **normalisé** stocké. Liste blanche des clés ; 10 embeds et 25 champs au plus ; profondeur JSON 16. Corps de requête lu au plus sur 128 Kio + 1 octet (`413` au-delà). | `src/Validation/MessageContent.php`, `src/Http/Request.php` |
+| **XSS** | Aucun `v-html` ni `innerHTML` dans les composants du lot (`grep` dans `frontend/src`). Noms, indices et messages d'erreur du serveur sont rendus par interpolation Vue, donc comme du texte. Les noms sont nettoyés des caractères de contrôle. | `frontend/src/components/*` |
+| **En-têtes** | **CSP inchangée** : `connect-src 'self' https://discord.com` couvre l'API et l'envoi direct, sans aucun ajout. Toutes les réponses de l'API portent `Cache-Control: no-store` (`JsonResponse::send()`), les erreurs comprises. L'export ajoute `Content-Disposition: attachment`. | `src/Http/JsonResponse.php` |
+| **Suppression du compte (critère 16)** | Elle exige le mot de passe et la case cochée. Dans une transaction : `DELETE FROM users` (la cascade efface webhooks et messages, et au lot 6 les messages suivis), puis les échecs de connexion de l'identifiant. La session est détruite. Les autres appareils reçoivent `401` à leur requête suivante. Les inscriptions (IP hachée seule, sans lien avec le compte) partent au bout de 48 h. Le serveur ne contacte jamais Discord. | `Authenticator::deleteAccount()` |
+
+### 10.2 Corrections apportées par l'audit
+
+| Commit | Problème | Correction | Test |
+|---|---|---|---|
+| `5bea983` | **Limite de connexion contournable en rafale.** L'échec n'était noté qu'après la vérification du mot de passe. Des requêtes envoyées en parallèle passaient toutes le contrôle « moins de 5 échecs » : le test en compte 11 vérifications au lieu d'une. | L'essai est réservé (noté) **avant** la vérification, puis compté. Un succès efface la réservation. Même règle pour le « mot de passe actuel ». | `SecuriteComptesTest` : « des requêtes simultanées ne vérifient jamais plus de 5 mots de passe », « une réservation au-delà de 5 essais est refusée » |
+| `88cc1e5` | **Limite d'inscription contournable en rafale** (15 comptes au lieu de 5 dans le test). **Déni de service** : un identifiant déjà pris faisait quand même calculer un Argon2id de 64 Mio, sans aucune limite puisque ce refus n'est pas compté. | Inscription réservée avant la création du compte. Identifiant pris refusé avant le hachage, et toujours non compté. | « des requêtes simultanées ne créent jamais plus de 5 comptes », « un identifiant déjà pris est refusé sans calcul de hachage » |
+| `68f7bde` | **Énumération par le temps de réponse** sur un PHP sans Argon2id (repli bcrypt) : le hash factice, en Argon2id, échouait aussitôt. Un identifiant inconnu répondait donc plus vite qu'un mauvais mot de passe. | Hash factice bcrypt de coût 12 quand le serveur hache en bcrypt. | « le hash factice suit l'algorithme du serveur » |
+| `2b15c82` | **Durée de conservation des IP non garantie** : la purge (24 h / 48 h) ne se faisait qu'à l'écriture d'un nouvel essai. Sans nouvel essai, une IP hachée restait en base indéfiniment. | Purge aussi à chaque ouverture du site (route `moi`) : deux `DELETE` sur index. | « les IP hachées sont effacées après 24 h et 48 h, même sans nouvel essai » |
+| `35dcf4e` | **Lien tronqué en base** : un jeton de 470 caractères, accepté par la règle commune client/serveur, donnait un chiffré de plus de 512 octets, la taille de la colonne. Selon le mode SQL de MariaDB : erreur 500, ou lien tronqué, donc illisible ensuite. | Taille du chiffré contrôlée avant l'écriture : `422 invalid_webhook_url`. Un vrai lien fait environ 120 caractères. | « un jeton démesuré est refusé en 422 » |
+
+Tests de vérification ajoutés sans correction (`c24218f`) : les 16 routes `POST` sont lues dans la table du routeur, si bien qu'une route ajoutée plus tard est contrôlée sans rien changer. Chacune refuse une autre origine, un sous-domaine voisin, `Origin: null` et `text/plain`. Connectée, chacune refuse aussi l'absence de jeton et un faux jeton. Chaque route protégée répond `401` sans session. Une sonde lancée dans un processus à part, avec une vraie session PHP, montre que la **fixation de session est impossible** (`tests/php/Fixtures/fixation_probe.php`).
+
+### 10.3 Vérifié dans l'atelier (12 décembre 2026)
+
+- **PHP 8.5.4** : `php tests/run.php` donne **131 réussis, 0 échec, 41 ignorés**. Les 41 ignorés sont les scénarios MariaDB : `DB_*` n'est pas défini dans l'atelier, et aucun serveur MariaDB n'y est installé (§10.4).
+- **Interface** : `npm test` donne **680 tests réussis, 0 échec, 0 ignoré** (31 fichiers).
+- **Aucun lien de webhook en clair (critère 13)**, démontré par les tests suivants de `tests/php/WebhookMessageTest.php` :
+  - « la ligne stockée ne contient ni le lien, ni l'identifiant, ni le jeton » : ni le lien, ni le jeton, ni l'identifiant Discord, ni `discord.com`, ni `api/webhooks`, ni le lien en base64 ; et des nonces différents pour deux liens identiques ;
+  - « ajout, liste (nom et fin du lien seulement), aucun lien en clair dans les réponses » ;
+  - « aucun journal ne contient le lien, même en cas d'erreur interne » : journal PHP capturé pendant un ajout, un lien invalide et un chiffré corrompu.
+- **Vérification à refaire sur le site de test**, une fois deux webhooks enregistrés. Les trois résultats doivent valoir 0 :
+  - dans phpMyAdmin : `SELECT COUNT(*) FROM webhooks WHERE url_ciphertext LIKE '%discord%' OR url_ciphertext LIKE '%webhooks/%';` ;
+  - dans le gestionnaire de fichiers ou en SSH : `grep -rc "api/webhooks/" storage/logs/` ;
+  - dans les outils du navigateur (onglet Application → Stockage local) : chercher `webhooks/` dans les clés `dwm.*`.
+- **Scripts externes** lancés contre `php -S` sur `public/` (site non installé). Section 5 de `verifier-exposition.sh` et ajouts d'`apercu.sh`, tous conformes :
+  - `moi` répond 200, avec `no-store`, sans cookie ni en-tête CORS ;
+  - les 16 `POST` envoyés depuis un autre site répondent `403 csrf_failed` ;
+  - `text/plain` répond `415`, et `OPTIONS` répond `405` sans autorisation ;
+  - les routes protégées répondent `503`, avec `no-store` (comptes indisponibles sur un site non installé, voir §10.4).
+
+  Les autres échecs des deux scripts viennent de `php -S`, qui n'applique pas les `.htaccess` et renvoie l'accueil pour toute adresse : ils existaient avant l'audit (§7).
+- `grep` dans `frontend/src` : aucun `v-html`, aucun `innerHTML`, et `localStorage` n'est utilisé que pour le brouillon, le thème, l'aperçu et `dwm.ouvert` (`{ v, id, nom }`). Aucun `console.*`.
+- Recherche de secrets dans les fichiers suivis : seuls des liens factices (`123456789012345678/JETON_BIDON_POUR_TEST`, `…/abcDEF_ghi-123`…). Aucune clé.
+
+### 10.4 Écarts restants
+
+| Écart | Gravité | Raison, et ce qui est prévu |
+|---|---|---|
+| Un identifiant déjà pris se reconnaît à l'inscription (`409 username_taken`) | Faible | C'est inévitable avec un identifiant unique sans e-mail : il faut bien dire à la personne de choisir un autre nom. Le refus n'est pas compté, pour ne pas gêner l'inscription, mais il ne coûte plus rien au serveur (§10.2). La connexion ne révèle rien. Si un abus apparaît, on pourra ajouter une limite dédiée, plus large que 5 par jour. |
+| Un tiers peut bloquer la connexion d'un compte pendant 15 minutes (5 faux essais sur son identifiant) | Faible | C'est le prix du critère 15 (architecture §17.5). Les données ne sont pas touchées, et la maquette l'explique. |
+| Limite par IP collective derrière un proxy (aperçu MilForge, Cloudflare un jour) | Faible | `X-Forwarded-For` est volontairement ignoré. Sur l'aperçu, 5 échecs, toutes personnes confondues, bloquent la connexion 15 minutes. Le guide de test v0.5 doit le dire. |
+| Clé de chiffrement perdue ou remplacée (livraison qui vide `config/`, restauration partielle) | Faible (disponibilité, pas confidentialité) | Traité (`AppKey`, architecture §17.6) : copie de secours dans `storage/app-key.php`, relue par `Config::load()` ; si les deux copies sont perdues ou différentes de l'empreinte `app_key_id`, `503 encryption_key_mismatch` (ou `encryption_key_missing`), liste et compte intacts, export avec `url: null`. Aucune clé n'est générée en silence. Le mode d'emploi demande de garder une copie de `config/config.local.php`. |
+| Scénarios MariaDB non exécutés dans l'atelier | — | Ils sont écrits et partagent le code des scénarios en mémoire. Les rejouer sur l'aperçu avec `DB_*` (§9). La réservation avant vérification repose sur des `INSERT` en *autocommit* : chaque requête voit les réservations déjà validées. |
+| `401` des scripts externes non observés sur un vrai serveur | — | Le site de l'atelier n'était pas installé (`503`). Le `401` est démontré par les tests PHP, qui passent par le vrai routeur. À observer sur l'aperçu ou le site de test installé. |
+| Noms : les caractères de mise en forme bidirectionnelle (U+202E…) sont acceptés | Très faible | Ils sont affichés comme du texte, mais peuvent inverser visuellement un nom choisi par son propre auteur, qui est le seul à le voir. Les retirer toucherait aussi les émojis composés (U+200D). Non corrigé. |
+| Fichiers de session d'un compte supprimé, sur les autres appareils | Très faible | Ils ne contiennent que `uid`, la version et le jeton, et tombent en `401` à la requête suivante. Le ramasse-miettes de PHP les efface au bout de 30 jours au plus. |
+
+### 10.5 Écarts avec `docs/architecture.md` §17
+
+| Sujet | Architecture | Retenu par l'audit |
+|---|---|---|
+| Ordre à la connexion (§17.5) | Échec noté après `password_verify` | Essai noté **avant** la vérification, compté, puis effacé en cas de succès. Mêmes réponses et mêmes seuils pour l'utilisateur. |
+| Inscription (§17.5, §17.13) | Inscription notée après la création | Notée avant la création ; identifiant pris refusé avant le hachage, toujours non compté |
+| Purge des limites (§17.1.5) | À chaque écriture seulement | À chaque écriture **et** à chaque appel de `moi` |
+| Ajout d'un webhook (§17.6.5) | Règle commune client/serveur seule | Plus un refus `422` si le chiffré dépasse la colonne (512 octets) |

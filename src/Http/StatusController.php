@@ -8,14 +8,18 @@ use App\Config;
 use App\Database;
 use App\DatabaseException;
 use App\Installation;
+use App\Security\AppKey;
 use App\SchemaMigrator;
 use PDOException;
 
 /** GET api/?route=etat : décrit l'état du site, n'échoue jamais (toujours 200). */
 final class StatusController
 {
-    public function __construct(private readonly Config $config)
+    private readonly Config $config;
+
+    public function __construct(Context $context)
     {
+        $this->config = $context->config;
     }
 
     public function show(): JsonResponse
@@ -36,12 +40,18 @@ final class StatusController
         }
 
         $labels = ['ok' => 'ok', 'unreachable' => 'injoignable', 'not_configured' => 'non configurée'];
+        $appKey = new AppKey($this->config->root(), $this->config->appKey());
         $installed = (new Installation($this->config))->isInstalled($pdo);
         if ($installed && $pdo !== null) {
             try {
                 SchemaMigrator::ensureUpToDate($pdo);
             } catch (\Throwable $e) {
                 error_log('Mise à jour du schéma : ' . $e->getMessage()); // l'état reste servi
+            }
+            try {
+                $appKey->ensure($pdo, true);
+            } catch (\Throwable $e) {
+                error_log('Empreinte de la clé de chiffrement : ' . get_class($e)); // jamais la clé
             }
         }
 
@@ -52,6 +62,7 @@ final class StatusController
             // Équivalents français (cahier des tâches du socle).
             'installe' => $installed,
             'base' => $labels[$state],
+            'webhook_encryption' => $appKey->status(),
         ]);
     }
 }

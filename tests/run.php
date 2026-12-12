@@ -56,6 +56,17 @@ function setEnv(array $vars): array
     return $previous;
 }
 
+// Doubles en mémoire des tests de comptes (dépôts, horloge, session, client).
+foreach (glob(__DIR__ . '/php/Doubles/*.php') ?: [] as $double) {
+    require_once $double;
+}
+
+/** Valeur d'une variable d'environnement TELLE QUE DONNÉE à php tests/run.php (chaque test part d'un environnement vide). */
+function realEnv(string $name): ?string
+{
+    return $GLOBALS['realEnv'][$name] ?? null;
+}
+
 $files = glob(__DIR__ . '/php/*Test.php') ?: [];
 sort($files);
 $passed = $failed = $skipped = 0;

@@ -551,6 +551,85 @@ describe('écran de modification', () => {
     w.unmount()
   })
 
+  describe('focus rendu au bouton qui a ouvert la boîte', () => {
+    const dialogue = (w) => w.find('[role="alertdialog"]')
+    const dans = (w, texte) => dialogue(w).findAll('button').find((b) => b.text() === texte)
+    const appuyerEchap = async (w) => {
+      await dialogue(w).trigger('keydown', { key: 'Escape' })
+      await flushPromises()
+    }
+
+    it('confirmation de modification : Annuler, Échap et refus de Discord rendent le focus à « Enregistrer la modification »', async () => {
+      const { w } = await ouvrir()
+      await w.find('#suivi-texte').setValue('Mon texte')
+      const ouvreur = bouton(w, 'Enregistrer la modification')
+      for (const fermer of [(x) => dans(x, 'Annuler').trigger('click'), appuyerEchap]) {
+        await ouvreur.trigger('click')
+        await flushPromises()
+        expect(dialogue(w).exists()).toBe(true)
+        expect(document.activeElement).toBe(dans(w, 'Annuler').element) // la boîte prend le focus
+        await fermer(w)
+        await flushPromises()
+        expect(dialogue(w).exists()).toBe(false)
+        expect(document.activeElement).toBe(ouvreur.element)
+      }
+      // refus de Discord : la boîte se ferme, le focus revient au bouton
+      reponseDiscord = (url, opts) => (opts.method === 'PATCH' ? repDiscord(404, { code: 10008, message: 'Unknown Message' }) : repDiscord(200, messageDiscord()))
+      await ouvreur.trigger('click')
+      await flushPromises()
+      await dans(w, 'Oui, modifier').trigger('click')
+      await flushPromises()
+      expect(w.find('.note.er[role="alert"]').exists()).toBe(true)
+      expect(document.activeElement).toBe(ouvreur.element)
+      w.unmount()
+    })
+
+    it('rechargement depuis Discord : Annuler, Échap et refus de Discord rendent le focus à « Recharger depuis Discord »', async () => {
+      const { w } = await ouvrir()
+      await w.find('#suivi-texte').setValue('Changé')
+      const ouvreur = bouton(w, '↻ Recharger depuis Discord')
+      for (const fermer of [(x) => dans(x, 'Annuler').trigger('click'), appuyerEchap]) {
+        await ouvreur.trigger('click')
+        await flushPromises()
+        expect(dans(w, 'Annuler').element).toBe(document.activeElement)
+        await fermer(w)
+        await flushPromises()
+        expect(dialogue(w).exists()).toBe(false)
+        expect(document.activeElement).toBe(ouvreur.element)
+      }
+      // refus de Discord au rechargement : le bouton (même si l'écran est passé en repli) retrouve le focus
+      reponseDiscord = () => repDiscord(500, {})
+      await ouvreur.trigger('click')
+      await flushPromises()
+      await dans(w, 'Oui, recharger').trigger('click')
+      await flushPromises()
+      expect(dialogue(w).exists()).toBe(false)
+      expect(document.activeElement).toBeInstanceOf(HTMLButtonElement)
+      expect(document.activeElement.textContent).toContain('Recharger depuis Discord')
+      w.unmount()
+    })
+
+    it('sortie sans enregistrer : Annuler et Échap rendent le focus au lien qui a déclenché la sortie', async () => {
+      const { w } = await ouvrir()
+      await w.find('#suivi-texte').setValue('Changé')
+      const lien = document.createElement('a')
+      lien.href = '#/bibliotheque'
+      lien.textContent = 'Bibliothèque'
+      document.body.appendChild(lien)
+      for (const fermer of [(x) => dans(x, 'Annuler').trigger('click'), appuyerEchap]) {
+        lien.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+        await flushPromises()
+        expect(dialogue(w).text()).toContain('Quitter sans enregistrer ?')
+        await fermer(w)
+        await flushPromises()
+        expect(dialogue(w).exists()).toBe(false)
+        expect(document.activeElement).toBe(lien)
+      }
+      lien.remove()
+      w.unmount()
+    })
+  })
+
   it('la limite dépassée bloque le bouton principal, avec la raison', async () => {
     const { w } = await ouvrir()
     await w.find('#suivi-texte').setValue('x'.repeat(2001))

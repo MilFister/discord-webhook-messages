@@ -98,26 +98,59 @@ const phraseReussite = computed(() => {
 
 // ── Actions ──
 const confirmationRecharge = ref(false)
+const sortie = ref(null) // hash visé, en attente de confirmation (quitter l'écran sans enregistrer)
 const choixMessages = ref(false)
 const erreurRepli = ref('')
 
-function enregistrer() {
+// ── Focus rendu au bouton qui a ouvert une boîte (modèle : EditeurMessage.vue, fermer()) ──
+// L'élément est retenu à l'ouverture, depuis l'événement du clic (certains navigateurs ne donnent pas le focus au bouton
+// cliqué, donc document.activeElement ne suffit pas). À la fermeture (Annuler, Échap, refus de Discord, ou confirmation),
+// le focus y retourne s'il est toujours dans la page ; sinon on prend le repli. La réussite garde la main : son bandeau
+// prend le focus plus tard, après la réponse de Discord.
+const rechargeBouton = ref(null)
+let ouvreurConfirmation = null
+let ouvreurRecharge = null
+let ouvreurSortie = null
+const retenir = (e) => (e && e.currentTarget && e.currentTarget.isConnected ? e.currentTarget : null)
+function rendreFocus(element, repli = null) {
+  nextTick(() => {
+    const cible = element && element.isConnected ? element : repli && repli.isConnected ? repli : null
+    if (cible) cible.focus({ preventScroll: true })
+  })
+}
+watch(() => edition.confirmation, (ouverte, avant) => {
+  if (avant && !ouverte) rendreFocus(ouvreurConfirmation)
+})
+watch(confirmationRecharge, (ouverte, avant) => {
+  if (avant && !ouverte) rendreFocus(ouvreurRecharge, rechargeBouton.value)
+})
+watch(sortie, (ouverte, avant) => {
+  if (avant && !ouverte) rendreFocus(ouvreurSortie)
+})
+
+function enregistrer(e) {
   if (occupe.value) return
   if (raison.value) return document.getElementById(large.value ? 'why-suivi' : 'why-suivi-bar')?.focus()
+  ouvreurConfirmation = retenir(e)
   demanderEnregistrement()
 }
-async function recharger() {
+async function recharger(e) {
   if (occupe.value) return
-  if (edition.actif && modifie.value) return (confirmationRecharge.value = true)
+  if (edition.actif && modifie.value) {
+    ouvreurRecharge = retenir(e)
+    return (confirmationRecharge.value = true)
+  }
   await rechargerSuivi()
 }
 async function rechargerConfirme() {
   confirmationRecharge.value = false
   await rechargerSuivi()
 }
-async function reessayer() {
-  if (edition.note && edition.note.action === 'enregistrer') demanderEnregistrement()
-  else await rechargerSuivi()
+async function reessayer(e) {
+  if (edition.note && edition.note.action === 'enregistrer') {
+    ouvreurConfirmation = retenir(e)
+    demanderEnregistrement()
+  } else await rechargerSuivi()
 }
 async function proposerMessages() {
   erreurRepli.value = ''
@@ -134,7 +167,6 @@ async function choisirMessageEnregistre(m) {
 }
 
 // ── Quitter l'écran : confirmation si des changements ne sont gardés nulle part ──
-const sortie = ref(null) // hash visé, en attente de confirmation
 function surClic(e) {
   const a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null
   if (!a) return
@@ -143,6 +175,7 @@ function surClic(e) {
   if (edition.actif && modifie.value) {
     e.preventDefault()
     e.stopPropagation()
+    ouvreurSortie = a
     sortie.value = hash
   }
 }
@@ -158,8 +191,11 @@ const avantDecharger = (e) => {
     e.returnValue = ''
   }
 }
-function retourListe() {
-  if (edition.actif && modifie.value) sortie.value = RETOUR
+function retourListe(e) {
+  if (edition.actif && modifie.value) {
+    ouvreurSortie = retenir(e)
+    sortie.value = RETOUR
+  }
   else {
     fermerSuivi()
     aller('bibliotheque-suivis')
@@ -170,6 +206,7 @@ function retourListe() {
 watch(sortieRetenue, (hash) => {
   if (!hash) return
   sortieRetenue.value = ''
+  ouvreurSortie = null // bouton Retour du navigateur : pas de bouton d'écran à retrouver
   sortie.value = hash
 })
 
@@ -244,7 +281,7 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
         <div>
           <p class="sans-marge"><b v-if="edition.note.titre">{{ edition.note.titre }}</b> {{ edition.note.texte }}</p>
           <div class="row">
-            <button v-if="edition.note.reessayer" type="button" class="btn" :aria-disabled="occupe ? 'true' : undefined" @click="!occupe && reessayer()">↻ Réessayer</button>
+            <button v-if="edition.note.reessayer" type="button" class="btn" :aria-disabled="occupe ? 'true' : undefined" @click="!occupe && reessayer($event)">↻ Réessayer</button>
             <a v-if="!edition.actif || !edition.note.reessayer" class="btn" :href="RETOUR" @click.prevent="retourListe">‹ Retour aux messages suivis</a>
           </div>
         </div>
@@ -290,14 +327,14 @@ watch(() => edition.reussite, (r) => r && nextTick(() => bandeauReussite.value?.
               <span v-if="edition.repli.mode === 'enregistre'"><b>Impossible de recharger le message depuis Discord.</b> Nous sommes partis de <b>votre message enregistré « {{ edition.repli.nomMessage }} »</b> (bibliothèque<template v-if="dateRepli">, dernière modification le {{ dateRepli }}</template>). Il peut différer de ce qui est publié : relisez-le avant d’enregistrer. Enregistrer remplacera le message sur Discord par ce contenu.</span>
               <span v-else><b>Impossible de recharger le message depuis Discord.</b> Ce site ne garde pas le contenu des messages suivis et aucun message enregistré de votre bibliothèque n’a été choisi : l’éditeur est <b>vide</b>. Si vous enregistrez ainsi, le message sur Discord sera remplacé par ce que vous écrivez. Seules les pièces jointes restent en place.</span>
             </div>
-            <button type="button" class="btn full" :aria-disabled="occupe ? 'true' : undefined" @click="recharger">↻ Réessayer le rechargement</button>
+            <button ref="rechargeBouton" type="button" class="btn full" :aria-disabled="occupe ? 'true' : undefined" @click="recharger">↻ Réessayer le rechargement</button>
           </template>
           <template v-else>
             <div class="note ok" role="status">
               <span aria-hidden="true">✔</span>
               <span><b>Contenu rechargé depuis Discord</b> {{ ilYa }} (texte et embeds).</span>
             </div>
-            <button type="button" class="btn full" :aria-disabled="occupe ? 'true' : undefined" @click="recharger">↻ Recharger depuis Discord</button>
+            <button ref="rechargeBouton" type="button" class="btn full" :aria-disabled="occupe ? 'true' : undefined" @click="recharger">↻ Recharger depuis Discord</button>
             <p class="hint">Recharger efface vos modifications non enregistrées.</p>
           </template>
         </section>

@@ -295,7 +295,7 @@ function verifierEtEnvoyer() {
       :aria-labelledby="large ? undefined : 'onglet-apercu'">
       <div class="pv-body" tabindex="0" role="region" aria-label="Aperçu du message, zone défilante">
         <h2>Aperçu</h2>
-        <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" />
+        <ApercuDiscord :texte="message.content" :nom="identite.nom" :avatar-url="identite.avatar" :embeds="message.embeds" />
       </div>
       <div class="sendbox">
         <Compteurs :limites="compteurs" variante="box" />

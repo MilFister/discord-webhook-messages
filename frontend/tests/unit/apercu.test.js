@@ -24,7 +24,7 @@ describe('aperçu Discord', () => {
     const w = mount(ApercuDiscord, { props: { texte: '**gras** [lien](https://a.fr)' } })
     expect(w.find('.tx b').text()).toBe('gras')
     const a = w.find('.tx a')
-    expect(a.attributes()).toMatchObject({ href: 'https://a.fr', target: '_blank', rel: 'noopener noreferrer' })
+    expect(a.attributes()).toMatchObject({ href: 'https://a.fr', target: '_blank', rel: 'noopener noreferrer nofollow' })
   })
 
   it('se met à jour à chaque frappe et garde la mention indicative', async () => {

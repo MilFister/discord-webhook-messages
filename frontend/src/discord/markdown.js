@@ -97,8 +97,13 @@ function fermeture(s, debut, m, l) {
 
 const TYPES = { '**': 'gras', '*': 'italique', __: 'souligne', _: 'italique', '~~': 'barre', '||': 'spoiler' }
 
-/** Analyse du texte en ligne. `dansLien` : pas de lien dans un lien. */
-function enLigne(s, dansLien = false) {
+const OPTIONS_COMPLET = Object.freeze({ liens: true, spoiler: true })
+/** Titre d'embed et nom de champ : ni lien (masqué ou brut) ni spoiler ; gras, italique, souligné, barré et code seulement. */
+const OPTIONS_LIGNE = Object.freeze({ liens: false, spoiler: false })
+
+/** Analyse du texte en ligne. `o.liens` : faux dans un lien (pas de lien dans un lien) ou dans une zone sans lien. */
+function enLigne(s, o = OPTIONS_COMPLET) {
+  const dansLien = !o.liens
   const sortie = []
   let i = 0
   while (i < s.length) {
@@ -127,7 +132,7 @@ function enLigne(s, dansLien = false) {
     if (c === '[' && !dansLien) {
       const m = LIEN_MASQUE.exec(s.slice(i))
       if (m && adresseHttp(m[2])) {
-        sortie.push({ type: 'lien', href: m[2], enfants: enLigne(m[1], true) })
+        sortie.push({ type: 'lien', href: m[2], enfants: enLigne(m[1], { ...o, liens: false }) })
         i += m[0].length
         continue
       }
@@ -153,6 +158,7 @@ function enLigne(s, dansLien = false) {
 
     if (c === '*' || c === '_' || c === '~' || c === '|') {
       const run = suite(s, i)
+      if (c === '|' && !o.spoiler) { ajouterTexte(sortie, s.slice(i, i + run)); i += run; continue }
       const max = c === '~' || c === '|' ? 2 : 3
       let pris = false
       for (let l = Math.min(run, max); l >= (c === '~' || c === '|' ? 2 : 1); l--) {
@@ -163,7 +169,7 @@ function enLigne(s, dansLien = false) {
         const f = fermeture(s, i + l, c.repeat(l), l)
         if (f === -1) continue
         const contenu = s.slice(i + l, f)
-        const enfants = enLigne(contenu, dansLien)
+        const enfants = enLigne(contenu, o)
         if (l === 3) {
           const interieur = { type: 'italique', enfants }
           sortie.push({ type: c === '_' ? 'souligne' : 'gras', enfants: [interieur] })
@@ -305,6 +311,14 @@ function blocs(lignes, { citations = true } = {}) {
   }
   viderPara()
   return sortie
+}
+
+/**
+ * Analyse « en ligne seulement » (titre d'embed, nom de champ) : renvoie des jetons EN LIGNE, sans bloc.
+ * Pas de titre #, de liste, de citation ni de bloc de code ; pas de lien ni de spoiler (ils restent écrits tels quels).
+ */
+export function analyserEnLigne(source) {
+  return enLigne(String(source ?? '').replace(/\r\n?/g, '\n'), OPTIONS_LIGNE)
 }
 
 /** Analyse un message complet. Toujours un tableau (vide si le texte est vide). */

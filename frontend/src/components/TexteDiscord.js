@@ -1,7 +1,7 @@
 // Rend l'arbre de jetons de discord/markdown.js avec h() : aucun HTML brut n'est injecté.
 // Tout texte passe par des nœuds texte de Vue, donc <script> reste du texte.
 import { defineComponent, h, ref } from 'vue'
-import { analyser } from '../discord/markdown.js'
+import { analyser, analyserEnLigne } from '../discord/markdown.js'
 
 const Spoiler = defineComponent({
   name: 'SpoilerDiscord',
@@ -45,7 +45,7 @@ export function rendreLigne(jetons) {
       case 'spoiler':
         return h(Spoiler, { enfants: j.enfants })
       case 'lien':
-        return h('a', { href: j.href, target: '_blank', rel: 'noopener noreferrer' }, rendreLigne(j.enfants))
+        return h('a', { href: j.href, target: '_blank', rel: 'noopener noreferrer nofollow' }, rendreLigne(j.enfants))
       default:
         return h(BALISES[j.type] || 'span', rendreLigne(j.enfants || []))
     }
@@ -81,8 +81,12 @@ export function rendreBlocs(blocs) {
 
 export default defineComponent({
   name: 'TexteDiscord',
-  props: { source: { type: String, default: '' } },
+  // enLigne : mise en forme « en ligne seulement » (titre, nom de champ) dans un <span>, sans bloc ni lien.
+  props: { source: { type: String, default: '' }, enLigne: { type: Boolean, default: false } },
   setup(props) {
-    return () => h('div', { class: 'tx' }, rendreBlocs(analyser(props.source)))
+    return () =>
+      props.enLigne
+        ? h('span', { class: 'tx' }, rendreLigne(analyserEnLigne(props.source)))
+        : h('div', { class: 'tx' }, rendreBlocs(analyser(props.source)))
   },
 })

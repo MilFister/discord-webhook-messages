@@ -5,6 +5,7 @@
  *   <div class="dc">                       suit le thème du site (--d-* de variables.css) ;
  *   <div class="dc" data-d-theme="light">  Discord clair ;
  *   <div class="dc" data-d-theme="dark">   Discord sombre.
+ * Bloc de comparaison : details.apercu-comparer > summary + deux .dc (data-d-theme light et dark).
  * Marquage minimal :
  *   .dc > .msg > .av + .mb > (.who > b + .bdg + .ts) + .tx (corps) [+ .em embeds, .fi fichier]
  * Police : celle du site (jamais celle de Discord), aucun logo de Discord.
@@ -188,3 +189,10 @@
 .dc .fi .fn { color: var(--d-ln); }
 .dc .fi .fs { font-size: 12px; color: var(--d-mu); }
 .dc .ico { flex: none; width: 24px; height: 24px; color: var(--d-mu); }
+
+/* ── Bloc « Comparer : le même message en clair et en sombre » (sous l'aperçu, repliable) ── */
+.apercu-comparer { margin-top: 12px; padding: 0 14px; background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-carte); }
+.apercu-comparer > summary { display: flex; align-items: center; min-height: 48px; font-weight: 700; cursor: pointer; }
+.apercu-comparer[open] { padding-bottom: 14px; }
+.apercu-comparer .l { margin: 10px 0 4px; font-size: 13px; font-weight: 700; color: var(--mut); }
+.apercu-comparer .dc { margin: 0; }

@@ -8,6 +8,8 @@
 declare(strict_types=1);
 
 use App\Auth\PasswordHasher;
+use App\Http\Api;
+use App\Http\Guard;
 use App\Repository\UserRepository;
 use App\Security\IpHasher;
 use App\Security\RateLimiter;
@@ -230,5 +232,75 @@ return [
         $e->clock->advance(86400);
         $e->client()->get('moi');
         assertSame(0, count($e->store->signup), 'inscription effacée après 48 h');
+    },
+    'CSRF : toutes les routes POST de la table refusent une autre origine, et le jeton manquant si connecté' => function (): void {
+        $routes = (new ReflectionMethod(Api::class, 'routes'))->invoke(null);
+        $posts = [];
+        foreach ($routes as $route => $methods) {
+            if (isset($methods['POST'])) {
+                $posts[$route] = $methods['POST'][2];
+                assertTrue(!in_array($methods['POST'][2], [Guard::PUBLIC, Guard::DATABASE, Guard::DATABASE_SOFT], true), $route . ' : une écriture doit passer le contrôle d\'origine');
+            }
+            foreach (array_keys($methods) as $m) {
+                assertTrue(in_array($m, ['GET', 'POST'], true), $route . ' : seules GET (lecture) et POST (écriture) existent');
+            }
+        }
+        assertSame(16, count($posts), 'toutes les écritures du lot 5 sont recensées');
+        $anonymes = ['compte-inscription', 'compte-connexion'];
+        $e = TestEnv::memory();
+        $etrangers = [
+            'autre site' => ['HTTP_ORIGIN' => 'https://evil.example', 'HTTP_SEC_FETCH_SITE' => 'cross-site'],
+            'sous-domaine voisin' => ['HTTP_ORIGIN' => 'https://voisin.example.test', 'HTTP_SEC_FETCH_SITE' => 'same-site'],
+            'origine null' => ['HTTP_ORIGIN' => 'null', 'HTTP_SEC_FETCH_SITE' => null],
+            'Sec-Fetch-Site seul' => ['HTTP_ORIGIN' => null, 'HTTP_SEC_FETCH_SITE' => 'cross-site'],
+        ];
+        foreach (array_keys($posts) as $route) {
+            $c = $e->account();
+            foreach ($etrangers as $cas => $server) {
+                $r = $c->post($route, ['id' => 1, 'name' => 'x', 'theme' => 'dark'], $server);
+                assertSame(403, $r->status, $route . ' (' . $cas . ')');
+                assertSame('csrf_failed', $r->body['error']['code'], $route);
+            }
+            $r = $c->post($route, [], ['CONTENT_TYPE' => 'text/plain'], false);
+            assertSame(415, $r->status, $route . ' : formulaire HTML (text/plain) refusé');
+            if (!in_array($route, $anonymes, true)) {
+                $r = $c->post($route, ['id' => 1, 'name' => 'x', 'theme' => 'dark', 'confirm' => true, 'password' => TestEnv::PASSWORD], [], false);
+                assertSame(403, $r->status, $route . ' : connecté, sans jeton');
+                $r = $c->post($route, ['id' => 1], ['HTTP_X_CSRF_TOKEN' => str_repeat('0', 64)], false);
+                assertSame(403, $r->status, $route . ' : connecté, faux jeton');
+            }
+            assertSame(true, $c->get('moi')->body['data']['authenticated'], $route . ' : la session a survécu à tous ces refus');
+        }
+    },
+    'session : routes de compte sans session → 401, et aucune session n\'est créée pour un anonyme' => function (): void {
+        $routes = (new ReflectionMethod(Api::class, 'routes'))->invoke(null);
+        $e = TestEnv::memory();
+        $c = $e->client();
+        foreach ($routes as $route => $methods) {
+            if (($methods['GET'][2] ?? null) === Guard::USER) {
+                assertSame(401, $c->get($route)->status, 'GET ' . $route);
+            }
+            if (($methods['POST'][2] ?? null) === Guard::USER) {
+                assertSame(401, $c->post($route, ['id' => 1])->status, 'POST ' . $route);
+            }
+        }
+        assertSame(false, $c->get('moi')->body['data']['authenticated']);
+        assertSame([null, null], [$c->session->get('uid'), $c->session->get('csrf')], 'rien n\'est écrit en session pour un anonyme');
+    },
+    'session : fixation impossible avec une vraie session PHP (identifiant inventé refusé, identifiant posé changé)' => function (): void {
+        $root = makeTempRoot();
+        $proc = proc_open([PHP_BINARY, __DIR__ . '/Fixtures/fixation_probe.php', $root], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, ['PATH' => (string) getenv('PATH')]);
+        assertTrue(is_resource($proc));
+        $out = (string) stream_get_contents($pipes[1]);
+        proc_close($proc);
+        $d = json_decode($out, true);
+        assertTrue(is_array($d), 'sortie de la sonde : ' . $out);
+        assertSame(false, $d['forged_resumed'], 'identifiant inventé : pas de session reprise');
+        assertSame(false, $d['forged_kept'], 'identifiant inventé : jamais adopté (use_strict_mode)');
+        assertSame(false, $d['forged_file'], 'identifiant inventé : aucun fichier créé à ce nom');
+        assertSame(true, $d['attacker_resumed'], 'contrôle : la session valide de l\'attaquant est bien reprise avant la connexion');
+        assertSame(false, $d['attacker_kept'], 'connexion : nouvel identifiant');
+        assertSame(false, $d['attacker_file'], 'connexion : l\'ancien fichier de session est effacé');
+        assertSame(['1', '1', '0'], [$d['strict_mode'], $d['only_cookies'], $d['trans_sid']]);
     },
 ];

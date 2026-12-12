@@ -319,7 +319,7 @@ describe('couleur, date et autres réglages', () => {
     expect(w.find('#' + rg.attributes('aria-labelledby')).text()).toBe('Couleur')
     const radios = rg.findAll('input[type=radio]')
     expect(radios).toHaveLength(7)
-    expect(rg.findAll('b.vh').map((b) => b.text())).toEqual(['Orange', 'Bleu', 'Vert', 'Rouge', 'Jaune', 'Violet', 'Gris'])
+    expect(rg.findAll('b.vh').map((b) => b.text())).toEqual(['Orange', 'Rouge', 'Jaune', 'Vert', 'Bleu', 'Violet', 'Gris'])
     expect(radios[0].element.checked).toBe(true)
     expect(w.text()).toContain('Couleur choisie : Orange (#C2561A). La même barre apparaît dans l’aperçu.')
     await radios[3].setValue(true)

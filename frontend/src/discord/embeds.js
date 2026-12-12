@@ -19,10 +19,10 @@ import { adresseHttp } from './markdown.js'
 /** Les 7 pastilles de la charte (§2.3). Orange est la couleur d'un nouvel embed. */
 export const COULEURS = Object.freeze([
   { hex: '#c2561a', nom: 'Orange' },
-  { hex: '#2563b8', nom: 'Bleu' },
-  { hex: '#1b7f4b', nom: 'Vert' },
   { hex: '#c0392b', nom: 'Rouge' },
   { hex: '#b7791f', nom: 'Jaune' },
+  { hex: '#1b7f4b', nom: 'Vert' },
+  { hex: '#2563b8', nom: 'Bleu' },
   { hex: '#7a3fc4', nom: 'Violet' },
   { hex: '#5a6070', nom: 'Gris' },
 ])

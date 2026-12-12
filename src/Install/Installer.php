@@ -32,6 +32,12 @@ final class Installer
 
     private const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
 
+    /**
+     * Adresse de contact sans caractère qui changerait le sens d'un lien « mailto: » (?, &, =, %, espaces…).
+     * Même règle que adresseValide() dans frontend/src/legal/inline.js.
+     */
+    public const CONTACT_PATTERN = '/\A[A-Za-z0-9._+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+\z/';
+
     private string $root;
     private string $nonce;
     /** @var array{kind: string, text: string}|null */
@@ -273,6 +279,13 @@ final class Installer
         }
         if (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $this->notice = ['kind' => 'er', 'text' => 'L’adresse de contact n’est pas une adresse e-mail valide.'];
+
+            return null;
+        }
+        // L'adresse devient un lien « mailto: » sur les pages légales : « ? », « & », « = » ou « % », pourtant
+        // admis par FILTER_VALIDATE_EMAIL, y ajouteraient des destinataires cachés (« ?bcc=… ») ou un texte imposé.
+        if (preg_match(self::CONTACT_PATTERN, $email) !== 1) {
+            $this->notice = ['kind' => 'er', 'text' => 'Utilisez une adresse de contact simple : lettres, chiffres, point, tiret, « _ » ou « + » avant le @, puis un nom de domaine (par exemple contact@exemple.fr).'];
 
             return null;
         }

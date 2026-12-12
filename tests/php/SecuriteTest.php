@@ -169,6 +169,33 @@ return [
         assertTrue(!str_contains($out, 'hote-secret.exemple'), 'DB_HOST affiché');
         assertTrue(!str_contains($out, 'base_secrete_xyz'), 'DB_NAME affiché');
     },
+    'installeur étape 5 : une adresse de contact qui détournerait le lien mailto: est refusée (revue v1.0)' => function (): void {
+        // FILTER_VALIDATE_EMAIL admet « ? », « & », « = » et « % » avant le @ : « mailto:contact?bcc=… »
+        // ajouterait un destinataire caché à chaque e-mail écrit depuis les pages légales.
+        $post = static function (string $contact): string {
+            $root = makeTempRoot();
+            mkdir($root . '/src');
+            mkdir($root . '/storage/sessions', 0700);
+            $sid = bin2hex(random_bytes(16));
+            file_put_contents($root . '/storage/sessions/sess_' . $sid, 'csrf|s:4:"abcd";done|i:4;');
+
+            return runIsolated('<?php define("APP_ROOT", ' . var_export(APP_ROOT, true) . '); require APP_ROOT . "/src/bootstrap.php";'
+                . ' putenv("DB_NAME"); $_SERVER["REQUEST_METHOD"] = "POST"; $_GET["etape"] = "5";'
+                . ' $_COOKIE["dwm_install"] = ' . var_export($sid, true) . ';'
+                . ' $_POST = ["csrf" => "abcd", "editor" => "Éditeur", "contact" => ' . var_export($contact, true) . '];'
+                . ' App\Install\Installer::run(' . var_export($root, true) . ', App\Http\SecurityHeaders::newNonce());');
+        };
+        foreach (['contact?bcc=espion@exemple.org', 'x?bcc=a%40b.fr&body=y@exemple.fr', 'a&cc=b@exemple.fr', '%0Abcc=b@exemple.fr', 'a=b@exemple.fr'] as $bad) {
+            $out = $post($bad);
+            assertTrue(str_contains($out, 'Étape 5 sur 6'), "étape 5 non rendue pour « $bad » : " . substr($out, 0, 200));
+            assertTrue(str_contains($out, 'adresse de contact simple'), "adresse « $bad » acceptée par l'installeur");
+            assertTrue(!str_contains($out, 'ne permet pas de joindre la base'), "adresse « $bad » transmise à la base");
+        }
+        // Une adresse ordinaire passe la validation (puis bute ici sur l'absence de base, ce qui est attendu).
+        $out = $post('contact.site+legal@mon-exemple.fr');
+        assertTrue(!str_contains($out, 'adresse de contact simple'), 'adresse ordinaire refusée');
+        assertTrue(str_contains($out, 'ne permet pas de joindre la base'), 'adresse ordinaire non transmise : ' . substr($out, 0, 200));
+    },
     'public/.htaccess : CSP stricte, seul Discord en connect-src' => function () use ($csp): void {
         $policy = $csp();
         assertTrue($policy !== '', 'CSP absente de public/.htaccess');

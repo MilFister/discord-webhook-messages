@@ -9,6 +9,7 @@ import { utiliserFetchApi } from '../../src/api/client.js'
 import EcranLegal from '../../src/components/EcranLegal.vue'
 import EcranInscription from '../../src/components/EcranInscription.vue'
 import { SECTIONS } from '../../src/legal/textes.js'
+import { adresseValide } from '../../src/legal/inline.js'
 import { compte, oublierCompte } from '../../src/state/compte.js'
 import { legal, reinitialiserLegal } from '../../src/state/legal.js'
 import { ECRANS_LEGAUX, HASHS, nomDepuisHash, route } from '../../src/state/route.js'
@@ -123,6 +124,29 @@ describe('écran Pages légales', () => {
     expect(w.find('a[href^="javascript"]').exists()).toBe(false)
     expect(w.text()).toContain('non renseignée pour l’instant')
     w.unmount()
+  })
+
+  it('revue v1.0 : une adresse qui ajouterait des destinataires ou un texte au lien mailto: n’est jamais un lien', async () => {
+    const piegees = [
+      'contact?bcc=espion@exemple.org',
+      'contact@exemple.fr?bcc=espion@exemple.org',
+      'x?bcc=a%40b.fr&body=y@exemple.fr',
+      'a&cc=b@exemple.fr',
+      'contact@exemple.fr%0Abcc:espion@exemple.org',
+      'a=b@exemple.fr',
+      'contact@exemple.fr#x',
+    ]
+    for (const contact of piegees) {
+      expect(adresseValide(contact), contact).toBe(false)
+      reinitialiserLegal()
+      serveur({ donneesLegal: { publisher_name: 'Éditeur', contact_email: contact } })
+      const w = mount(EcranLegal, { attachTo: document.body })
+      await vi.waitFor(() => expect(legal.etat).toBe('pret'))
+      await flushPromises()
+      expect(w.find('a[href^="mailto:"]').exists(), contact).toBe(false)
+      w.unmount()
+    }
+    for (const ok of ['contact@exemple.fr', 'prenom.nom+legal@mon-exemple.co.uk', 'a_b-c@x.fr']) expect(adresseValide(ok), ok).toBe(true)
   })
 
   it('avant l’installation (valeurs vides) : textes de repli, aucune erreur', async () => {

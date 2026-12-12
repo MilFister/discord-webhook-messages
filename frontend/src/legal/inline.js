@@ -20,7 +20,14 @@ export function analyser(texte) {
   return segments
 }
 
-/** Une adresse est montrée en lien mailto: seulement si elle a une forme d'e-mail sans caractère douteux. */
+/*
+ * Une adresse est montrée en lien mailto: seulement si elle est « simple » : lettres, chiffres, . _ + - avant le @,
+ * puis un nom de domaine. « ? », « & », « = » ou « % » ajouteraient au lien des destinataires cachés (?bcc=…),
+ * un objet ou un texte imposés (revue de sécurité v1.0). Même règle que Installer::CONTACT_PATTERN côté serveur.
+ */
+const ETIQUETTE = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+const ADRESSE_SIMPLE = new RegExp(`^[A-Za-z0-9._+-]+@${ETIQUETTE}(?:\\.${ETIQUETTE})+$`)
+
 export function adresseValide(adresse) {
-  return typeof adresse === 'string' && /^[^\s<>"'`,;:\\()[\]]+@[^\s<>"'`,;:\\()[\]]+\.[^\s<>"'`,;:\\()[\]]+$/.test(adresse)
+  return typeof adresse === 'string' && adresse.length <= 254 && ADRESSE_SIMPLE.test(adresse)
 }

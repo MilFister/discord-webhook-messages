@@ -129,13 +129,13 @@ describe('actions sur les embeds', () => {
     fin()
   })
 
-  it('Un embed seul : une seule phrase « Seul élément », reliée aux deux boutons', async () => {
+  it('Un embed seul : une seule phrase « Seul embed », reliée aux deux boutons', async () => {
     monter()
     await ajouterEmbed()
     const a = message.embeds[0].id
     const phrases = w.findAll(`#emb-${a}-position`)
     expect(phrases).toHaveLength(1)
-    expect(phrases[0].text()).toBe('Seul élément : rien à déplacer.')
+    expect(phrases[0].text()).toBe('Seul embed : rien à déplacer.')
     expect(phrases[0].classes()).toContain('hint')
     for (const n of ['monter', 'descendre']) {
       const btn = w.find(`#emb-${a}-${n}`)
@@ -290,14 +290,14 @@ describe('champs de l’embed', () => {
     fin()
   })
 
-  it('Un champ seul : une seule phrase « Seul élément », reliée aux deux boutons', async () => {
+  it('Un champ seul : une seule phrase « Seul champ », reliée aux deux boutons', async () => {
     monter()
     const e = await avecEmbed()
     await clic(w.find(`#emb-${e.id}-ajouter-champ`))
     await flush()
     const p = `#emb-${e.id}-c-${e.fields[0].id}`
     expect(w.findAll(`${p}-position`)).toHaveLength(1)
-    expect(w.find(`${p}-position`).text()).toBe('Seul élément : rien à déplacer.')
+    expect(w.find(`${p}-position`).text()).toBe('Seul champ : rien à déplacer.')
     for (const n of ['monter', 'descendre']) {
       expect(w.find(`${p}-${n}`).attributes('aria-describedby')).toBe(`emb-${e.id}-c-${e.fields[0].id}-position`)
     }

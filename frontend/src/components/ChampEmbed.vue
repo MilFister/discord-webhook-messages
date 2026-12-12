@@ -30,13 +30,13 @@ const id = (s) => `${props.base}-${s}`
 const peutMonter = computed(() => props.index > 0)
 const peutDescendre = computed(() => props.index < props.nombre - 1)
 const phrasePosition = computed(() =>
-  props.nombre <= 1 ? 'Seul élément : rien à déplacer.'
+  props.nombre <= 1 ? 'Seul champ : rien à déplacer.'
     : !peutMonter.value ? 'Déjà en première position.'
       : !peutDescendre.value ? 'Déjà en dernière position.' : '',
 )
 
 // Un bouton indisponible garde le focus (aria-disabled) : on ignore simplement le clic.
-const agir = (e, ok, nomEvent) => {
+const agir = (ok, nomEvent) => {
   if (ok) emit(nomEvent)
 }
 </script>
@@ -77,19 +77,19 @@ const agir = (e, ok, nomEvent) => {
           :id="id('monter')" type="button" class="btn"
           :aria-disabled="peutMonter ? 'false' : 'true'"
           :aria-describedby="peutMonter ? undefined : id('position')"
-          @click="agir($event, peutMonter, 'monter')"
+          @click="agir(peutMonter, 'monter')"
         >↑ Monter</button>
         <button
           :id="id('descendre')" type="button" class="btn"
           :aria-disabled="peutDescendre ? 'false' : 'true'"
           :aria-describedby="peutDescendre ? undefined : id('position')"
-          @click="agir($event, peutDescendre, 'descendre')"
+          @click="agir(peutDescendre, 'descendre')"
         >↓ Descendre</button>
         <button
           :id="id('dupliquer')" type="button" class="btn"
           :aria-disabled="peutDupliquer ? 'false' : 'true'"
           :aria-describedby="peutDupliquer ? undefined : limiteId"
-          @click="agir($event, peutDupliquer, 'dupliquer')"
+          @click="agir(peutDupliquer, 'dupliquer')"
         >⧉ Dupliquer</button>
         <button :id="id('supprimer')" type="button" class="btn dng" @click="emit('supprimer')">✕ Supprimer le champ</button>
       </div>

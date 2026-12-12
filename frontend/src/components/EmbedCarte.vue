@@ -84,7 +84,7 @@ const peutMonter = computed(() => props.index > 0)
 const peutDescendre = computed(() => props.index < props.nombre - 1)
 const idPosition = id('position')
 const phrasePosition = computed(() =>
-  props.nombre <= 1 ? 'Seul élément : rien à déplacer.'
+  props.nombre <= 1 ? 'Seul embed : rien à déplacer.'
     : !peutMonter.value ? 'Déjà en première position.'
       : !peutDescendre.value ? 'Déjà en dernière position.' : '',
 )

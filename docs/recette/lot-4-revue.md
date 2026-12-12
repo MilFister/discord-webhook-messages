@@ -1,70 +1,54 @@
 # Revue du lot 4 : « Lot 3 — Embeds complets et aperçu fidèle (v0.3) »
 
-**Verdict : approuvé.** Aucun point bloquant. Six corrections mineures restent à faire.
+**Verdict : à corriger.** Un point bloque la livraison : les archives et le point d'avancement ne correspondent plus au code. Il y a aussi quatre points mineurs.
 
 ## Ce que j'ai vérifié moi-même
 
 | Contrôle | Résultat |
 |---|---|
-| `cd frontend && npm test` | **366 tests réussis**, 18 fichiers, 0 échec |
-| `php tests/run.php` | **31 réussis**, 0 échec, 2 ignorés (pas de base dans l'atelier) |
-| `bash scripts/construire-archive.sh` (dans un clone à part) | Construit sans erreur les deux ZIP et leurs `.sha256`. La compilation redonne exactement les fichiers de `public/` (`index-DUw5qX-X.js`, `index-xt5YBo_g.css`). |
-| Contenu des archives | Pas de `docs/`, `tests/`, `frontend/`, `scripts/` ni configuration locale. `storage/` ne garde que `.gitkeep` et `.htaccess`. `install.php` est absent de l'archive de mise à jour. |
-| `bash scripts/controle-livraison.sh docs/avancement/lot-3.md` dans `/work` | **CONTRÔLE FINAL RÉUSSI** : empreintes et nombres de tests identiques au document |
-| `database/schema.sql`, `public/.htaccess` (CSP) | Inchangés. `img-src https:` existait déjà (réserve R1), et c'est écrit dans `architecture.md` §5.7. |
-| `public/` | Aucun `console.log`, aucune page de démonstration, version 0.3.0 présente dans le JS compilé. Chemins relatifs (`./assets/…`). |
-| Secrets | Aucun lien de webhook réel ni mot de passe dans le diff. Les messages de référence n'utilisent que `example.com`/`example.org`, `placehold.co` et des identifiants inventés. |
-| Outil `tests/navigateur/apercu-reference.html` | Le serveur `npm run navigateur` répond bien (page et module servis). Le lien du webhook n'est jamais enregistré et l'outil n'a aucune fonction de suppression. Le rendu à l'écran n'a pas été vérifié : pas de navigateur dans l'atelier, et le lot l'admet honnêtement. |
+| `cd frontend && npm test` | **371 réussis**, 18 fichiers, 0 échec |
+| `php tests/run.php` (PHP 8.5.4) | **31 réussis**, 0 échec, 2 ignorés (pas de base dans l'atelier) |
+| Recompilation de l'interface dans un dossier à part | Elle donne exactement `index-vlwx_Tfc.js` et `index-xt5YBo_g.css`, les fichiers de `public/` : `public/` est à jour. |
+| `bash scripts/construire-archive.sh` dans un clone à part | Construit sans erreur les deux ZIP et leurs `.sha256`. Ni `docs/`, ni `tests/`, ni `frontend/`, ni `scripts/`, ni `.vite`, ni `config.local.php`. `storage/` ne garde que `.gitkeep` et `.htaccess`. L'archive de mise à jour ne contient pas `install.php`. |
+| **`bash scripts/controle-livraison.sh docs/avancement/lot-3.md`** | **ÉCHEC**, détaillé plus bas |
+| `database/schema.sql`, `public/.htaccess` (CSP) | Inchangés |
+| VERSION, `package.json`, `package-lock.json`, JS compilé | 0.3.0 partout. Aucun `console.log` dans `public/`, aucune page de démonstration. |
+| Limites | Aucun nombre de limite répété hors de `limits.js` (seulement dans des commentaires). |
+| Six corrections de la revue précédente | Toutes faites et couvertes par un test chacune : explication des bornes de Monter et Descendre en `aria-describedby`, ordre des pastilles, `role="status"`, « ✖ » retiré, auteur réduit à son icône non affiché, commentaire CSS corrigé. |
 
-## Critères, tâche par tâche
+## Point bloquant
 
-- **Messages de référence, fidélité de l'aperçu, styles** : conforme.
-  - `docs/apercu-fidelite.md` est complet : ordre des blocs, grille 3 ou 2 colonnes, miniature, image, pied et date, mise en forme par zone, clair et sombre. Les points incertains sont signalés (⚠) et repris dans un tableau au §12.
-  - Les 10 messages ont tous la forme `{ id, titre, but, corps }`.
-  - `embeds.css` est importé dans `main.css`.
-  - Les seules couleurs écrites en dur sont celles de la charte §2.3.
-  - Les cibles tactiles font au moins 44 px.
-- **Modèle** : conforme.
-  - Toutes les actions respectent les plafonds, et l'annulation de la dernière suppression de champ existe.
-  - Toutes les limites viennent de `limits.js`.
-  - Le total est compté en points de code, sur titre, description, champs, pied et nom d'auteur.
-  - `raisonIndisponible` couvre les 5 cas demandés, et un message fait seulement d'embeds est envoyable (vérifié).
-  - `construireCorps` envoie la couleur en entier, la date en ISO, sans identifiants locaux, avec `allowed_mentions {parse: []}`.
-  - L'aller-retour `corpsVersEtat` → `construireCorps` est testé sur les 10 messages.
-  - Brouillon v2 : migration de la v1, brouillon corrompu ignoré, embeds nettoyés à la lecture.
-- **Éditeur** : conforme à la maquette (classes, libellés, ordre des réglages).
-  - Les identifiants sont uniques, dérivés de l'identifiant local de chaque embed.
-  - Une annonce `aria-live` suit chaque action, et le focus est géré à chaque fois.
-  - La suppression d'un embed demande une confirmation nommée (Échap annule).
-  - Les erreurs s'affichent près du champ, avec `aria-invalid` et `aria-describedby`.
-  - Aucun glisser-déposer.
-- **Aperçu** : conforme.
-  - Ni `v-html` ni `innerHTML`.
-  - Liens en http(s) seulement, avec `rel="noopener noreferrer nofollow"`.
-  - Images en https seulement, avec `referrerpolicy="no-referrer"`, texte alternatif et repli en cas d'erreur.
-  - Grille en 12 colonnes : `sp4` / `sp6` / `f`.
-  - Le bloc « Comparer » existe et la mention « aperçu indicatif » reste visible.
-- **Intégration** : conforme.
-  - Les compteurs Embeds et Total sont dans la barre, le bloc d'envoi et l'écran d'envoi.
-  - Un test simule l'envoi de 2 embeds complets.
-  - En cas de refus (erreur 400), le message est en français et désigne l'embed et le champ en cause.
-  - VERSION et package.json valent 0.3.0.
-- **Livraison** : conforme.
-  - `INSTALLATION.md` contient « Mettre à jour depuis la v0.2 ».
-  - Le guide de test couvre tous les thèmes demandés.
-  - Le point d'avancement donne les nombres réels et des empreintes exactes.
+### Les archives et le point d'avancement sont périmés
+
+Les archives et `docs/avancement/lot-3.md` datent du commit 8d7d12e (00:24). Six commits de correction ont suivi, et chacun a recompilé `public/`. Résultat du contrôle de livraison :
+
+```
+✘ discord-webhook-messages-v0.3.0.zip ne contient pas public/assets/index-vlwx_Tfc.js
+✘ discord-webhook-messages-v0.3.0-mise-a-jour.zip ne contient pas public/assets/index-vlwx_Tfc.js
+✘ … contiennent des fichiers compilés périmés : public/assets/index-DUw5qX-X.js
+✘ interface : réel = 371 tests dans 18 fichiers ; docs/avancement/lot-3.md annonce autre chose (366)
+CONTRÔLE FINAL EN ÉCHEC
+```
+
+Si on livre en l'état, MilFister reçoit une interface **sans les six corrections**, et le point d'avancement donne un nombre de tests faux. Le lot ne remplit donc pas trois critères de la livraison :
+
+- les empreintes doivent être identiques à celles des archives construites en dernier ;
+- le point d'avancement doit donner les nombres exacts ;
+- les contrôles de `controle-livraison.sh` doivent passer.
 
 ## Points mineurs
 
-1. **Monter et Descendre aux bornes, sans explication** (`EmbedCarte.vue`, `ChampEmbed.vue`) : les boutons sont bien en `aria-disabled`, mais rien n'explique pourquoi. Avec un lecteur d'écran, on entend seulement « Monter, indisponible ». La maquette n'en montre pas, mais le critère demande une explication aux bornes. La limite de 10 et de 25 en a déjà une.
-2. **Ordre des pastilles différent de la maquette et de la charte** : la maquette et la charte §2.3 donnent Orange, Rouge, Jaune, Vert, Bleu, Violet, Gris. Le code (`COULEURS` dans `embeds.js`) donne Orange, Bleu, Vert, Rouge, Jaune, Violet, Gris.
-3. **`role="alert"` sur la raison d'envoi** (`#why-envoi`, `EditeurMessage.vue`) : avec les embeds, cette raison change sans cesse pendant la saisie. Elle s'affiche dès l'ajout d'un embed vide, puis à chaque champ à moitié rempli. Au-delà d'une limite, le nombre de caractères en trop change à chaque frappe. Le lecteur d'écran est donc interrompu en permanence. Le défaut existait déjà en v0.2, mais ce lot l'aggrave.
-4. **Préfixe « ✖ » incohérent** : `raisonEmbeds` ajoute « ✖ » seulement pour les problèmes globaux (total dépassé, trop d'embeds). Aucune autre raison de `raisonIndisponible` n'en a.
-5. **Auteur sans nom affiché dans l'aperçu** : `ApercuEmbed` (`aAuteur`) et `embedAffichable` affichent un auteur réduit à son icône. Or `construireEmbed` retire cet auteur à l'envoi, et Discord ne l'afficherait pas. L'envoi est bien bloqué par la validation, mais l'aperçu montre un rendu qui n'existera jamais.
-6. **Commentaire faux dans `apercu-discord.css`** : il décrit le marquage `.em > .ea + .top3`, alors que `.ea` est placé dans `.top3` (et doit y rester pour que la miniature couvre aussi l'auteur).
+1. **Le guide de test n'est plus à jour** (`docs/livraisons/v0.3-guide-de-test.md`) :
+   - **Test 10** : il donne l'ancien ordre des pastilles (Orange, Bleu, Vert, Rouge…). Le bon ordre est Orange, Rouge, Jaune, Vert, Bleu, Violet, Gris.
+   - **Test 8** : il parle d'un bouton « Supprimer (✕) ». Le vrai bouton s'appelle « 🗑 Supprimer l'embed N ».
+   - **Test 15** : il dit que la limite de 6 000 caractères porte sur « tout le message : texte et embeds ». C'est faux : le total ne compte que les embeds, et le texte a sa propre limite de 2 000. MilFister risque de tester la mauvaise limite.
+   - **Test 21** : il propose d'envoyer un embed vide pour voir le refus de Discord. Or le site bloque cet envoi avant Discord. Et Discord accepte une adresse d'image qui n'existe pas. Le test ne peut donc pas montrer ce qu'il annonce.
+2. **`role="status"` sur un élément créé à la volée** (`#why-envoi`, `#why-envoi-bar` dans `EditeurMessage.vue`) : le paragraphe est créé avec `v-if` en même temps que son texte. Or beaucoup de lecteurs d'écran n'annoncent pas une zone `status` insérée déjà remplie. La première raison risque donc de ne jamais être lue. Elle reste heureusement reliée au bouton par `aria-describedby`.
+3. **Embed qui n'a qu'une date** : l'aperçu le dessine, car `embedAffichable` compte la date. Mais la validation le déclare vide (`embedEstVide` ne compte pas la date) et `construireEmbeds` le retirerait. L'aperçu montre donc une carte qui ne partira pas. C'est le même genre d'écart que celui corrigé pour l'auteur réduit à son icône.
+4. **L'explication des bornes est invisible** : « Déjà en première position » et « Déjà en dernière position » ne sont lus que par les lecteurs d'écran (`.vh`). Les autres limites ont une phrase visible (« Limite atteinte… »). Les boutons Monter et Descendre grisés n'ont rien à l'écran.
 
 ## Remarques, sans correction demandée
 
-- Les ZIP ne sont pas reproductibles d'un clone à l'autre, car les dates des fichiers changent. Les empreintes ne valent donc que pour les archives de `/work/dist`. C'est cohérent avec le contrôle de livraison.
-- `isoVersDate` perd les secondes d'une date relue. C'est sans effet pour la v0.3 ; à garder en tête pour le rechargement des messages suivis (v0.6).
-- Il reste à confirmer en vrai l'envoi d'embeds, l'outil de comparaison et le rendu de 320 à 1 440 px. Le point d'avancement le dit clairement.
+- L'avatar du message accepte encore `http://`. Ce n'est pas nouveau (déjà en v0.2), et la CSP `img-src https:` le bloque de toute façon.
+- Le serveur de l'outil de comparaison (`vite.navigateur.config.js`) part de la racine du dépôt et sert tous ses fichiers, mais seulement sur `localhost`. Il faut éviter de le lancer avec `--host`.
+- Ce qui n'a pas pu être vérifié est bien dit dans le point d'avancement : rendu dans un vrai navigateur, envoi réel d'embeds, outil de comparaison, de 320 à 1 440 px.

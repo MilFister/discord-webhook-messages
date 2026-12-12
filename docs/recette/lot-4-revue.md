@@ -1,54 +1,73 @@
-# Revue du lot 4 : « Lot 3 — Embeds complets et aperçu fidèle (v0.3) »
+# Revue du lot 4 : « Lot 3 — Embeds complets et aperçu fidèle (v0.3) », 3ᵉ passage
 
-**Verdict : à corriger.** Un point bloque la livraison : les archives et le point d'avancement ne correspondent plus au code. Il y a aussi quatre points mineurs.
+**Verdict : à corriger.** Deux points bloquent la livraison, et ils sont liés :
+- l'interface compilée (`public/`) n'est plus à jour ;
+- les archives et le point d'avancement sont périmés.
+
+Le code source, lui, est correct.
 
 ## Ce que j'ai vérifié moi-même
 
 | Contrôle | Résultat |
 |---|---|
-| `cd frontend && npm test` | **371 réussis**, 18 fichiers, 0 échec |
+| `cd frontend && npm test` | **375 réussis**, 18 fichiers, 0 échec |
 | `php tests/run.php` (PHP 8.5.4) | **31 réussis**, 0 échec, 2 ignorés (pas de base dans l'atelier) |
-| Recompilation de l'interface dans un dossier à part | Elle donne exactement `index-vlwx_Tfc.js` et `index-xt5YBo_g.css`, les fichiers de `public/` : `public/` est à jour. |
-| `bash scripts/construire-archive.sh` dans un clone à part | Construit sans erreur les deux ZIP et leurs `.sha256`. Ni `docs/`, ni `tests/`, ni `frontend/`, ni `scripts/`, ni `.vite`, ni `config.local.php`. `storage/` ne garde que `.gitkeep` et `.htaccess`. L'archive de mise à jour ne contient pas `install.php`. |
-| **`bash scripts/controle-livraison.sh docs/avancement/lot-3.md`** | **ÉCHEC**, détaillé plus bas |
-| `database/schema.sql`, `public/.htaccess` (CSP) | Inchangés |
-| VERSION, `package.json`, `package-lock.json`, JS compilé | 0.3.0 partout. Aucun `console.log` dans `public/`, aucune page de démonstration. |
-| Limites | Aucun nombre de limite répété hors de `limits.js` (seulement dans des commentaires). |
-| Six corrections de la revue précédente | Toutes faites et couvertes par un test chacune : explication des bornes de Monter et Descendre en `aria-describedby`, ordre des pastilles, `role="status"`, « ✖ » retiré, auteur réduit à son icône non affiché, commentaire CSS corrigé. |
+| Recompilation dans un clone à part (`npm run build`) | Elle donne `index-JQwdQye2.js` et `index-BKWtfHxy.css`. Le dépôt contient encore `index-r_587OYp.js` et `index-xt5YBo_g.css` : **`public/` est périmé**. |
+| `bash scripts/controle-livraison.sh docs/avancement/lot-3.md` | **ÉCHEC** (détail plus bas) |
+| `database/schema.sql`, CSP de `public/.htaccess` | Inchangés |
+| `public/` | Aucun `console.log`, aucune page de démonstration, version 0.3.0 présente |
+| Messages de référence | 10 messages, sans lien de webhook ni donnée personnelle |
+| Corrections de la revue précédente | Les quatre sont faites **dans les sources** : guide de test, zone live permanente (`#why-envoi` et `#why-envoi-bar` restent dans le DOM), embed réduit à une date, phrase visible `.hint` aux bornes. Des tests les couvrent. |
 
-## Point bloquant
+## Points bloquants
 
-### Les archives et le point d'avancement sont périmés
+### 1. `public/` n'a pas été recompilé après le dernier commit
 
-Les archives et `docs/avancement/lot-3.md` datent du commit 8d7d12e (00:24). Six commits de correction ont suivi, et chacun a recompilé `public/`. Résultat du contrôle de livraison :
+Le commit `dd23d5d` (phrase visible aux bornes de Monter et Descendre) modifie trois fichiers sans recompiler `public/` :
+- `ChampEmbed.vue` ;
+- `EmbedCarte.vue` ;
+- `embeds.css` (règles `.body > .hint`, `details.fld .in > .hint`).
+
+Le site livré n'afficherait donc pas la phrase « Déjà en première position » ni « Déjà en dernière position ». Il garderait l'ancien texte réservé aux lecteurs d'écran. La correction serait faite dans les sources, mais absente chez MilFister.
+
+### 2. Les archives et le point d'avancement sont périmés
+
+Les archives de `dist/` ont été construites avant les commits `68e44d3`, `9eac69e` et `dd23d5d`. Elles contiennent même `index-vlwx_Tfc.js`, plus ancien que le `public/` actuel. Voici la sortie du contrôle :
 
 ```
-✘ discord-webhook-messages-v0.3.0.zip ne contient pas public/assets/index-vlwx_Tfc.js
-✘ discord-webhook-messages-v0.3.0-mise-a-jour.zip ne contient pas public/assets/index-vlwx_Tfc.js
-✘ … contiennent des fichiers compilés périmés : public/assets/index-DUw5qX-X.js
-✘ interface : réel = 371 tests dans 18 fichiers ; docs/avancement/lot-3.md annonce autre chose (366)
+✘ discord-webhook-messages-v0.3.0.zip ne contient pas public/assets/index-r_587OYp.js
+✘ discord-webhook-messages-v0.3.0-mise-a-jour.zip ne contient pas public/assets/index-r_587OYp.js
+✘ … contiennent des fichiers compilés périmés : public/assets/index-vlwx_Tfc.js
+✘ interface : réel = 375 tests dans 18 fichiers ; docs/avancement/lot-3.md annonce autre chose
 CONTRÔLE FINAL EN ÉCHEC
 ```
 
-Si on livre en l'état, MilFister reçoit une interface **sans les six corrections**, et le point d'avancement donne un nombre de tests faux. Le lot ne remplit donc pas trois critères de la livraison :
+Trois critères de la livraison ne sont donc pas remplis :
+- les empreintes doivent être celles des archives construites en dernier ;
+- les nombres de tests doivent être exacts (371 annoncés, 375 en réalité) ;
+- `controle-livraison.sh` doit passer.
 
-- les empreintes doivent être identiques à celles des archives construites en dernier ;
-- le point d'avancement doit donner les nombres exacts ;
-- les contrôles de `controle-livraison.sh` doivent passer.
+De plus, `docs/avancement/lot-3.md` ne parle que des « six corrections ». Il ne mentionne pas les quatre corrections suivantes :
+- guide de test remis en accord avec l'interface ;
+- zone live permanente pour la raison d'envoi grisé ;
+- embed réduit à une date, aligné sur la validation ;
+- phrase visible aux bornes.
+
+Les points 1 et 2 se corrigent ensemble, dans cet ordre : recompiler, enregistrer, reconstruire les archives, mettre à jour le document, enregistrer, contrôler.
 
 ## Points mineurs
 
-1. **Le guide de test n'est plus à jour** (`docs/livraisons/v0.3-guide-de-test.md`) :
-   - **Test 10** : il donne l'ancien ordre des pastilles (Orange, Bleu, Vert, Rouge…). Le bon ordre est Orange, Rouge, Jaune, Vert, Bleu, Violet, Gris.
-   - **Test 8** : il parle d'un bouton « Supprimer (✕) ». Le vrai bouton s'appelle « 🗑 Supprimer l'embed N ».
-   - **Test 15** : il dit que la limite de 6 000 caractères porte sur « tout le message : texte et embeds ». C'est faux : le total ne compte que les embeds, et le texte a sa propre limite de 2 000. MilFister risque de tester la mauvaise limite.
-   - **Test 21** : il propose d'envoyer un embed vide pour voir le refus de Discord. Or le site bloque cet envoi avant Discord. Et Discord accepte une adresse d'image qui n'existe pas. Le test ne peut donc pas montrer ce qu'il annonce.
-2. **`role="status"` sur un élément créé à la volée** (`#why-envoi`, `#why-envoi-bar` dans `EditeurMessage.vue`) : le paragraphe est créé avec `v-if` en même temps que son texte. Or beaucoup de lecteurs d'écran n'annoncent pas une zone `status` insérée déjà remplie. La première raison risque donc de ne jamais être lue. Elle reste heureusement reliée au bouton par `aria-describedby`.
-3. **Embed qui n'a qu'une date** : l'aperçu le dessine, car `embedAffichable` compte la date. Mais la validation le déclare vide (`embedEstVide` ne compte pas la date) et `construireEmbeds` le retirerait. L'aperçu montre donc une carte qui ne partira pas. C'est le même genre d'écart que celui corrigé pour l'auteur réduit à son icône.
-4. **L'explication des bornes est invisible** : « Déjà en première position » et « Déjà en dernière position » ne sont lus que par les lecteurs d'écran (`.vh`). Les autres limites ont une phrase visible (« Limite atteinte… »). Les boutons Monter et Descendre grisés n'ont rien à l'écran.
+1. **Indentation** dans `frontend/src/components/EditeurMessage.vue`, lignes 329 à 331. Le bloc `#why-envoi-bar` est indenté de 8 à 10 espaces au lieu de 4 et 6, comme s'il était copié de la `sendbox`. C'est sans effet, mais peu lisible.
+2. **Phrase « Seul élément : rien à déplacer. »** (`EmbedCarte.vue`, `ChampEmbed.vue`). « Élément » est vague pour MilFister. « Seul embed : rien à déplacer. » ou « Seul champ : rien à déplacer. » serait plus clair, comme les autres phrases qui nomment l'embed ou le champ.
+3. **Paramètre inutile** : dans `ChampEmbed.vue`, `agir(e, ok, nomEvent)` reçoit `$event` sans s'en servir.
 
 ## Remarques, sans correction demandée
 
-- L'avatar du message accepte encore `http://`. Ce n'est pas nouveau (déjà en v0.2), et la CSP `img-src https:` le bloque de toute façon.
-- Le serveur de l'outil de comparaison (`vite.navigateur.config.js`) part de la racine du dépôt et sert tous ses fichiers, mais seulement sur `localhost`. Il faut éviter de le lancer avec `--host`.
-- Ce qui n'a pas pu être vérifié est bien dit dans le point d'avancement : rendu dans un vrai navigateur, envoi réel d'embeds, outil de comparaison, de 320 à 1 440 px.
+- La raison d'envoi grisé (`role="status"`, polie) est relue à chaque frappe tant qu'un dépassement est en cours, car le nombre de caractères change. C'est acceptable en mode poli, mais à surveiller lors d'un test au lecteur d'écran.
+- Sur mobile comme sur ordinateur, une seule des deux zones `#why-envoi` et `#why-envoi-bar` est visible (`.pv .sendbox` est masqué sous 768 px, `.bar` au-dessus). Il n'y a donc pas de double annonce.
+- La couleur libre passe par `:style` avec `--ec`. Vue l'applique par `style.setProperty` (CSSOM), ce que la CSP `style-src 'self'` permet. Il n'y a pas d'attribut `style` dans le HTML.
+- Le point d'avancement dit bien ce qui n'a pas pu être vérifié :
+  - le rendu dans un vrai navigateur, de 320 à 1 440 px ;
+  - l'envoi réel d'embeds ;
+  - l'outil de comparaison ;
+  - un vrai compte o2switch.

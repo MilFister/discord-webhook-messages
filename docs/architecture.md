@@ -1467,3 +1467,16 @@ Il n'est donc plus nécessaire d'attendre une confirmation de MilForge. Le mode 
 - **IP en base** : les empreintes d'IP (`BINARY(16)`) sont liées en `PDO::PARAM_LOB` pour éviter toute conversion de jeu de caractères sur des octets bruts.
 - **`HEAD`** : traité comme `GET` par `Api::run()`, sans corps (point réglé de `docs/securite.md` §9).
 - **Tests** : `tests/run.php` charge `tests/php/Doubles/*.php` et expose `realEnv()`, car chaque test part d'un environnement vide. Les scénarios de `AccountTest.php` tournent en mémoire puis sur MariaDB (`DB_*`), ce qui prouve que doubles et vrais dépôts se comportent pareil. Les attributs du cookie sont vérifiés dans un processus à part (`tests/php/Fixtures/session_probe.php`), car le SAPI CLI ne conserve pas les en-têtes.
+
+### 17.14 Décisions de mise en œuvre (webhooks et messages enregistrés)
+
+*Précisions de la tâche « webhooks chiffrés et messages enregistrés », côté serveur seulement. Rien ci-dessus n'est remis en cause.*
+
+- **Clé** : seul l'état « absente » (`503 encryption_key_missing`) est géré : `Services::$cipher` est `null` sans `app.key` valide, et l'API ne génère ni n'écrit jamais de clé. `AppKey` (empreinte `app_key_id`, état `mismatch`, copie de secours `storage/app-key.php`) **n'est pas encore faite** : une clé différente donne `500 webhook_unreadable` pour le lien et `url: null` à l'export. Le code `encryption_key_mismatch` du §17.6.4 reste à ajouter avec `AppKey`.
+- **Contenu d'un message** : toute clé hors liste blanche est **refusée** (`422`), jamais retirée en silence, y compris dans les embeds, `author` et `fields`. Les types faux (nombre au lieu d'une chaîne, etc.) sont refusés de même. Rien n'est écrit en base dans ces cas.
+- **Doublon de webhook** : détecté par `url_lookup` dans la transaction qui tient le verrou du compte (`lockOwner`), avant le quota ; la contrainte `UNIQUE (user_id, url_lookup)` reste le filet.
+- **Copie d'un message** : le nom par défaut est « Nom (copie) ». Si le nom d'origine est trop long, c'est l'**original** qui est raccourci, pour que « (copie) » reste visible, et le tout fait 80 caractères au plus.
+- **`message` en `GET`** : l'`id` vient de `?id=`, en chiffres seulement ; sinon `422 invalid_id`.
+- **Identifiants JSON** : seuls les entiers positifs sont acceptés (`"12"` ou `1.5` donnent `422 invalid_id`).
+- **Tri de la liste des webhooks** : fait par MariaDB (collation `utf8mb4_unicode_ci`) ; le double en mémoire utilise `strcasecmp`, ce qui suffit aux tests.
+- **Tests** : `tests/php/WebhookMessageTest.php`. Les scénarios de routes tournent en mémoire puis sur MariaDB (`DB_*`) ; les tests du chiffrement, de `WebhookUrl`, de `Name` et de `MessageContent` n'ont pas besoin de base. Les dépôts PDO de webhooks et de messages n'ont pas pu être exécutés dans l'atelier sans MariaDB : ils le seront dès qu'`DB_*` est défini.

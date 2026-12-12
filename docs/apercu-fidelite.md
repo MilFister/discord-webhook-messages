@@ -201,10 +201,9 @@ Les noms de classe sont ceux des maquettes (`apercu-mobile.html`, `editeur-mobil
 ```
 .dc > .msg > .mb > … .tx (texte du message)
   └ .em                          carte ; --ec = couleur de la barre ; max 520 px, épouse son contenu
-      ├ .ea                      auteur : img.ic (24 px, facultative) + nom (ou <a>)
       ├ .top3                    haut de carte : colonne de gauche + miniature à droite
       │   ├ .th                  miniature (<img>, 80 × 80 au plus)
-      │   ├ .ea                  (l'auteur peut être ici, pour partir du haut de la miniature)
+      │   ├ .ea                  auteur : img.ic (24 px, facultative) + nom (ou <a>)
       │   ├ .et  (+ .nl)         titre ; .nl = sans lien (couleur des noms) ; un <a> dedans si lien
       │   ├ .ed  > .tx           description (mise en forme complète)
       │   └ .fl                  champs : grille de 12 colonnes
@@ -213,7 +212,7 @@ Les noms de classe sont ceux des maquettes (`apercu-mobile.html`, `editeur-mobil
       └ .ft > [img.ic] + .ftx    pied : texte + .sep (« • ») + date
 ```
 
-- **Sans miniature**, `.ea`, `.et`, `.ed`, `.fl` peuvent rester en dehors de `.top3` : le rendu est le même, la colonne est simplement la carte entière. **Avec miniature**, mettre ces quatre blocs **dans** `.top3`, avant ou après `.th` (la miniature se place toujours en haut à droite).
+- `.ea`, `.et`, `.ed` et `.fl` sont **toujours dans** `.top3`, avant ou après `.th` (la miniature se place toujours en haut à droite et couvre aussi l'auteur). Sans miniature, la colonne est simplement la carte entière. `.im` et `.ft` sont des enfants directs de `.em`, après `.top3`.
 - `.sp4` / `.sp6` / `.sp12` (ou `.f`) sont posées par la fonction de rangées du §6. Sans classe, un champ prend 6 colonnes (la maquette à 2 colonnes).
 - Variables : seule `--ec` est posée par le composant (`style.setProperty`). Toutes les autres viennent de `variables.css`.
 - **Aucune couleur écrite en dur** dans ces feuilles, sauf les sept pastilles de la charte §2.3 (`embeds.css`).

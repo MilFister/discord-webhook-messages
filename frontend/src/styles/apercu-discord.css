@@ -104,7 +104,8 @@
 
 /* ── Embed (règles de rendu : docs/apercu-fidelite.md) et fichier joint ──
  * Marquage (classes des maquettes) :
- *   .em[--ec] > .ea (auteur) + .top3 (.th miniature, .et titre, .ed description, .fl champs) + .im (grande image) + .ft (pied)
+ *   .em[--ec] > .top3 (.th miniature, .ea auteur, .et titre, .ed description, .fl champs) + .im (grande image) + .ft (pied)
+ * (.ea est DANS .top3, pour que la miniature couvre aussi l'auteur.)
  * La barre de gauche prend --ec (couleur de l'embed, posée par element.style.setProperty('--ec', '#rrggbb')
  * ou par data-couleur, voir embeds.css) ; sans couleur : --d-fi, le gris de Discord. */
 .dc .em {

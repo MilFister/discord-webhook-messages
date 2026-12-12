@@ -151,6 +151,7 @@ Le nom du champ est en gras, la valeur dessous ; les retours à la ligne de la v
 - **Texte du pied** : texte brut, 12 px, couleur `--d-mu`. Facultatif.
 - **Date** (`timestamp`, ISO 8601) : affichée dans le **fuseau de l'utilisateur**, à droite du texte du pied. Facultative.
 - **Séparateur** : un **« • »** (U+2022) entre le texte et la date, avec **4 px de chaque côté** (marge du `.sep`, pas d'espaces dans le texte). **Pas de séparateur** quand il n'y a que l'un des deux. Une date sans texte de pied s'affiche seule, sans « • » ni texte.
+- **Une date seule ne fait pas un embed** : comme l'icône d'auteur seule (§ ordre des blocs), elle ne rend pas l'embed affichable. Un embed qui n'a que la date n'est pas dessiné dans l'aperçu, la validation le déclare vide (`embedEstVide`) et `construireEmbeds` le retire : `embedAffichable` et `embedEstVide` suivent la même règle. La date s'affiche dès qu'un autre contenu existe (texte du pied compris).
 - **Format de la date**, par jour calendaire dans le fuseau de l'utilisateur, heures sur 24 h avec deux chiffres :
 
 | Jour de la date | Affichage |

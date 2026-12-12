@@ -75,4 +75,13 @@ describe('aperçu Discord', () => {
     expect(avecNom.find('.ea').exists()).toBe(true)
     expect(avecNom.find('.ea img.ic').exists()).toBe(true)
   })
+
+  it('un embed qui n’a qu’une date n’est pas affiché ; avec un autre contenu, la date apparaît dans le pied', () => {
+    const date = '2026-12-18T19:00:00.000Z'
+    const seul = mount(ApercuDiscord, { props: { texte: '', embeds: [{ timestamp: date }] } })
+    expect(seul.findAll('.em')).toHaveLength(0)
+    const avecTitre = mount(ApercuDiscord, { props: { texte: '', embeds: [{ title: 'T', timestamp: date }] } })
+    expect(avecTitre.findAll('.em')).toHaveLength(1)
+    expect(avecTitre.find('.ft').exists()).toBe(true)
+  })
 })

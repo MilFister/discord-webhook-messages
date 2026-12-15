@@ -66,7 +66,7 @@ Utilisés pour fabriquer `public/assets/`, absents de l'archive de livraison. In
 |---|---|
 | Logos, icônes, polices de Discord | Aucun repris : l'aperçu reproduit la mise en page seulement. « Service non affilié à Discord » est indiqué dans le pied de page. |
 | Images et illustrations | Aucune ressource tierce chargée par le site. |
-| Code PHP et Vue du projet | Propriétaire (`composer.json` : `proprietary`), propriété de l'éditeur. |
+| Code PHP et Vue du projet | MIT (`LICENSE`, `composer.json` : `MIT`), © 2026 MilFister. Le fichier `LICENSE` part dans les archives. |
 
 ## 5. Mise à jour de l'inventaire
 

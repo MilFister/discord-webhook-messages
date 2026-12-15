@@ -9,6 +9,7 @@
 # « composer install --no-dev » à la construction : il n'est pas dans git, donc pas dans cette liste.
 tous    .htaccess
 tous    INSTALLATION.md
+tous    LICENSE
 tous    VERSION
 tous    composer.json
 tous    composer.lock

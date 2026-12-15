@@ -2,7 +2,7 @@
     "name": "milforge/discord-webhook-messages",
     "description": "Composeur visuel de messages Discord envoyés par webhook (API PHP et installeur).",
     "type": "project",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": ">=8.2",
         "ext-json": "*",
